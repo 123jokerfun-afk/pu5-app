@@ -1,0 +1,129 @@
+/* ══════════════════════════════════════════════════════════════
+   firestore.rules-ийг ЖИНХЭНЭ Firestore эмулятор дээр шалгана.
+   tests/stub.js дүрэм хэрэгжүүлдэггүй тул албан тушаалын эрхийн үүлэн
+   талын хамгаалалтыг зөвхөн энэ шалгалт батална.
+
+   Ажиллуулах (Java 11+ хэрэгтэй, интернэт нэг удаа):
+     cd tests/rules && npm i --no-save firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10
+     npx firebase emulators:exec --only firestore --project demo-pu5 "node rules.js"
+   ══════════════════════════════════════════════════════════════ */
+const fs=require('fs'),path=require('path');
+const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
+const R=[];
+async function t(name,p,want){
+  let ok=true,msg='';
+  try{await (want?assertSucceeds(p):assertFails(p))}catch(e){ok=false;msg=(e&&e.message||'').split('\n')[0].slice(0,120)}
+  R.push(ok);console.log((ok?'  ✓ ':'  ✗ ')+name+(ok?'':'  — '+msg));
+}
+const yes=(n,p)=>t(n,p,true),no=(n,p)=>t(n,p,false);
+const [H,P]=(process.env.FIRESTORE_EMULATOR_HOST||'127.0.0.1:8080').split(':');
+
+(async()=>{
+const env=await initializeTestEnvironment({projectId:'demo-pu5',
+  firestore:{rules:fs.readFileSync(path.join(__dirname,'../../firestore.rules'),'utf8'),host:H,port:+P}});
+const S='ПД-11';
+const seed=async(on)=>{
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+    await d.doc('adminCodes/'+S).set({code:'PDCODE22'});
+    await d.doc(`sections/${S}/auth/codes`).set({'ПДБр':'BRCODE33','ПДБк':'BKCODE44'});
+    await d.doc(`sections/${S}/auth/config`).set({on:!!on});
+    await d.doc(`sections/${S}/parts/p_a`).set({x:1});
+    await d.doc(`sections/${S}/parts/meta`).set({nm:'x'});
+    await d.doc(`sections/${S}`).set({archivedAt:1});
+    await d.doc(`sections/${S}/members/pd1`).set({role:'ПД',name:'Б',code:'PDCODE22',revoked:false});
+    await d.doc(`sections/${S}/members/br1`).set({role:'ПДБр',name:'Д',code:'BRCODE33',revoked:false});
+    await d.doc(`sections/${S}/members/old1`).set({role:'ПДБк',name:'Х',code:'BKCODE44',revoked:true});
+    await d.doc('sections/sw-specs').set({a:1});
+  })};
+const db=(uid,email)=>env.authenticatedContext(uid,{email}).firestore();
+const shared=()=>db('sh1','pd-11@railway.mn');
+const dev=uid=>db(uid,'pd-11.'+uid+'@railway.mn');
+const admin=()=>db('adm','admin@railway.mn');
+const mem=(role,code,extra)=>Object.assign({role,name:'Н.Нэр',code,dev:'d',dn:'iPhone',at:null,revoked:false},extra||{});
+const P_=(d,id)=>d.doc(`sections/${S}/parts/${id}`);
+const M_=(d,id)=>d.doc(`sections/${S}/members/${id}`);
+
+console.log('— Горим унтраалттай (хуучин)');
+await seed(false);
+await yes('Нийтийн хаяг паспорт уншина',P_(shared(),'p_a').get());
+await yes('Нийтийн хаяг паспорт засна',P_(shared(),'p_a').set({x:2}));
+await yes('Нийтийн хаяг шинэ паспорт үүсгэнэ',P_(shared(),'p_b').set({x:1}));
+await yes('Нийтийн хаяг паспорт устгана',P_(shared(),'p_b').delete());
+await yes('Нийтийн хаяг тэмдэглэл бичнэ',shared().doc(`sections/${S}/log/a1`).set({t:'login'}));
+await no('Нэвтрээгүй хүн уншихгүй',P_(env.unauthenticatedContext().firestore(),'p_a').get());
+await no('Өөр хэсгийн хаяг уншихгүй',P_(db('x','pd-6@railway.mn'),'p_a').get());
+await no('Баталгаажаагүй утасны бүртгэл уншихгүй',P_(dev('new1'),'p_a').get());
+await no('Нийтийн хаяг мастерын кодыг уншихгүй',shared().doc('adminCodes/'+S).get());
+await no('Нийтийн хаяг ажилтны кодыг уншихгүй',shared().doc(`sections/${S}/auth/codes`).get());
+await no('Нийтийн хаяг горимыг өөрчлөхгүй',shared().doc(`sections/${S}/auth/config`).set({on:false}));
+await yes('Нийтийн хаяг горимыг уншина (хаалт харуулахад)',shared().doc(`sections/${S}/auth/config`).get());
+
+console.log('— Кодоор баталгаажих');
+await no('Буруу кодоор ПД болохгүй',M_(dev('n1'),'n1').set(mem('ПД','WRONG111')));
+await no('Ажилтны кодоор ПД болохгүй',M_(dev('n1'),'n1').set(mem('ПД','BRCODE33')));
+await no('ПДБр-ийн кодоор ПДБк болохгүй',M_(dev('n1'),'n1').set(mem('ПДБк','BRCODE33')));
+await no('Код тогтоогоогүй албан тушаал (ПР-5) болохгүй',M_(dev('n1'),'n1').set(mem('ПР-5','')));
+await no('Өөр хүний uid-аар бүртгэхгүй',M_(dev('n1'),'n2').set(mem('ПДБр','BRCODE33')));
+await no('Илүү талбартай (эрх нэмэх оролдлого) болохгүй',M_(dev('n1'),'n1').set(mem('ПДБр','BRCODE33',{admin:true})));
+await no('Хассан төлөвтэй өөрийгөө бүртгэхгүй',M_(dev('n1'),'n1').set(mem('ПДБр','BRCODE33',{revoked:true})));
+await no('Байхгүй албан тушаал болохгүй',M_(dev('n1'),'n1').set(mem('ADMIN','BRCODE33')));
+await yes('Мастерын кодоор ПД баталгаажна',M_(dev('n3'),'n3').set(mem('ПД','PDCODE22')));
+await yes('ПДБр кодоор ПДБр баталгаажна',M_(dev('n1'),'n1').set(mem('ПДБр','BRCODE33')));
+await yes('Баталгаажсан утас өөрийн баримтаа уншина',M_(dev('n1'),'n1').get());
+
+console.log('— Ажилтан (ПДБр)');
+const br=dev('br1');
+await yes('ПДБр паспорт уншина',P_(br,'p_a').get());
+await yes('ПДБр паспорт засна (солилт)',P_(br,'p_a').set({x:3}));
+await no('ПДБр шинэ паспорт үүсгэхгүй',P_(br,'p_c').set({x:1}));
+await no('ПДБр паспорт устгахгүй',P_(br,'p_a').delete());
+await no('ПДБр ажилтны код уншихгүй',br.doc(`sections/${S}/auth/codes`).get());
+await no('ПДБр код тогтоохгүй',br.doc(`sections/${S}/auth/codes`).set({'ПР-5':'AAAABBBB'}));
+await no('ПДБр бусдын жагсаалт уншихгүй',br.collection(`sections/${S}/members`).get());
+await no('ПДБр өөрийн албан тушаалыг өөрчлөхгүй',M_(br,'br1').set({role:'ПД'},{merge:true}));
+await no('ПДБр өөр хэсэгт хандахгүй',br.doc('sections/ПД-6/parts/p_a').get());
+
+console.log('— Мастер (ПД)');
+const pd=dev('pd1');
+await yes('ПД шинэ паспорт үүсгэнэ',P_(pd,'p_d').set({x:1}));
+await yes('ПД паспорт устгана',P_(pd,'p_d').delete());
+await yes('ПД ажилтны код уншина',pd.doc(`sections/${S}/auth/codes`).get());
+await yes('ПД код тогтооно',pd.doc(`sections/${S}/auth/codes`).set({'ПР-5':'AAAABBBB'},{merge:true}));
+await yes('ПД баталгаажсан утсыг жагсаана',pd.collection(`sections/${S}/members`).get());
+await yes('ПД утас хасна',M_(pd,'br1').set({revoked:true},{merge:true}));
+await no('ПД мастерын кодыг уншихгүй',pd.doc('adminCodes/'+S).get());
+await no('ПД горимыг өөрчлөхгүй',pd.doc(`sections/${S}/auth/config`).set({on:false}));
+await no('ПД тэмдэглэл устгахгүй',pd.doc(`sections/${S}/log/a1`).delete());
+
+console.log('— Хассан утас');
+await no('Хассан утас (ПДБр) уншихгүй',P_(dev('br1'),'p_a').get());
+await no('Хассан утас дахин өөрийгөө бүртгэхгүй',M_(dev('br1'),'br1').set(mem('ПДБр','BRCODE33')));
+await no('Хуучин хассан утас (ПДБк) уншихгүй',P_(dev('old1'),'p_a').get());
+
+console.log('— Горим асаалттай');
+await seed(true);
+await no('Нийтийн хаяг паспорт уншихгүй',P_(shared(),'p_a').get());
+await no('Нийтийн хаяг хуучин архив уншихгүй',shared().doc(`sections/${S}`).get());
+await no('Нийтийн хаяг бичихгүй',P_(shared(),'p_a').set({x:9}));
+await no('Нийтийн хаяг тэмдэглэл бичихгүй',shared().doc(`sections/${S}/log/a2`).set({t:'login'}));
+await yes('Нийтийн хаяг горимыг уншина (хаалт харуулахад)',shared().doc(`sections/${S}/auth/config`).get());
+await yes('Баталгаажсан ПДБр уншина',P_(dev('br1'),'p_a').get());
+await yes('Баталгаажсан ПДБр тэмдэглэл бичнэ',dev('br1').doc(`sections/${S}/log/a3`).set({t:'rec'}));
+await no('Тэмдэглэл засахгүй',dev('br1').doc(`sections/${S}/log/a3`).set({t:'x'}));
+await yes('Горим асаалттай ч кодоор баталгаажиж болно',M_(dev('n5'),'n5').set(mem('ПДБк','BKCODE44')));
+
+console.log('— Админ');
+await yes('Админ мастерын код тогтооно',admin().doc('adminCodes/'+S).set({code:'NEWCODE9'}));
+await yes('Админ горим асаана/унтраана',admin().doc(`sections/${S}/auth/config`).set({on:false}));
+await yes('Админ хэсэг бүрийг уншина',P_(admin(),'p_a').get());
+await yes('Админ тэмдэглэл устгана',admin().doc(`sections/${S}/log/a3`).delete());
+
+console.log('— Сумын загвар');
+await yes('Бүх хэсэг сумын загвар уншина',shared().doc('sections/sw-specs').get());
+await no('ПД-11 сумын загвар бичихгүй',shared().doc('sections/sw-specs').set({a:2}));
+await yes('ПД-6 сумын загвар бичнэ',db('s6','pd-6@railway.mn').doc('sections/sw-specs').set({a:2}));
+
+console.log('\nSUMMARY '+R.filter(Boolean).length+'/'+R.length);
+await env.cleanup();process.exit(R.every(Boolean)?0:1);
+})().catch(e=>{console.error('FATAL',e.message);process.exit(1)});

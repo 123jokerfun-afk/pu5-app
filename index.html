@@ -1962,6 +1962,36 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .act-tx{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .act-dv{display:block;font-size:11.5px;font-weight:600;color:var(--ink3);margin-top:2px}
 .act-dv b{color:var(--g700)}
+/* Албан тушаалын хаалт ба Мэдээлэл (v214) */
+.rg{position:fixed;inset:0;z-index:590;display:none;align-items:center;justify-content:center;padding:16px;
+  background:rgba(10,20,30,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);overflow-y:auto}
+.rg.open{display:flex}
+.rg-card{width:100%;max-width:380px;background:var(--card);color:var(--ink);border-radius:22px;padding:22px 18px 16px;
+  box-shadow:0 18px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px}
+.rg-t{font-size:18px;font-weight:900;letter-spacing:-.2px}
+.rg-s{font-size:13px;font-weight:600;color:var(--ink2);line-height:1.5;margin-bottom:6px}
+.rg-l{font-size:12px;font-weight:800;color:var(--ink2);margin-top:6px}
+.rg-in{min-height:46px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--ink);
+  padding:0 12px;font:inherit;font-size:16px;font-weight:700}
+.rg-code{letter-spacing:.18em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.rg-err{min-height:18px;font-size:12.5px;font-weight:700;color:var(--red)}
+.rg-ok,.rg-x{min-height:48px;border-radius:14px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.rg-ok{background:var(--g700,#0F6B3A);color:#fff}
+.rg-ok:disabled{opacity:.6}
+.rg-x{background:transparent;color:var(--ink3)}
+.rl-me{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--border);font-size:13px;font-weight:700;line-height:1.5}
+.rl-btn{margin-top:8px;width:100%;min-height:46px;border-radius:14px;border:0;background:var(--g700,#0F6B3A);color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.rl-sub{font-size:12.5px;font-weight:900;color:var(--ink2);margin:14px 4px 6px}
+.rl-list{display:flex;flex-direction:column;gap:6px}
+.rl-it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--border)}
+.rl-it.off{opacity:.6}
+.rl-r{flex:1;min-width:140px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.rl-r b{display:inline-block;min-width:52px;margin-right:6px;color:var(--ink);font-weight:900}
+.rl-c{font-size:15px;font-weight:900;letter-spacing:.08em;color:var(--ink)}
+.rl-mini{min-height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.rl-mini.red{color:var(--red)}
+.rl-mini.on{background:var(--g700,#0F6B3A);color:#fff;border-color:transparent}
+.rl-note{font-size:11.5px;font-weight:600;color:var(--ink3);line-height:1.5;margin:6px 4px 0}
 .act-empty{padding:16px;text-align:center;font-size:12.5px;font-weight:600;color:var(--ink3);line-height:1.5}
 .pf-hd .pf-av{width:52px;height:52px;border-radius:18px;flex:0 0 52px;
   display:flex;align-items:center;justify-content:center;
@@ -2520,6 +2550,14 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
 <div id="toast"></div>
 <div id="sendFly" aria-hidden="true"></div>
 <div id="dlFly" aria-hidden="true"></div>
+<div id="roleGate" class="rg"></div>
+<div class="overlay" id="roleAdmModal">
+  <div class="sheet"><div class="sheet-handle"></div><div class="sheet-inner">
+    <div class="sheet-title">Мастерын код, эрхийн горим</div>
+    <div id="roleAdmBody"></div>
+    <div class="modal-btns"><button class="btn-cancel" onclick="closeModal('roleAdmModal')">Хаах</button></div>
+  </div></div>
+</div>
 <div class="overlay" id="logoutModal" style="z-index:600;align-items:center;justify-content:center">
   <div class="sheet" style="border-radius:26px;width:calc(100% - 48px);max-width:380px">
     <div class="sheet-inner" style="padding:26px 22px 22px">
@@ -5548,6 +5586,7 @@ function openKmBulkModal(){
   openModal('kmBulkModal')
 }
 async function applyKmBulk(){
+  if(!_need('rec'))return;
   const r=_kmBulkTargets();
   if(r.bad){showToast('Км, үе, дэрийн тоог бүрэн оруулна уу');return}
   if(r.kB<r.kA||r.sB<r.sA){showToast('Төгсгөл нь эхлэлээсээ том байх ёстой');return}
@@ -5675,6 +5714,7 @@ function updateAddKmHint(){
   el.textContent=`${r.from}—${r.to} = ${r.count} км · тус бүр ${MAIN_UE_PER_KM} үе (нийт ${r.count*MAIN_UE_PER_KM} үе)`
 }
 function openAddKm(){
+  if(!_need('addTrk'))return;
   // Байгаа гол замын тохиргоог өгөгдмөл болгоно
   const mn=mainTracks();
   const last=mn[mn.length-1];
@@ -5693,6 +5733,7 @@ function openAddKm(){
   openModal('addKmModal')
 }
 function addKm(){
+  if(!_need('addTrk'))return;
   const r=_akRange();
   if(!r){showToast('Км-ээ зөв оруулна уу');return}
   const dup=[];
@@ -6018,6 +6059,7 @@ function _planStockHtml(){
     (rest<0?'<br><span style="color:var(--red);font-weight:800">Төлөвлөсөн нь агуулахынхаас хэтэрсэн байна</span>':'')
 }
 function openPlanModal(){
+  if(!_need('plan'))return;
   const sec=activeSec();if(!sec||editIdx<0)return;
   _planMode='sec';
   const cur=planAt(sec,editIdx);
@@ -6237,6 +6279,7 @@ async function delDerInc(id){
 }
 let _derY=2026,_derM=1,_derD=1;
 function openDerIncAdd(){
+  if(!_need('store'))return;
   const td=mnToday();_derY=td.y;_derM=td.m;_derD=td.d;
   document.getElementById('derIncYear').textContent=_derY+' он';
   document.getElementById('derIncN').value='';
@@ -6269,6 +6312,7 @@ function _derPrev(){
     :`<b>${n}</b> дэр орлогод авна · агуулахад <b>${derStockFor(_derTargetFolder())+n}</b> дэр болно`
 }
 function saveDerInc(){
+  if(!_need('store'))return;
   if(!_modalOpen('derIncAddModal'))return;
   const n=parseInt(document.getElementById('derIncN').value,10);
   if(isNaN(n)||n<=0){showToast('Дэрийн тоогоо оруулна уу',2400);return}
@@ -6792,6 +6836,7 @@ function _nextUeNum(t,rev){
            :Math.max.apply(null,l)+1
 }
 function openAddTrack(){
+  if(!_need('addTrk'))return;
   document.getElementById('atNum').value='';
   document.getElementById('atNote').value='';
   // Салбар замд дугаар биш НЭР — маягтад бичигдсэн жагсаалтаас хүрдээр
@@ -6873,6 +6918,7 @@ function _brOther(){
   if(on)setTimeout(()=>inp.focus(),80)
 }
 function addTrack(){
+  if(!_need('addTrk'))return;
   const note=document.getElementById('atNote').value.trim();
   if(isBrFolder()){
     let nm=_brFree[_brPick];
@@ -7027,6 +7073,7 @@ function pickWalk(rev){
   showToast(`${rev?'← Ухарч':'Эхнээс'}${l.length?' · '+l[0].label:''}`,2400)
 }
 async function deleteTrack(){
+  if(!_need('del'))return;
   const t=activeTrack();if(!t)return;
   if(!await appConfirm(`${trackLabelAcc(t)} устгах уу? Бүх өгөгдөл устана.`))return;
   const main=isMainTrack(t);
@@ -7175,6 +7222,7 @@ function sectionCard(s,t){
 }
 
 async function deleteSection(tid,sid){
+  if(!_need('del'))return;
   const t=getTrack(tid);if(!t)return;
   const s=t.sections.find(x=>x.id===sid);
   if(!await appConfirm(isTurnout(s)?`"${s.label}"-ын тэмдэглэгээг устгах уу?`:'Энэ үеийг устгах уу?'))return;
@@ -7270,6 +7318,7 @@ function updateTurnHint(){
 // Байгаа сумыг засах үед бөглөх бичлэгийн id
 let _asEditId=null;
 function openAddSection(type){
+  if(!_need('addTrk'))return;
   pendingSecType=type;const t=activeTrack();if(!t)return;
   _asAdj={a:false,b:false};_asEditId=null;
   const isConn=type==='connecting';
@@ -7337,6 +7386,7 @@ function openEditTurnout(secId){
   updateTurnHint()
 }
 function addSection(){
+  if(!_need('addTrk'))return;
   if(!_modalOpen('addSecModal'))return;
   const t=activeTrack();if(!t)return;
   let label,note='';
@@ -7721,6 +7771,7 @@ function drumCursor(){
   return Math.max(0,Math.round(v))
 }
 async function record(type,fastOverride){
+  if(!_need('rec'))return;
   const sec=activeSec();if(!sec)return;
   hap(type==='normal'?10:18);
   if(_verifMode){recordVerif(type);return}
@@ -7767,6 +7818,7 @@ async function record(type,fastOverride){
   renderRecordLog(sec, sec.sleepers.length)
 }
 function undoLast(){
+  if(!_need('rec'))return;
   hap(18);const sec=activeSec();if(!sec||!sec.sleepers.length){showToast('Буцаах зүйл алга');return}
   const last=sec.sleepers[sec.sleepers.length-1];sec.sleepers.pop();
   clearReplAt(sec,sec.sleepers.length);   // буцаасан дэрийн сольсон тэмдэглэгээ хамт арилна
@@ -7798,6 +7850,7 @@ function openEditSleeper(idx){
 // Төрөл өөрчлөх нь тусдаа цонхонд. Дэр засах цонх нээлттэй хэвээр үлдэх тул
 // "Буцах"/арын товч дарахад төрлийн цонх л хаагдаж, дэр засах руугаа эргэнэ.
 function openTypeModal(){
+  if(!_need('rec'))return;
   const sec=activeSec();if(!sec||editIdx<0)return;
   const cur=sec.sleepers[editIdx].type;
   document.getElementById('typeModalTitle').textContent=
@@ -7809,6 +7862,7 @@ function openTypeModal(){
   openModal('typeModal')
 }
 function editSleeper(newType){
+  if(!_need('rec'))return;
   const sec=activeSec();if(!sec||editIdx<0)return;
   const oldType=sec.sleepers[editIdx].type;
   if(oldType===newType){closeModal('typeModal');showToast('Төрөл хэвээрээ');return}
@@ -7913,6 +7967,7 @@ function openBulkModal(){
   openModal('bulkModal')
 }
 async function applyBulk(){
+  if(!_need('rec'))return;
   const sec=activeSec(),t=activeTrack();if(!sec)return;
   const n=parseInt(document.getElementById('bulkN').value,10);
   if(isNaN(n)||n<0){showToast('Тоогоо оруулна уу');return}
@@ -7975,6 +8030,7 @@ function _replSyncDays(keepDay){
 // Сольсон огнооны цонхыг дэр бүртгэл болон СШ ПУ-5 хоёр хуваан ашиглана
 let _replMode='sec';
 function openReplModal(){
+  if(!_need('repl'))return;
   const sec=activeSec();if(!sec||editIdx<0)return;
   _replMode='sec';closeModal('typeModal');
   const ex=getRepl(sec,editIdx);
@@ -8071,6 +8127,7 @@ function recomputeCarve(t){
   })
 }
 async function saveRepl(newType){
+  if(!_need('repl'))return;
   if(_replMode==='sw')return saveSwSlRepl(newType);
   const sec=activeSec();if(!sec||editIdx<0)return;
   const t=activeTrack();
@@ -8118,6 +8175,7 @@ function clearRepl(){
 }
 
 async function deleteSleeper(){
+  if(!_need('rec'))return;
   const sec=activeSec();if(!sec||editIdx<0)return;
   if(!await appConfirm(`#${editIdx+1} дэрийг устгах уу?`))return;
   const oldType=sec.sleepers[editIdx].type;syncManual(sec,oldType,-1);
@@ -9680,6 +9738,7 @@ function pwaHowTo(){
 // ══════════════════════════════════════════════
 let _brNew=0;   // шинэ паспорт САЛБАР замынх эсэх
 function openAddFolder(br){
+  if(!_need('newPass'))return;
   _brNew=br?1:0;
   document.getElementById('afSeason').value='хавар';
   document.getElementById('afYear').value=new Date().getFullYear();
@@ -9734,6 +9793,7 @@ function _guardSeasonSelect(selId,year,list,excludeId){
   }
 }
 function addFolder(){
+  if(!_need('newPass'))return;
   if(!_modalOpen('addFolderModal'))return;
   const name=(document.getElementById('afName').value||'').trim();
   if(!name){showToast('Нэр оруулна уу');return}
@@ -9770,6 +9830,7 @@ function closeFolder(){
   renderHome()
 }
 async function deleteFolder(fid,e){
+  if(!_need('del')){try{e&&e.stopPropagation&&e.stopPropagation()}catch(_){}return}
   if(e)e.stopPropagation();
   const f=DB.folders.find(x=>x.id===fid);if(!f)return;
   if(!await confirmDelete(f.name,f))return;
@@ -9875,6 +9936,7 @@ function renderVerifLog(sec){
   renderRecordLog(sec)
 }
 async function recordVerif(type){
+  if(!_need('rec'))return;
   const sec=activeSec();if(!sec)return;
   const idx=_verifCursor;
   if(idx>=sec.sleepers.length){
@@ -10847,6 +10909,11 @@ async function _afterLoginInner(){
   // орох мэдрэмж дундуур нь тасалдахгүй, апп шууд "үсэрч" гарч ирэхгүй
   if(signInAnim){try{await signInAnim}catch(e){}signInAnim=null}
   if(_isAdmin){showView('adminView');await loadAdminView();return}
+  // Албан тушаалын хаалт: эрхийн горим асаалттай бол баталгаажаагүй утас
+  // ЭНДЭЭС цааш (өгөгдөл унших, харах) огт явахгүй
+  let _gateOk=false;
+  try{_gateOk=await _roleGate()}catch(e){console.warn('Албан тушаал:',e);_gateOk=!_roleOn;if(!_gateOk)_showRoleGate('verify')}
+  if(!_gateOk)return;
   // Нэвтрэлтийн тэмдэглэл — Firestore офлайн дараалалд орж, сүлжээ ормогц очно
   try{_actLogin()}catch(e){}
   // Апп руу орох бүрд Нүүр таб анхдагчаар сонгогдоно
@@ -11145,6 +11212,7 @@ function _doLogoutCore(){
   shAutoStop();                           // гарсны дараа цаг үлдэж болохгүй
   _revLeave();_revTrk={};_revAsked={};_hubReset();_brMode=false;
   _currentUser=null;_sectionCode=null;_isAdmin=false;
+  _role=null;_roleName='';_roleOn=false;_hideRoleGate();
   // Дараагийн нэвтрэлт өөрийн үүлийг уншиж дуустал бичихгүй байх ёстой —
   // өмнөх хэсгийн "уншсан" тэмдэг үлдвэл шинэ хэсэгт хуучин өгөгдлийг илгээж болзошгүй
   _cloudLoaded=false;_cloudHadData=false;
@@ -13137,6 +13205,7 @@ function updateSwFolderName(){
   document.getElementById('swfName').value=`${s.charAt(0).toUpperCase()+s.slice(1)} ${y} сумын паспорт`
 }
 function openSwFolder(){
+  if(!_need('newPass'))return;
   // Шууд дуудвал ЭНГИЙН паспорт (салбарынхыг openAddSwFolder(1) үүсгэнэ)
   if(!_brPend)_brNew=0;_brPend=0;
   document.getElementById('swfSeason').value='хавар';
@@ -13147,6 +13216,7 @@ function openSwFolder(){
 let _brPend=0;
 function openAddSwFolder(br){_brNew=br?1:0;_brPend=1;openSwFolder()}
 function addSwFolder(){
+  if(!_need('newPass'))return;
   if(!_modalOpen('swFolderModal'))return;
   const name=(document.getElementById('swfName').value||'').trim();
   if(!name){showToast('Нэр оруулна уу');return}
@@ -13166,6 +13236,7 @@ function addSwFolder(){
   DB.sw.push(f);saveDB();closeModal('swFolderModal');openSwFolderView(f.id)
 }
 async function delSwFolderById(id,e){
+  if(!_need('del')){try{e&&e.stopPropagation&&e.stopPropagation()}catch(_){}return}
   if(e)e.stopPropagation();
   const f=(DB.sw||[]).find(x=>x.id===id);if(!f)return;
   if(!await confirmDelete(f.name,f))return;
@@ -13239,6 +13310,7 @@ function renderSwList(){
 // ── Сум нэмэх ──
 let _swMak='',_swMark='',_swProj='';
 function openSwTurnout(){
+  if(!_need('addTrk'))return;
   const f=swFolder();if(!f)return;
   document.getElementById('swtStation').value=DB.location||'';
   const mx=(f.turnouts||[]).reduce((m,t)=>Math.max(m,t.num||0),0);
@@ -13264,6 +13336,7 @@ function renderSwPick(){
   else h.textContent='Энэ маяг/маркийн хуваарь бүртгэгдээгүй'
 }
 function addSwTurnout(){
+  if(!_need('addTrk'))return;
   const f=swFolder();if(!f)return;
   const num=parseInt(document.getElementById('swtNum').value,10);
   if(!num){showToast('Сумын дугаар оруулна уу');return}
@@ -13298,6 +13371,7 @@ async function confirmDelSwTurnout(id){
   saveDB();_swRefresh();showToast(`Сум ${t.num} устлаа`)
 }
 async function delSwTurnout(){
+  if(!_need('del'))return;
   const f=swFolder(),t=swTurnout();if(!f||!t)return;
   if(!await appConfirm(`Сум ${t.num}-г устгах уу? Бүртгэл нь хамт устана.`,'Устгах'))return;
   f.turnouts=(f.turnouts||[]).filter(x=>x.id!==t.id);swTurnoutId=null;
@@ -13465,6 +13539,7 @@ function swWrite(t,i,ch){
    байв: бүртгэсэн дүнз дээр тааруулаад дарахад шууд доош гүйж шинийг
    бүртгэдэг байлаа. Одоо тааруулсан мөр дээрээ бүртгэнэ. */
 async function swPut(ch){
+  if(!_need('rec'))return;
   const t=swTurnout();if(!t)return;
   hap(isBadCh(ch)?18:8);
   const n=(t.it||'').length, cur=drumCursor();
@@ -13498,6 +13573,7 @@ async function swPut(ch){
 }
 let _swTapIdx=-1;
 function swTap(i){
+  if(!_need('rec'))return;
   const t=swTurnout();if(!t||i>=(t.it||'').length)return;
   _swTapIdx=i;
   swWrite(t,i,t.it[i]==='b'?'n':'b');   // дарах бүрд эсрэгээр нь сольно
@@ -13505,6 +13581,7 @@ function swTap(i){
   showToast(`#${i+1} → ${t.it[i]==='b'?'Тэнцэхгүй':'Хэвийн'}`,1400)
 }
 function swUndo(){
+  if(!_need('rec'))return;
   const t=swTurnout();if(!t||!(t.it||'').length){showToast('Буцаах зүйл алга');return}
   const i=t.it.length-1;
   hap(18);t.it=t.it.slice(0,-1);
@@ -13577,12 +13654,14 @@ function openSwSl(i){
   openModal('swSlModal')
 }
 function setSwSl(ch){
+  if(!_need('rec'))return;
   const t=swTurnout();if(!t||_swSlIdx<0)return;
   swWrite(t,_swSlIdx,ch);saveDB();closeModal('swSlModal');
   renderSwRec(_swSlIdx);showToast(`#${_swSlIdx+1} → ${swItemStateLbl(ch,swSlFast(t))}`,1500)
 }
 // Огноог дэр бүртгэлийн адил дугуй гүйлгэгчээр сонгоно (нэг цонхыг хуваан ашиглана)
 function openSwSlRepl(){
+  if(!_need('repl'))return;
   const t=swTurnout();if(!t||_swSlIdx<0)return;
   const ex=(t.slRepl||{})[_swSlIdx];
   const d=mnToday();
@@ -13614,6 +13693,7 @@ function saveSwSlRepl(newType){
    агуулахаас гардаг. t.slPlan = { мөрийн индекс: 'wood' | 'tbd' } */
 function swSlPlan(t,i){return (t&&t.slPlan)?t.slPlan[i]||null:null}
 function openSwSlPlan(){
+  if(!_need('plan'))return;
   const t=swTurnout();if(!t||_swSlIdx<0)return;
   _planMode='swsl';
   const cur=swSlPlan(t,_swSlIdx);
@@ -13799,6 +13879,7 @@ function openSwDz(i){
   openModal('swDzModal')
 }
 function toggleSwDzType(){
+  if(!_need('rec'))return;
   const t=swTurnout();if(!t||_swDzIdx<0)return;
   const i=_swDzIdx;
   swWrite(t,i,t.it[i]==='b'?'n':'b');
@@ -13808,6 +13889,7 @@ function toggleSwDzType(){
 // ── Сольсон мэдээлэл: сар / өдөр / солисон урт ──
 let _swDzY=0,_swDzM=1,_swDzD=1,_swDzL=3;
 function openSwDzRepl(){
+  if(!_need('repl'))return;
   const t=swTurnout();if(!t||_swDzIdx<0)return;
   const i=_swDzIdx,head=t.head||0,nom=swSlot(t,i).len,rp=swDzRepl(t,i);
   const td=mnToday();
@@ -13962,6 +14044,7 @@ function _swPlanLenLbl(L){
 }
 let _swPlL=SW_LENS[0];
 function openSwDzPlan(){
+  if(!_need('plan'))return;
   const t=swTurnout();if(!t||_swDzIdx<0)return;
   const lens=_swPlanLens();
   if(!lens.length){showToast('Агуулахад төлөвлөх дүнз үлдээгүй байна',3000);return}
@@ -14968,6 +15051,7 @@ async function delSwInc(id){
 const INC_N_MAX=200;
 let _incY=2026,_incM=1,_incD=1,_incRows=[],_incL=SW_LENS[0],_incN=1;
 function openSwIncAdd(){
+  if(!_need('store'))return;
   const td=mnToday();_incY=td.y;_incM=td.m;_incD=td.d;
   _incRows=[];_incL=SW_LENS[0];_incN=1;
   document.getElementById('swIncYear').textContent=_incY+' он';
@@ -15039,6 +15123,7 @@ function _incTot(){
 }
 function _incDel(i){_incRows.splice(i,1);_incPaint()}
 function saveSwInc(){
+  if(!_need('store'))return;
   if(!_modalOpen('swIncAddModal'))return;
   const f=swFolder();if(!f){showToast('Паспорт сонгоно уу');return}
   // "Нэмэх" дарахаа мартсан ч хүрдэн дээрх сонголт нь алдагдахгүй
@@ -16241,8 +16326,8 @@ function renderSyncSheet(){
       padding:10px 4px 0">Бүртгэл хийх бүрд өөрчлөлт эхлээд утсанд хадгалагдана.
       Интернэт байвал үүл рүү өөрөө илгээгдэнэ. Улаан цэг байвал илгээгдээгүй
       өөрчлөлт байгаа тул аппыг устгах, өгөгдөл цэвэрлэхээс сэргийлнэ үү.</div>`+
-    (_isAdmin?'':_actBox());
-  if(!_isAdmin)_actLoad()
+    (_isAdmin?'':_roleBox()+_actBox());
+  if(!_isAdmin){_actLoad();_roleLoad()}
 }
 /* ══════════════════════════════════════════════
    ҮЙЛ АЖИЛЛАГААНЫ ТЭМДЭГЛЭЛ — хэн (аль утас), хэдэн цагт нэвтэрсэн,
@@ -16297,7 +16382,7 @@ function _actLog(t,txt){
   const id=ms.toString(36)+'-'+dev.replace(/[^a-z0-9]/gi,'').slice(0,6);
   let at=null;try{at=firebase.firestore.FieldValue.serverTimestamp()}catch(e){}
   try{
-    c.doc(id).set({t,ms,at,dev,dn:_devLabel(),txt:txt||''})
+    c.doc(id).set({t,ms,at,dev,dn:_devLabel(),txt:txt||'',r:_role||'',nm:_roleName||''})
       .then(()=>{_actErr=''})
       .catch(e=>{_actErr=(e&&e.code)||'error'})
   }catch(e){_actErr='error'}
@@ -16370,9 +16455,310 @@ async function _actLoad(){
   }
   el.innerHTML=list.map(d=>`<div class="act-it">
       <span class="act-tm num">${esc(_actTime(d.ms||0))}</span>
-      <span class="act-tx">${esc(d.txt||'')}<span class="act-dv">${esc(d.dn||'')}${d.dev===mine?' · <b>энэ утас</b>':''}</span></span>
+      <span class="act-tx">${esc(d.txt||'')}<span class="act-dv">${d.r?esc(d.r)+(d.nm?' '+esc(d.nm):'')+' · ':''}${esc(d.dn||'')}${d.dev===mine?' · <b>энэ утас</b>':''}</span></span>
     </div>`).join('')
 }
+/* ══════════════════════════════════════════════════════════════
+   АЛБАН ТУШААЛЫН ЭРХ (v214) — хүснэгт нь CLAUDE.md-д (хэрэглэгч баталсан)
+
+   · Утас бүр өөрийн Firebase бүртгэлтэй (pd-6.<утас>@railway.mn, нууц үг
+     нь зөвхөн тэр утсанд). Хэсгийн нийтийн хаягаар нэвтэрч, албан
+     тушаалаа КОДООР баталгаажуулна: ПД — админы код, бусад — ПД-ийн код.
+   · Кодыг Firestore-ын ДҮРЭМ шалгана (firestore.rules) — клиент кодыг
+     харж чадахгүй, апп зөвхөн дамжуулна.
+   · Хэсэг тус бүрд «эрхийн горим»-ыг (auth/config.on) админ асаана.
+     Асаалттай үед баталгаажаагүй утас аппад огт нэвтрэхгүй; унтраалттай
+     үед хуучнаараа (эхлээд бүгдийг баталгаажуулж байгаад асаана).
+   · Эрх ЗӨВХӨН албан тушаалаар: эрхгүй үйлдлийг ямар нэг кодоор нээх
+     боломжгүй (хэрэглэгчийн шийдвэр).
+   ══════════════════════════════════════════════════════════════ */
+const ROLES=['ПД','ПДБк','ПДБр','ПДБст','ПР-5'];
+const ROLE_NM={'ПД':'Замын мастер','ПДБк':'Шалгалтын бригад','ПДБр':'Ажлын бригад','ПДБст':'Зам сумын бригад','ПР-5':'Ахлах замчин'};
+const ROLE_CAN={
+  rec:['ПД','ПДБк'],                      // дэр, дүнз, гол/салбар зам бүртгэх, засах, ухрах
+  repl:['ПД','ПДБк','ПДБр','ПДБст','ПР-5'],// дэр, дүнз сольсон бүртгэл
+  store:['ПД','ПДБк'],                    // материал, агуулах
+  plan:['ПД','ПДБк'],                     // солих дэр төлөвлөх
+  addTrk:['ПД','ПДБк'],                   // зам, үе, км, сум нэмэх
+  newPass:['ПД'],                         // шинэ паспорт
+  del:['ПД'],                             // зам, үе, паспорт устгах
+  codes:['ПД']                            // ажилтны код, утас хасах
+};
+const ROLE_ACT_NM={rec:'бүртгэх',repl:'солилт оруулах',store:'агуулах',plan:'төлөвлөх',
+  addTrk:'зам, үе нэмэх',newPass:'шинэ паспорт үүсгэх',del:'устгах',codes:'ажилтны код'};
+const CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // андуурагдах 0/O, 1/I/L алга
+let _role=null,_roleName='',_roleOn=false,_roleGateKind='';
+function _can(a){
+  if(_isAdmin)return true;
+  if(!_role)return !_roleOn;            // горим унтраалттай: хуучнаараа бүх эрх
+  return (ROLE_CAN[a]||[]).indexOf(_role)>=0
+}
+function _need(a){
+  if(_can(a))return true;
+  hap(18);showToast((_role?_role+' албан тушаалд':'Энэ утсанд')+' «'+ROLE_ACT_NM[a]+'» эрх алга',2600);
+  return false
+}
+function _newCode(){
+  const b=new Uint32Array(8);try{crypto.getRandomValues(b)}catch(e){for(let i=0;i<8;i++)b[i]=Math.random()*1e9}
+  return Array.from(b,x=>CODE_ABC[x%CODE_ABC.length]).join('')
+}
+const _fmtCode=c=>c?String(c).slice(0,4)+'-'+String(c).slice(4):'—';
+const _normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function _codeLatin(code){return String(code||'').trim().toLowerCase().replace(/п/g,'p').replace(/д/g,'d').replace(/\s+/g,'')}
+// "pd-6.ab12cd@railway.mn" → утасны бүртгэл; "pd-6@railway.mn" → хэсгийн нийтийн хаяг
+function _isDevAcc(u){const e=(u&&u.email)||'';return /^[^@]+\.[^@]+@/.test(e)}
+function _codeFromEmail(email){
+  const loc=String(email||'').split('@')[0].split('.')[0];
+  return loc.toUpperCase().replace('PD-','ПД-').replace(/^PD(?=\d)/,'ПД-')
+}
+function _devCreds(s){try{return JSON.parse(_lsGet('pu5_dacc_'+s)||'null')}catch(e){return null}}
+function _secRef(s){return fbDb.collection('sections').doc(s)}
+// Баталгаажуулалтыг ТУСДАА Firebase апп дээр хийнэ: код буруу, сүлжээ
+// тасарсан ч одоогийн сесс (хэсгийн нийтийн хаяг) хөндөгдөхгүй. Амжилттай
+// болсны дараа л гол сессийг утасны бүртгэл рүү шилжүүлнэ.
+let _devAppI=null,_roleSwAt=0;
+function _devApp(){
+  if(_devAppI)return _devAppI;
+  try{_devAppI=firebase.app('pu5dev')}catch(e){_devAppI=null}
+  if(!_devAppI||!_devAppI.auth)_devAppI=firebase.initializeApp(FB_CONFIG,'pu5dev');
+  return _devAppI
+}
+async function _devEnsure(s,auth){
+  const c=_devCreds(s);
+  if(c&&c.e&&c.p){
+    try{return (await auth.signInWithEmailAndPassword(c.e,c.p)).user}
+    catch(e){if(e&&e.code==='auth/network-request-failed')throw e}
+  }
+  // Шинэ бүртгэл: нууц үг санамсаргүй, зөвхөн энэ утсанд хадгалагдана.
+  // Гишүүний баримтгүй бүртгэл дүрмээр ямар ч эрхгүй.
+  const pw=_newCode()+_newCode()+_newCode();
+  let em=_codeLatin(s)+'.'+(_devId().replace(/[^a-z0-9]/gi,'').slice(0,8).toLowerCase()||'x')+'@'+FB_DOMAIN;
+  let r;
+  try{r=await auth.createUserWithEmailAndPassword(em,pw)}
+  catch(e){
+    if(e&&e.code==='auth/email-already-in-use'){
+      em=em.replace('@',Date.now().toString(36).slice(-4)+'@');
+      r=await auth.createUserWithEmailAndPassword(em,pw)
+    }else throw e
+  }
+  _lsSet('pu5_dacc_'+s,JSON.stringify({e:em,p:pw}));
+  return r.user
+}
+// Гол сессийг утасны бүртгэл рүү шилжүүлэх. Энэ хооронд onAuthStateChanged
+// аппыг дахин ачаалахгүй (_roleSwAt).
+async function _mainToDev(s){
+  const c=_devCreds(s);if(!c||!c.e||!c.p)return null;
+  _roleSwAt=Date.now()+15000;
+  try{const r=await fbAuth.signInWithEmailAndPassword(c.e,c.p);_currentUser=r.user;return r.user}
+  finally{_roleSwAt=Date.now()+1500}
+}
+async function _myMember(s,uid){
+  try{
+    const d=await _withTimeout(_secRef(s).collection('members').doc(uid).get(),8000,'Албан тушаал');
+    return d.exists?(d.data()||{}):null
+  }catch(e){
+    // Сүлжээгүй: өмнө нь баталгаажсан бол хадгалсан мэдээллээр
+    try{const c=JSON.parse(_lsGet('pu5_role_'+s)||'null');if(c&&c.uid===uid)return {role:c.role,name:c.name,revoked:false}}catch(_){}
+    if(e&&e.code==='permission-denied')return null;
+    throw e
+  }
+}
+// Нэвтэрсний дараа: горим, энэ утасны албан тушаалыг тодорхойлно.
+// false — баталгаажуулах дэлгэц гарсан, апп руу оруулахгүй.
+async function _roleGate(){
+  _role=null;_roleName='';
+  const s=_sectionCode;
+  let on=false;
+  try{
+    const d=await _withTimeout(_secRef(s).collection('auth').doc('config').get(),8000,'Тохиргоо');
+    on=!!(d.exists&&d.data()&&d.data().on);_lsSet('pu5_rolecfg_'+s,on?'1':'0')
+  }catch(e){on=_lsGet('pu5_rolecfg_'+s)==='1'}
+  _roleOn=on;
+  let u=fbAuth.currentUser;
+  // Энэ утас өмнө баталгаажсан бол (гараад нийтийн хаягаар дахин нэвтэрсэн)
+  // өөрийн бүртгэл рүү шилжинэ. Баталгаажаагүй бол нийтийн хаягаар үлдэнэ.
+  if(u&&!_isDevAcc(u)&&_lsGet('pu5_role_'+s)){
+    try{u=(await _mainToDev(s))||u}catch(e){}
+  }
+  if(u&&_isDevAcc(u)){
+    let m=null;
+    try{m=await _myMember(s,u.uid)}catch(e){if(!on)return true}
+    if(m&&!m.revoked&&m.role){
+      _role=m.role;_roleName=m.name||'';
+      _lsSet('pu5_role_'+s,JSON.stringify({uid:u.uid,role:_role,name:_roleName}));
+      return true
+    }
+    // Утасны бүртгэл нь хэсгийн нийтийн эрхгүй — баталгаажаагүй бол оруулахгүй
+    _showRoleGate(m&&m.revoked?'revoked':'verify');return false
+  }
+  if(!on)return true;
+  _showRoleGate('verify');return false
+}
+function _showRoleGate(kind,soft){
+  _roleGateKind=kind;
+  const g=document.getElementById('roleGate');if(!g)return;
+  if(kind==='revoked'){
+    // Хассан утас өөрөө дахин баталгаажих боломжгүй — зөвхөн мастер сэргээнэ
+    g.innerHTML=`<div class="rg-card" role="dialog" aria-modal="true" aria-labelledby="rgT">
+      <div class="rg-t" id="rgT">Энэ утасны эрхийг хассан</div>
+      <div class="rg-s">${esc(_sectionCode||'')} хэсгийн замын мастер энэ утсыг хассан байна. Мастер Мэдэгдэл → Мэдээлэл хэсгээс «Сэргээх» дарвал дахин ажиллана.</div>
+      <button class="rg-ok" type="button" onclick="_hideRoleGate();_afterLogin()">Дахин шалгах</button>
+      <button class="rg-x" type="button" onclick="doLogout()">Гарах</button></div>`;
+    g.classList.add('open');return
+  }
+  const s=_sectionCode||'';
+  const opts=ROLES.map(r=>`<option value="${r}">${r} — ${ROLE_NM[r]}</option>`).join('');
+  g.innerHTML=`<div class="rg-card" role="dialog" aria-modal="true" aria-labelledby="rgT">
+    <div class="rg-t" id="rgT">Албан тушаал баталгаажуулах</div>
+    <div class="rg-s">${esc(s)} хэсэгт ажиллахын тулд албан тушаалаа сонгож, кодоо оруулна уу. Замын мастер админаас, бусад нь замын мастераас код авна. Нэг утсанд нэг л удаа.</div>
+    <label class="rg-l" for="rgRole">Албан тушаал</label>
+    <select id="rgRole" class="rg-in">${opts}</select>
+    <label class="rg-l" for="rgName">Овог нэр</label>
+    <input id="rgName" class="rg-in" maxlength="60" autocomplete="name" placeholder="Жишээ нь Б.Бат">
+    <label class="rg-l" for="rgCode">Код</label>
+    <input id="rgCode" class="rg-in rg-code" maxlength="11" autocomplete="one-time-code" autocapitalize="characters" placeholder="XXXX-XXXX">
+    <div class="rg-err" id="rgErr" role="alert"></div>
+    <button class="rg-ok" id="rgOk" type="button" onclick="roleVerify()">Баталгаажуулах</button>
+    <button class="rg-x" type="button" onclick="${soft?"_hideRoleGate()":"doLogout()"}">${soft?'Хаах':'Гарах'}</button>
+  </div>`;
+  g.classList.add('open')
+}
+function _hideRoleGate(){const g=document.getElementById('roleGate');if(g){g.classList.remove('open');g.innerHTML=''}_roleGateKind=''}
+async function roleVerify(){
+  const s=_sectionCode;if(!s||!fbAuth)return;
+  const role=(document.getElementById('rgRole')||{}).value;
+  const name=((document.getElementById('rgName')||{}).value||'').trim();
+  const code=_normCode((document.getElementById('rgCode')||{}).value);
+  const err=t=>{const e=document.getElementById('rgErr');if(e)e.textContent=t;hap(18)};
+  if(ROLES.indexOf(role)<0){err('Албан тушаалаа сонгоно уу');return}
+  if(name.length<2){err('Овог нэрээ бичнэ үү');return}
+  if(code.length!==8){err('Код 8 тэмдэгттэй байна');return}
+  // Таах оролдлогоос сэргийлж 5 удаа буруу бол 5 минут түр хаана
+  const lk='pu5_rgfail_'+s,f=JSON.parse(_lsGet(lk)||'{"n":0,"t":0}');
+  if(f.n>=5&&Date.now()-f.t<300000){err('Олон удаа буруу. '+Math.ceil((300000-(Date.now()-f.t))/60000)+' минутын дараа дахин оролдоно уу');return}
+  const b=document.getElementById('rgOk');if(b){b.disabled=true;b.textContent='Шалгаж байна…'}
+  try{
+    const app2=_devApp(),a2=app2.auth(),d2=app2.firestore();
+    const u=await _withTimeout(_devEnsure(s,a2),15000,'Бүртгэл');
+    let at=null;try{at=firebase.firestore.FieldValue.serverTimestamp()}catch(e){}
+    try{
+      await _withTimeout(d2.collection('sections').doc(s).collection('members').doc(u.uid).set(
+        {role,name,code,dev:_devId(),dn:_devLabel(),at,revoked:false}),12000,'Баталгаажуулалт')
+    }finally{try{a2.signOut()}catch(e){}}
+    // Апп дотор (горим унтраалттай) баталгаажиж байвал илгээгээгүй ажлыг
+    // ЭХЛЭЭД нийтийн хаягаар илгээнэ — хэрэглэгч солигдоход Firestore-ын
+    // офлайн дараалал өмнөх хэрэглэгчид үлддэг
+    if(_roleGateKind==='soft'&&_dirtyAt()){try{await Promise.race([flushSave(true),new Promise(r=>setTimeout(r,8000))])}catch(e){}}
+    await _withTimeout(_mainToDev(s),15000,'Нэвтрэлт');
+    _lsSet(lk,'{"n":0,"t":0}');
+    _role=role;_roleName=name;
+    _lsSet('pu5_role_'+s,JSON.stringify({uid:u.uid,role,name}));
+    const soft=_roleGateKind==='soft';
+    _hideRoleGate();
+    _actLog('login','Албан тушаал баталгаажсан');
+    showToast('✓ '+role+' — '+name+' баталгаажлаа',2600);
+    if(soft){try{renderSyncSheet()}catch(e){}}
+    else _afterLogin()
+  }catch(e){
+    const c=(e&&e.code)||'';
+    if(c==='permission-denied'){
+      f.n=(f.t&&Date.now()-f.t>300000)?1:f.n+1;f.t=Date.now();_lsSet(lk,JSON.stringify(f));
+      err('Код буруу, эсвэл энэ албан тушаалд код тогтоогоогүй байна')
+    }else if(c==='auth/network-request-failed'||/хугацаа/.test(e&&e.message||''))err('Интернэт холболтоо шалгана уу');
+    else if(c==='auth/operation-not-allowed'||c==='auth/admin-restricted-operation')err('Firebase дээр утасны бүртгэл үүсгэх хаалттай байна. Админд хэлнэ үү');
+    else err('Алдаа: '+(c||(e&&e.message)||'тодорхойгүй'))
+  }finally{if(b){b.disabled=false;b.textContent='Баталгаажуулах'}}
+}
+// Горим унтраалттай үед урьдчилан баталгаажуулах (Мэдэгдэлээс)
+function roleSelfVerify(){_showRoleGate('verify',true);_roleGateKind='soft'}
+
+/* ── Мэдэгдэл: албан тушаал, ажилтны код (ПД), баталгаажсан утас ── */
+function _roleBox(){
+  if(_isAdmin)return '';
+  const me=_role?`<div class="rl-me"><b>${esc(_role)}</b> · ${esc(ROLE_NM[_role]||'')}${_roleName?' · '+esc(_roleName):''}</div>`
+    :`<div class="rl-me">Энэ утас албан тушаалаар баталгаажаагүй${_roleOn?'':' (эрхийн горим унтраалттай — хуучнаараа бүх эрхтэй)'}</div>
+      <button class="rl-btn" type="button" onclick="roleSelfVerify()">Албан тушаал баталгаажуулах</button>`;
+  return `<div class="act-box" id="roleBox">
+    <div class="act-hd">Мэдээлэл</div>${me}
+    ${_can('codes')&&_role==='ПД'?`<div class="rl-sub">Ажилтны код</div><div id="rlCodes" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>
+      <div class="rl-sub">Баталгаажсан утас</div><div id="rlMembers" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>`:''}
+  </div>`
+}
+async function _roleLoad(){
+  if(!(_role==='ПД'&&_can('codes')))return;
+  const s=_sectionCode,cEl=document.getElementById('rlCodes'),mEl=document.getElementById('rlMembers');
+  try{
+    const d=await _withTimeout(_secRef(s).collection('auth').doc('codes').get(),8000,'Код');
+    const codes=(d.exists&&d.data())||{};
+    if(cEl)cEl.innerHTML=ROLES.slice(1).map(r=>`<div class="rl-it">
+        <span class="rl-r"><b>${r}</b>${esc(ROLE_NM[r])}</span>
+        <span class="rl-c num">${esc(_fmtCode(codes[r]))}</span>
+        <button type="button" class="rl-mini" onclick="roleNewCode('${r}')">${codes[r]?'Шинэчлэх':'Үүсгэх'}</button></div>`).join('')+
+      '<div class="rl-note">Код шинэчлэхэд өмнө баталгаажсан утас хэвээр ажиллана, зөвхөн шинэ утас шинэ код шаардана.</div>'
+  }catch(e){if(cEl)cEl.innerHTML='<div class="act-empty">Код татаж чадсангүй. Firebase-ийн дүрэм шинэчлэгдсэн эсэхийг шалгана уу.</div>'}
+  try{
+    const ss=await _withTimeout(_secRef(s).collection('members').get(),8000,'Утас');
+    const rows=[];ss.forEach(d=>rows.push(Object.assign({uid:d.id},d.data())));
+    rows.sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role)||String(a.name).localeCompare(String(b.name)));
+    const me=fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.uid;
+    if(mEl)mEl.innerHTML=rows.length?rows.map(m=>`<div class="rl-it${m.revoked?' off':''}">
+        <span class="rl-r"><b>${esc(m.role||'')}</b>${esc(m.name||'')}<span class="act-dv">${esc(m.dn||'')}${m.uid===me?' · <b>энэ утас</b>':''}${m.revoked?' · хассан':''}</span></span>
+        ${m.uid===me?'':`<button type="button" class="rl-mini${m.revoked?'':' red'}" onclick="roleRevoke('${esc(m.uid)}',${m.revoked?'false':'true'})">${m.revoked?'Сэргээх':'Хасах'}</button>`}
+      </div>`).join(''):'<div class="act-empty">Одоогоор баталгаажсан утас алга</div>'
+  }catch(e){if(mEl)mEl.innerHTML='<div class="act-empty">Жагсаалт татаж чадсангүй</div>'}
+}
+async function roleNewCode(r){
+  if(!_need('codes'))return;
+  if(!await appConfirm(r+' албан тушаалын шинэ код үүсгэх үү? Хуучин код ажиллахаа болино.','Үүсгэх'))return;
+  const c=_newCode(),o={};o[r]=c;
+  try{await _withTimeout(_secRef(_sectionCode).collection('auth').doc('codes').set(o,{merge:true}),8000,'Код');
+    showToast(r+' код: '+_fmtCode(c),4000);_roleLoad()}
+  catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
+}
+async function roleRevoke(uid,rev){
+  if(!_need('codes'))return;
+  if(rev&&!await appConfirm('Энэ утасны эрхийг хасах уу? Тэр утас аппад нэвтрэхээ болино.','Хасах'))return;
+  try{await _withTimeout(_secRef(_sectionCode).collection('members').doc(uid).set({revoked:!!rev},{merge:true}),8000,'Утас');
+    _actLog('login',rev?'Утасны эрх хассан':'Утасны эрх сэргээсэн');_roleLoad()}
+  catch(e){showToast('Өөрчилж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
+}
+
+/* ── Админ: хэсэг бүрийн мастерын код, эрхийн горим ── */
+async function openRoleAdm(){
+  openModal('roleAdmModal');
+  const b=document.getElementById('roleAdmBody');if(!b)return;
+  b.innerHTML='<div class="act-empty">Ачаалж байна…</div>';
+  // ПД-1…ПД-13 үргэлж; өөр нэртэй хэсэг үүлэнд байвал нэмнэ
+  const codes=[];for(let i=1;i<=13;i++)codes.push('ПД-'+i);
+  try{const s=await fbDb.collection('sections').get();s.forEach(d=>{if(/^ПД-\d+$/.test(d.id)&&codes.indexOf(d.id)<0)codes.push(d.id)})}catch(e){}
+  (_adminData||[]).forEach(x=>{if(x&&codes.indexOf(x.code)<0&&/^ПД-\d+$/.test(x.code||''))codes.push(x.code)});
+  codes.sort((a,b)=>(parseInt(a.slice(3))||0)-(parseInt(b.slice(3))||0));
+  const rows=await Promise.all(codes.map(async s=>{
+    let code='',on=false;
+    try{const d=await fbDb.collection('adminCodes').doc(s).get();code=(d.exists&&d.data().code)||''}catch(e){}
+    try{const d=await _secRef(s).collection('auth').doc('config').get();on=!!(d.exists&&d.data().on)}catch(e){}
+    return {s,code,on}}));
+  b.innerHTML=rows.map(r=>`<div class="rl-it">
+      <span class="rl-r"><b>${esc(r.s)}</b>Мастерын код<span class="rl-c num">${esc(_fmtCode(r.code))}</span></span>
+      <button type="button" class="rl-mini" onclick="roleAdmCode('${esc(r.s)}')">${r.code?'Шинэчлэх':'Үүсгэх'}</button>
+      <button type="button" class="rl-mini${r.on?' on':''}" onclick="roleAdmMode('${esc(r.s)}',${r.on?'false':'true'})" aria-pressed="${r.on}">${r.on?'Горим асаалттай':'Горим унтраалттай'}</button>
+    </div>`).join('')+
+    '<div class="rl-note">Дараалал: (1) мастерын код үүсгэж мастерт өгнө, (2) мастер ба ажилтнууд утсаараа баталгаажна, (3) дараа нь горимыг асаана. Асаалттай үед баталгаажаагүй утас нэвтрэхгүй. Асуудал гарвал шууд унтраана.</div>'
+}
+async function roleAdmCode(s){
+  if(!_isAdmin)return;
+  if(!await appConfirm(s+' хэсгийн мастерын шинэ код үүсгэх үү?','Үүсгэх'))return;
+  const c=_newCode();
+  try{await fbDb.collection('adminCodes').doc(s).set({code:c});showToast(s+' мастерын код: '+_fmtCode(c),5000);openRoleAdm()}
+  catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
+}
+async function roleAdmMode(s,on){
+  if(!_isAdmin)return;
+  if(on&&!await appConfirm(s+' хэсэгт эрхийн горим асаах уу? Албан тушаалаар баталгаажаагүй утас энэ хэсэгт нэвтрэхээ болино.','Асаах'))return;
+  try{await _secRef(s).collection('auth').doc('config').set({on:!!on},{merge:true});showToast(s+': горим '+(on?'асаалаа':'унтраалаа'),2600);openRoleAdm()}
+  catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
+}
+
 function _agoText(ts){
   const m=Math.max(0,Math.round((Date.now()-ts)/60000));
   if(m<1)return 'Саяхнаас';
@@ -16457,6 +16843,7 @@ function dlTrashItem(id,kind,e){
   else exportSwPu5Book(undefined,id)
 }
 async function purgeTrashItem(id,kind,e){
+  if(!_need('del')){try{e&&e.stopPropagation&&e.stopPropagation()}catch(_){}return}
   if(e)e.stopPropagation();
   const arr=kind==='der'?(DB.folders||[]):(DB.sw||[]);
   const f=arr.find(x=>x.id===id);if(!f)return;
@@ -16514,6 +16901,8 @@ function renderProfSheet(){
         "adminExportExcel()")+
       row(I.refresh,'var(--blue)','Өгөгдөл шинэчлэх','Үүлнээс дахин уншина',
         "loadAdminView()")+
+      row('<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
+        'var(--gold-deep)','Мастерын код, эрхийн горим','Хэсэг бүрийн албан тушаалын нэвтрэлт',"openRoleAdm()")+
       theme+out+tag;
   } else {
     const nm=DB.location||'ПУ-5';
@@ -16534,6 +16923,10 @@ function renderProfSheet(){
           fmtBytes(n)+' · '+(pc>100?'хязгаар хэтэрсэн'
             :(pc<0.1?'<0.1':pc.toFixed(pc<10?1:0))+'% дүүрсэн'),
           "openSyncSheet()")})()+
+      `<div class="pf-row pf-dev" role="group" aria-label="Албан тушаал">
+      <span class="pf-ic" style="color:var(--gold-deep)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></span>
+      <span class="pf-t">Албан тушаал<span class="pf-s" id="pfRole">${_role?esc(_role+' · '+(ROLE_NM[_role]||'')+(_roleName?' · '+_roleName:'')):(_roleOn?'Баталгаажаагүй':'Баталгаажаагүй · эрхийн горим унтраалттай')}</span></span>
+      </div>`+
       `<div class="pf-row pf-dev" role="group" aria-label="Энэ төхөөрөмж">
       <span class="pf-ic" style="color:var(--ink3)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
       <span class="pf-t">Энэ төхөөрөмж<span class="pf-s" id="pfDev">${esc(_devLabel())} · №${esc(_devId().replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase())}${(()=>{const f=_lsGet('pu5_dev_first');return f?' · анх '+esc(f.slice(0,10)):''})()}</span></span>
@@ -16738,7 +17131,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.28·213';
+const APP_BUILD='2026.11.28·214';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
@@ -16842,8 +17235,10 @@ try{
     fbAuth.onAuthStateChanged(user=>{
       try{
         if(user){
-          const email=user.email||'';
-          const code=email.split('@')[0].toUpperCase().replace('PD-','ПД-').replace('PD','ПД-');
+          // Албан тушаалын бүртгэл рүү шилжиж байх үед аппыг дахин ачаалахгүй
+          if(Date.now()<_roleSwAt){_currentUser=user;return}
+          // pd-6.<утас>@… (утасны бүртгэл) ба pd-6@… (нийтийн хаяг) хоёулаа ПД-6
+          const code=_codeFromEmail(user.email||'');
           _currentUser=user;_sectionCode=code;_isAdmin=(code==='ADMIN');
           _afterLogin();
         } else {
