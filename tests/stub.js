@@ -19,11 +19,19 @@
   function fireCol(path){
     (listeners['col:'+path]||[]).forEach(f=>{try{f(colSnap(path))}catch(e){}});
   }
-  function docRef(path){
+  // Дүрмийн дуурайлт (заавал биш): тест window.__fbRule(op,path,data,user)
+  // тавьбал false буцаасан үйлдэл permission-denied-ээр татгалзагдана
+  function deny(op,path,data,ctx){
+    const f=window.__fbRule;if(!f)return null;
+    let ok=true;try{ok=f(op,path,data,ctx&&ctx.user?ctx.user():null)}catch(e){ok=false}
+    return ok?null:Promise.reject(Object.assign(new Error('Missing or insufficient permissions.'),{code:'permission-denied'}))
+  }
+  function docRef(path,ctx){
     return {
-      get(){return Promise.resolve({exists:!!store[path],id:path.split('/').pop(),
+      get(){const d=deny('get',path,null,ctx);if(d)return d;return Promise.resolve({exists:!!store[path],id:path.split('/').pop(),
         data:()=>store[path],metadata:{hasPendingWrites:false}})},
       set(v,opt){
+        const dn=deny(store[path]?'update':'create',path,v,ctx);if(dn)return dn;
         const cur=(opt&&opt.merge&&store[path])?store[path]:{};
         store[path]=Object.assign({},cur,clone(v));
         store[path].updatedAt=tsNow();
@@ -32,37 +40,37 @@
           metadata:{hasPendingWrites:false}})}catch(e){}});
         fireCol(path.split('/').slice(0,-1).join('/'));
         return Promise.resolve()},
-      delete(){delete store[path];
+      delete(){const dn=deny('delete',path,null,ctx);if(dn)return dn;delete store[path];
         fireCol(path.split('/').slice(0,-1).join('/'));return Promise.resolve()},
       onSnapshot(a,b){listeners[path]=listeners[path]||[];
         listeners[path].push(typeof a==='function'?a:b);return function(){}},
-      collection(c){return colRef(path+'/'+c)}
+      collection(c){return colRef(path+'/'+c,ctx)}
     }
   }
-  function colRef(path){
+  function colRef(path,ctx){
     // orderBy/limit — үйл ажиллагааны тэмдэглэл (sections/<код>/log) сүүлийн
     // бичлэгүүдээс эхэлж уншдаг тул хангалттай хэмжээгээр дуурайна
     const q=(field,dir,lim)=>({
       orderBy(f,d){return q(f,d,lim)},
       limit(n){return q(field,dir,n)},
-      get(){const s=colSnap(path);let docs=s.docs.slice();
+      get(){const d=deny('list',path,null,ctx);if(d)return d;const s=colSnap(path);let docs=s.docs.slice();
         if(field)docs.sort((a,b)=>{const x=a.data()[field],y=b.data()[field];return (x>y?1:x<y?-1:0)*(dir==='desc'?-1:1)});
         if(lim)docs=docs.slice(0,lim);
         return Promise.resolve({empty:!docs.length,size:docs.length,docs,metadata:s.metadata,forEach(f){docs.forEach(f)}})}
     });
     return {
-      doc(id){return docRef(path+'/'+id)},
+      doc(id){return docRef(path+'/'+id,ctx)},
       orderBy(f,d){return q(f,d,0)},
       limit(n){return q(null,null,n)},
-      get(){return Promise.resolve(colSnap(path))},
+      get(){const d=deny('list',path,null,ctx);if(d)return d;return Promise.resolve(colSnap(path))},
       onSnapshot(a,b){const k='col:'+path;listeners[k]=listeners[k]||[];
         listeners[k].push(typeof a==='function'?a:b);return function(){}}
     }
   }
-  const fs=function(){return {
+  const mkFs=function(ctx){return {
     settings(){},
     enablePersistence(){return Promise.resolve()},
-    collection(c){return colRef(c)},
+    collection(c){return colRef(c,ctx)},
     batch(){
       const ops=[];
       return {set(ref,v){ops.push(()=>ref.set(v));return this},
@@ -78,23 +86,48 @@
       return Promise.resolve().then(()=>fn(tx))
     }
   }};
-  fs.FieldValue={serverTimestamp:tsNow};
+  // Бүртгэлүүд: createUserWithEmailAndPassword-ээр үүссэн нь өөрийн uid,
+  // нууц үгтэй. Бусад (хэсгийн нийтийн хаяг) хуучнаараа дурын нууц үгээр
+  // 'test-uid' болж нэвтэрнэ — өмнөх тестүүд үүнээс хамаардаг.
+  const accounts={};let uidN=0;
   let authCbs=[];
-  const auth=function(){return {
+  const authErr=(code)=>Promise.reject(Object.assign(new Error(code),{code}));
+  function mkAuth(isDef){return {
     currentUser:null,
     signInWithEmailAndPassword(e,p){
-      const u={uid:'test-uid',email:e};
-      this.currentUser=u;window.__fakeUser=u;
+      const a=accounts[e];
+      if(a&&a.p!==p)return authErr('auth/wrong-password');
+      const u={uid:a?a.uid:'test-uid',email:e};
+      this.currentUser=u;if(isDef)window.__fakeUser=u;
       return Promise.resolve({user:u})
     },
+    createUserWithEmailAndPassword(e,p){
+      if(window.__fbNoSignup)return authErr('auth/operation-not-allowed');
+      if(accounts[e])return authErr('auth/email-already-in-use');
+      accounts[e]={uid:'dev-'+(++uidN),p};
+      return this.signInWithEmailAndPassword(e,p)
+    },
     signOut(){this.currentUser=null;return Promise.resolve()},
-    onAuthStateChanged(cb){authCbs.push(cb);setTimeout(()=>cb(null),0);return function(){}}
-  }};
+    onAuthStateChanged(cb){if(isDef)authCbs.push(cb);setTimeout(()=>cb(null),0);return function(){}}
+  }}
+  const defAuth=mkAuth(true);
+  const fs=function(){return mkFs({user:()=>defAuth.currentUser})};
+  fs.FieldValue={serverTimestamp:tsNow};
+  const auth=function(){return defAuth};
+  const apps={};
+  function mkApp(name){
+    if(name==='[DEFAULT]')return {name,auth:()=>defAuth,firestore:fs};
+    const a=mkAuth(false);
+    return {name,auth:()=>a,firestore:()=>mkFs({user:()=>a.currentUser})}
+  }
   window.firebase={
-    initializeApp(){return {name:'[DEFAULT]'}},
-    app(){return {name:'[DEFAULT]'}},
+    initializeApp(cfg,name){name=name||'[DEFAULT]';if(!apps[name])apps[name]=mkApp(name);return apps[name]},
+    app(name){name=name||'[DEFAULT]';
+      if(!apps[name]){if(name!=='[DEFAULT]')throw new Error('no app '+name);apps[name]=mkApp(name)}
+      return apps[name]},
     auth:auth,
     firestore:fs
   };
+  window.__fbAccounts=accounts;
   window.__fbStore=store;
 })();

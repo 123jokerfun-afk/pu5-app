@@ -1,0 +1,106 @@
+rules_version = '2';
+// ПУ-5 — Firestore-ын хандалтын дүрэм. Firebase console → Firestore →
+// Rules дээр БҮТНЭЭР нь хуулж Publish хийнэ. Энэ файл нь түүхийг хадгалж,
+// tests/rules/ эмулятороор шалгагдана.
+//
+// Хоёр горим (хэсэг тус бүрд): sections/<код>/auth/config.on
+//   · унтраалттай (анхдагч) — хуучнаараа: хэсгийн нийтийн хаяг (pd-6@…)
+//     бүх эрхтэй. Баталгаажсан утас (members) мөн нэвтэрнэ.
+//   · асаалттай — ЗӨВХӨН баталгаажсан утас нэвтэрнэ, нийтийн хаяг ямар ч
+//     өгөгдөл харахгүй. Админ асааж/унтраана (туршилт → асаах → алдаа
+//     гарвал шууд унтраах).
+// Утас бүр өөрийн Firebase бүртгэлтэй (pd-6.<утас>@railway.mn) бөгөөд
+// sections/<код>/members/<uid>-д албан тушаалаа кодоор баталгаажуулна.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function mail()     { return request.auth.token.email; }
+    function isAdmin()  { return signedIn() && mail() == 'admin@railway.mn'; }
+
+    // "ПД-6" → "pd-6@railway.mn"
+    function mailOf(code) {
+      return code
+        .replace('П','p').replace('п','p')
+        .replace('Д','d').replace('д','d')
+        + '@railway.mn';
+    }
+    function owns(code) { return signedIn() && mail() == mailOf(code); }
+
+    function roleOn(s) {
+      return exists(/databases/$(database)/documents/sections/$(s)/auth/config)
+        && get(/databases/$(database)/documents/sections/$(s)/auth/config).data.get('on', false) == true;
+    }
+    function memPath(s) { return /databases/$(database)/documents/sections/$(s)/members/$(request.auth.uid); }
+    function isMem(s) {
+      return signedIn() && exists(memPath(s)) && get(memPath(s)).data.get('revoked', false) != true;
+    }
+    function roleOf(s)  { return get(memPath(s)).data.role; }
+    function isPD(s)    { return isMem(s) && roleOf(s) == 'ПД'; }
+    // Өгөгдөл унших, засах: админ, баталгаажсан утас, эсвэл горим
+    // унтраалттай үед хэсгийн нийтийн хаяг
+    function canUse(s)  { return isAdmin() || isMem(s) || (owns(s) && !roleOn(s)); }
+    // Шинэ паспорт үүсгэх, паспорт бүр мөсөн устгах: зөвхөн ПД
+    function canManage(s) { return isAdmin() || isPD(s) || (owns(s) && !roleOn(s)); }
+
+    // Мастерын (ПД) баталгаажуулах код — зөвхөн админ
+    match /adminCodes/{s} {
+      allow read, write: if isAdmin();
+    }
+
+    // Сумын дүнзний загвар — БҮГД уншина, зөвхөн ПД-6 бичнэ
+    match /sections/sw-specs {
+      allow read:  if signedIn();
+      allow write: if owns('ПД-6') || isPD('ПД-6') || isAdmin();
+    }
+
+    match /sections/{sectionId} {
+      allow read, write: if canUse(sectionId);
+
+      match /parts/{partId} {
+        allow read, update: if canUse(sectionId);
+        // meta, main нь эхний удаа автоматаар үүсдэг; паспорт (p_, s_) — ПД
+        allow create: if canUse(sectionId)
+          && (partId == 'meta' || partId == 'main' || canManage(sectionId));
+        allow delete: if canManage(sectionId);
+      }
+
+      // Үйл ажиллагааны тэмдэглэл: уншина, нэмнэ; засах/устгах — админ
+      match /log/{logId} {
+        allow read, create: if canUse(sectionId);
+        allow update, delete: if isAdmin();
+      }
+
+      // Горимын тохиргоо (config) — бүх нэвтэрсэн уншина, админ бичнэ.
+      // Ажилтны кодууд (codes) — зөвхөн ПД ба админ.
+      match /auth/{d} {
+        allow read: if d == 'config' ? signedIn() : (isAdmin() || isPD(sectionId));
+        allow write: if d == 'config' ? isAdmin() : (isAdmin() || isPD(sectionId));
+      }
+
+      // Баталгаажсан утаснууд. Утас өөрийгөө КОДООР бүртгэнэ: дүрэм кодыг
+      // нууц баримттай тулгана (клиент тэр баримтыг уншиж чадахгүй).
+      // Кодыг гишүүний баримтад хадгалдаг тул зөвхөн өөрөө, ПД, админ уншина.
+      match /members/{uid} {
+        allow read: if isAdmin() || isPD(sectionId)
+          || (signedIn() && request.auth.uid == uid);
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.revoked == false
+          && request.resource.data.keys().hasOnly(['role','name','code','dev','dn','at','revoked'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.code is string && request.resource.data.code.size() >= 8
+          && (
+            (request.resource.data.role == 'ПД'
+              && exists(/databases/$(database)/documents/adminCodes/$(sectionId))
+              && request.resource.data.code == get(/databases/$(database)/documents/adminCodes/$(sectionId)).data.code)
+            ||
+            (request.resource.data.role in ['ПДБк','ПДБр','ПДБст','ПР-5']
+              && exists(/databases/$(database)/documents/sections/$(sectionId)/auth/codes)
+              && request.resource.data.code == get(/databases/$(database)/documents/sections/$(sectionId)/auth/codes).data.get(request.resource.data.role, ''))
+          );
+        // Хасах (revoked) — ПД ба админ. Өөрөө өөрийнхөө эрхийг өөрчлөхгүй.
+        allow update, delete: if isAdmin() || isPD(sectionId);
+      }
+    }
+  }
+}
