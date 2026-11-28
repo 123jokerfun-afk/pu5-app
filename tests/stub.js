@@ -40,8 +40,20 @@
     }
   }
   function colRef(path){
+    // orderBy/limit — үйл ажиллагааны тэмдэглэл (sections/<код>/log) сүүлийн
+    // бичлэгүүдээс эхэлж уншдаг тул хангалттай хэмжээгээр дуурайна
+    const q=(field,dir,lim)=>({
+      orderBy(f,d){return q(f,d,lim)},
+      limit(n){return q(field,dir,n)},
+      get(){const s=colSnap(path);let docs=s.docs.slice();
+        if(field)docs.sort((a,b)=>{const x=a.data()[field],y=b.data()[field];return (x>y?1:x<y?-1:0)*(dir==='desc'?-1:1)});
+        if(lim)docs=docs.slice(0,lim);
+        return Promise.resolve({empty:!docs.length,size:docs.length,docs,metadata:s.metadata,forEach(f){docs.forEach(f)}})}
+    });
     return {
       doc(id){return docRef(path+'/'+id)},
+      orderBy(f,d){return q(f,d,0)},
+      limit(n){return q(null,null,n)},
       get(){return Promise.resolve(colSnap(path))},
       onSnapshot(a,b){const k='col:'+path;listeners[k]=listeners[k]||[];
         listeners[k].push(typeof a==='function'?a:b);return function(){}}

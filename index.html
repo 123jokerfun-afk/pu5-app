@@ -1949,6 +1949,20 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 [data-theme="dark"] .pf-row .pf-ic{
   background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.16)}
 .pf-hd{display:flex;align-items:center;gap:13px;padding:4px 2px 16px;justify-content:space-between}
+.pf-dev{cursor:default}
+/* Мэдэгдэл → Үйл ажиллагаа: нэвтрэлт, бүртгэл эхэлсэн тэмдэглэл */
+.act-box{margin-top:18px}
+.act-hd{font-size:15px;font-weight:900;color:var(--ink);margin:0 4px 10px}
+.act-tabs{display:flex;gap:6px;padding:4px;border-radius:14px;background:var(--bg);box-shadow:var(--sh-sm-in,none);margin-bottom:10px}
+.act-tabs button{flex:1;min-height:38px;border:0;border-radius:11px;background:transparent;color:var(--ink3);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.act-tabs button[aria-selected="true"]{background:var(--card);box-shadow:var(--sh-sm,none);color:var(--gold-deep)}
+.act-list{display:flex;flex-direction:column;gap:6px}
+.act-it{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--border)}
+.act-tm{flex-shrink:0;min-width:92px;font-size:12px;font-weight:800;color:var(--ink2)}
+.act-tx{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.act-dv{display:block;font-size:11.5px;font-weight:600;color:var(--ink3);margin-top:2px}
+.act-dv b{color:var(--g700)}
+.act-empty{padding:16px;text-align:center;font-size:12.5px;font-weight:600;color:var(--ink3);line-height:1.5}
 .pf-hd .pf-av{width:52px;height:52px;border-radius:18px;flex:0 0 52px;
   display:flex;align-items:center;justify-content:center;
   background:linear-gradient(150deg,#8B5CF6,#C026D3);color:#fff;
@@ -7745,6 +7759,7 @@ async function record(type,fastOverride){
   // ── Шинэ дэр нэмнэ ──
   const pos=sec.sleepers.length;
   sec.sleepers.push({type,ts:Date.now()});
+  try{_actRecDer(sec)}catch(e){}
   setFastAt(sec,pos,curFast,curMat,t);
   syncManual(sec,type,+1);saveDB();
   updateRecCounters(sec);   // өмнө нь тоолуур бүртгэх бүрт шинэчлэгддэггүй байв
@@ -10703,6 +10718,7 @@ async function doLogin(){
 
   try{
     _logoutGen++;          // хүлээгдэж буй хойшлогдсон гаралт энэ нэвтрэлтийг гаргахгүй
+    _actNext='login';      // тэмдэглэлд «нэвтэрсэн» гэж (сесс сэргэхийг «апп нээсэн»)
     const cred=await fbAuth.signInWithEmailAndPassword(email,pass);
     _currentUser=cred.user;
     _sectionCode=code;
@@ -10831,6 +10847,8 @@ async function _afterLoginInner(){
   // орох мэдрэмж дундуур нь тасалдахгүй, апп шууд "үсэрч" гарч ирэхгүй
   if(signInAnim){try{await signInAnim}catch(e){}signInAnim=null}
   if(_isAdmin){showView('adminView');await loadAdminView();return}
+  // Нэвтрэлтийн тэмдэглэл — Firestore офлайн дараалалд орж, сүлжээ ормогц очно
+  try{_actLogin()}catch(e){}
   // Апп руу орох бүрд Нүүр таб анхдагчаар сонгогдоно
   _homeSubTab='home';
   showView('homeView');
@@ -13475,6 +13493,7 @@ async function swPut(ch){
 
   // ── Шинэ мөр нэмнэ ──
   swWrite(t,n,ch);
+  try{_actRecSw(t)}catch(e){}
   saveDB();renderSwRec()
 }
 let _swTapIdx=-1;
@@ -16221,7 +16240,138 @@ function renderSyncSheet(){
     <div style="font-size:11.5px;color:var(--ink3);font-weight:600;line-height:1.6;
       padding:10px 4px 0">Бүртгэл хийх бүрд өөрчлөлт эхлээд утсанд хадгалагдана.
       Интернэт байвал үүл рүү өөрөө илгээгдэнэ. Улаан цэг байвал илгээгдээгүй
-      өөрчлөлт байгаа тул аппыг устгах, өгөгдөл цэвэрлэхээс сэргийлнэ үү.</div>`
+      өөрчлөлт байгаа тул аппыг устгах, өгөгдөл цэвэрлэхээс сэргийлнэ үү.</div>`+
+    (_isAdmin?'':_actBox());
+  if(!_isAdmin)_actLoad()
+}
+/* ══════════════════════════════════════════════
+   ҮЙЛ АЖИЛЛАГААНЫ ТЭМДЭГЛЭЛ — хэн (аль утас), хэдэн цагт нэвтэрсэн,
+   хаана дэр бүртгэж эхэлсэн. sections/<код>/log/<id> — паспортын
+   хэсгүүдээс тусдаа тул паспорт бичих/унших замд огт нөлөөлөхгүй.
+   Хэсгийн нийтийн хаягаар нэвтэрдэг тул одоогоор «хэн» гэдгийг утсаар
+   нь л ялгана (утас бүр санамсаргүй өөрийн дугаартай). Хүн бүрийн
+   нэвтрэлт (албан тушаалын код) нэмэгдэхэд нэр нь хамт бичигдэнэ.
+   Firestore-ын дүрэмд log зөвшөөрөгдөөгүй бол бичилт чимээгүй унана —
+   аппын үндсэн ажилд саад болохгүй, Мэдэгдэлд шалтгааныг нь хэлнэ.
+   ══════════════════════════════════════════════ */
+const ACT_GAP=30*60000;             // нэг утас, нэг газрын давхар тэмдэглэлийг 30 мин нэгтгэнэ
+let _actNext='open',_actErr='',_actTab='login',_actRecAt={};
+function _lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function _lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function _devId(){
+  let d=_lsGet('pu5_dev');
+  if(!d){
+    d=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));
+    _lsSet('pu5_dev',d);_lsSet('pu5_dev_first',new Date().toISOString())
+  }
+  return d
+}
+// Утасны загвар: Chrome UA-д загварыг нуудаг тул userAgentData-аас нэг удаа
+// асууж хадгална; бусад хөтөчид UA-аас уншина
+function _devLabel(){
+  const ua=navigator.userAgent||'';
+  let os='',model=_lsGet('pu5_devmodel')||'',br='';
+  let m;
+  if((m=ua.match(/Android\s([\d.]+)/))){os='Android '+m[1];
+    if(!model){const mm=ua.match(/Android[^;]*;\s*([^;)]+?)(?:\sBuild|\))/);if(mm&&mm[1]&&mm[1]!=='K')model=mm[1].trim()}}
+  else if((m=ua.match(/(iPhone|iPad)[^)]*OS\s([\d_]+)/))){os='iOS '+m[2].replace(/_/g,'.');if(!model)model=m[1]}
+  else if(/Windows/.test(ua))os='Windows';else if(/Mac OS X/.test(ua))os='macOS';else if(/Linux/.test(ua))os='Linux';
+  if(/; wv\)/.test(ua))br='APK';
+  else if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)br='Суулгасан апп';
+  else if(/SamsungBrowser/.test(ua))br='Samsung хөтөч';
+  else if(/Firefox\//.test(ua))br='Firefox';
+  else if(/Edg\//.test(ua))br='Edge';
+  else if(/Chrome\//.test(ua))br='Chrome';
+  else if(/Safari\//.test(ua))br='Safari';
+  return [model,os,br].filter(Boolean).join(' · ')||'Тодорхойгүй төхөөрөмж'
+}
+try{
+  if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues&&!_lsGet('pu5_devmodel'))
+    navigator.userAgentData.getHighEntropyValues(['model']).then(v=>{if(v&&v.model)_lsSet('pu5_devmodel',v.model)}).catch(()=>{})
+}catch(e){}
+function _actCol(){return fbDb&&_sectionCode?fbDb.collection('sections').doc(_sectionCode).collection('log'):null}
+function _actLog(t,txt){
+  if(_isAdmin)return;
+  const c=_actCol();if(!c)return;
+  const dev=_devId(),ms=Date.now();
+  const id=ms.toString(36)+'-'+dev.replace(/[^a-z0-9]/gi,'').slice(0,6);
+  let at=null;try{at=firebase.firestore.FieldValue.serverTimestamp()}catch(e){}
+  try{
+    c.doc(id).set({t,ms,at,dev,dn:_devLabel(),txt:txt||''})
+      .then(()=>{_actErr=''})
+      .catch(e=>{_actErr=(e&&e.code)||'error'})
+  }catch(e){_actErr='error'}
+}
+// Нэвтрэлт: товч дарж нэвтэрсэн бол үргэлж, апп нээхэд сесс сэргэсэн бол 30 минутад нэг
+function _actLogin(){
+  const k='pu5_actlogin_'+_sectionCode,last=+(_lsGet(k)||0),explicit=_actNext==='login';
+  _actNext='open';
+  if(!explicit&&Date.now()-last<ACT_GAP)return;
+  _lsSet(k,String(Date.now()));
+  _actLog('login',explicit?'Нэвтэрсэн':'Апп нээсэн')
+}
+// Бүртгэл эхэлсэн: тухайн үе/сум дээр анх бүртгэсэн үед нэг удаа (30 мин дотор давтахгүй)
+function _actRec(key,txt){
+  const now=Date.now();
+  if(_actRecAt[key]&&now-_actRecAt[key]<ACT_GAP){_actRecAt[key]=now;return}
+  _actRecAt[key]=now;_actLog('rec',txt)
+}
+function _actRecDer(sec){
+  const t=activeTrack();if(!sec)return;
+  _actRec('d:'+(t?t.id:'')+':'+sec.id,(t?trackLabel(t)+' · ':'')+(sec.label||sec.name||'үе')+' — дэр бүртгэж эхэлсэн')
+}
+function _actRecSw(to){
+  if(!to)return;
+  _actRec('s:'+to.id,(to.num?to.num+'-р сум':'Сум')+' — дүнз бүртгэж эхэлсэн')
+}
+function actSetTab(t){_actTab=t;hap(6);_actLoad()}
+function _actTime(ms){
+  const d=new Date(ms),p=n=>String(n).padStart(2,'0'),now=new Date();
+  const hm=p(d.getHours())+':'+p(d.getMinutes());
+  return d.toDateString()===now.toDateString()?'Өнөөдөр '+hm:(d.getMonth()+1)+'/'+d.getDate()+' '+hm
+}
+function _actBox(){
+  return `<div class="act-box" id="actBox">
+    <div class="act-hd">Үйл ажиллагаа</div>
+    <div class="act-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="${_actTab==='login'}" onclick="actSetTab('login')">Нэвтрэлт</button>
+      <button type="button" role="tab" aria-selected="${_actTab==='rec'}" onclick="actSetTab('rec')">Бүртгэл</button>
+    </div>
+    <div class="act-list" id="actList"><div class="act-empty">Ачаалж байна…</div></div>
+  </div>`
+}
+async function _actLoad(){
+  const box=document.getElementById('actBox');if(!box)return;
+  box.querySelectorAll('.act-tabs button').forEach((b,i)=>b.setAttribute('aria-selected',(i===0)===(_actTab==='login')?'true':'false'));
+  const el=document.getElementById('actList');if(!el)return;
+  const c=_actCol();
+  if(!c){el.innerHTML='<div class="act-empty">Нэвтэрсний дараа харагдана</div>';return}
+  let docs=[];
+  try{
+    let q=c;
+    if(q.orderBy)q=q.orderBy('ms','desc').limit(80);
+    const s=await _withTimeout(q.get(),8000,'Тэмдэглэл');
+    s.forEach(d=>docs.push(d.data()))
+  }catch(e){
+    const code=(e&&e.code)||'';
+    el.innerHTML=`<div class="act-empty">${code==='permission-denied'
+      ?'Тэмдэглэл хадгалах эрх Firebase-ийн дүрэмд нэмэгдээгүй байна. Админ дүрэмд <b>log</b> хэсгийг нэмнэ.'
+      :'Тэмдэглэл татаж чадсангүй. Сүлжээгээ шалгана уу.'}</div>`;
+    return
+  }
+  docs.sort((a,b)=>(b.ms||0)-(a.ms||0));
+  const mine=_devId();
+  const list=docs.filter(d=>d.t===_actTab).slice(0,40);
+  if(!list.length){
+    el.innerHTML=`<div class="act-empty">${_actErr==='permission-denied'
+      ?'Тэмдэглэл хадгалах эрх Firebase-ийн дүрэмд нэмэгдээгүй байна.'
+      :(_actTab==='login'?'Нэвтрэлтийн тэмдэглэл алга':'Бүртгэлийн тэмдэглэл алга')}</div>`;
+    return
+  }
+  el.innerHTML=list.map(d=>`<div class="act-it">
+      <span class="act-tm num">${esc(_actTime(d.ms||0))}</span>
+      <span class="act-tx">${esc(d.txt||'')}<span class="act-dv">${esc(d.dn||'')}${d.dev===mine?' · <b>энэ утас</b>':''}</span></span>
+    </div>`).join('')
 }
 function _agoText(ts){
   const m=Math.max(0,Math.round((Date.now()-ts)/60000));
@@ -16384,6 +16534,10 @@ function renderProfSheet(){
           fmtBytes(n)+' · '+(pc>100?'хязгаар хэтэрсэн'
             :(pc<0.1?'<0.1':pc.toFixed(pc<10?1:0))+'% дүүрсэн'),
           "openSyncSheet()")})()+
+      `<div class="pf-row pf-dev" role="group" aria-label="Энэ төхөөрөмж">
+      <span class="pf-ic" style="color:var(--ink3)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
+      <span class="pf-t">Энэ төхөөрөмж<span class="pf-s" id="pfDev">${esc(_devLabel())} · №${esc(_devId().replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase())}${(()=>{const f=_lsGet('pu5_dev_first');return f?' · анх '+esc(f.slice(0,10)):''})()}</span></span>
+      </div>`+
       `<button class="pf-row" onclick="hap();runVerifyParts(this)">
       <span class="pf-ic" style="color:var(--purple)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
       <span class="pf-t">Үүлэн дэх бичлэгийг шалгах<span class="pf-s" id="vfMsg">Утсан дахьтай таарч байгаа эсэх</span></span>
@@ -16584,7 +16738,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.21·212';
+const APP_BUILD='2026.11.28·213';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
