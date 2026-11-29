@@ -114,6 +114,13 @@ r=await page.evaluate(()=>({rng:document.getElementById('actRng').textContent,fl
 it=await items(page);
 ok('✕ — шүүлтүүр арилж сүүлийн тэмдэглэлүүд',!r.rng&&!r.flt&&it.length>=2,JSON.stringify({r,n:it.length}));
 
+// Хамгийн доош гүйлгэхэд сүүлийн тэмдэглэл доод табын ард халхлагдахгүй
+r=await page.evaluate(async()=>{
+  actSetTab('rec');await new Promise(r=>setTimeout(r,300));
+  const sc=document.querySelector('#syncView .home-body');sc.scrollTop=sc.scrollHeight;await new Promise(r=>setTimeout(r,200));
+  const it=[...document.querySelectorAll('#actList .act-it')].pop(),tb=document.getElementById('tabbar');
+  return {last:Math.round(it.getBoundingClientRect().bottom),tab:Math.round(tb.getBoundingClientRect().top)}});
+ok('Сүүлийн тэмдэглэл доод табын дээр бүтэн харагдана',r.last<=r.tab,JSON.stringify(r));
 const bad=errs.filter(e=>!/ERR_REQUEST_RANGE|favicon|permission/i.test(e));
 ok('Консолд алдаа алга',bad.length===0,JSON.stringify(bad.slice(0,3)));
 console.log('\nSUMMARY '+R.filter(Boolean).length+'/'+R.length);
