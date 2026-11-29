@@ -56,6 +56,7 @@ const midPlay=await page.evaluate(()=>({
 }));
 ok('Дарсны дараа шууд биш, үзэгдэл тоглож эхэлнэ',midPlay.playing&&!midPlay.homeActive,
    JSON.stringify(midPlay));
+await B.passGate(page);   // v215: албан тушаалын цонх
 await page.waitForFunction(()=>document.getElementById('homeView').classList.contains('active'),
   {timeout:15000});
 const afterHome=await page.evaluate(()=>({
