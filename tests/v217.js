@@ -6,7 +6,7 @@
    · Замаас гарахад дэр бүртгээгүй энгийн үе устна; тэмдэглэл, солилт,
      төлөвлөгөөтэй, сум үе үлдэнэ; эрхгүй хүн паспортыг өөрчлөхгүй
    · Сумын дэр бүртгэх дэлгэцэнд баруун = дараагийн сум, зүүн = өмнөх
-   · ПУ-5: Дэр/Дүнз, зам солиход шингэн урсах хөдөлгөөн гараад арилна
+   · ПУ-5: Дэр/Дүнз, зам солиход товойлт шинэ товчны голоос ургаж шилжинэ
    ══════════════════════════════════════════════════════════════ */
 const B=require('./base');
 const R=[];const ok=(n,c,d)=>{R.push(!!c);console.log((c?'  ✓ ':'  ✗ ')+n+(d!==undefined?'  — '+d:''))};
@@ -92,21 +92,24 @@ r=await page.evaluate(async()=>{
   await new Promise(r=>setTimeout(r,250));return swTurnoutId});
 ok('Хуруугаар баруун тийш шудрахад дараагийн сум',r==='w9',r);
 
-/* ── 5. ПУ-5 шингэн урсгал ── */
+/* ── 5. ПУ-5 товойлт шилжих (v218) ── */
 r=await page.evaluate(async()=>{
   openPu5();await new Promise(r=>setTimeout(r,400));
-  p5SetMode('sw');await new Promise(r=>setTimeout(r,120));
-  const svg=!!document.querySelector('.p5-flow path'),fin=document.getElementById('p5TabSw').classList.contains('fl-in'),fout=document.getElementById('p5TabDer').classList.contains('fl-out');
-  await new Promise(r=>setTimeout(r,1700));
-  const gone=!document.querySelector('.p5-flow')&&!document.querySelector('.fl-in,.fl-out');
+  const der=document.getElementById('p5TabDer'),sw=document.getElementById('p5TabSw');
+  const sc=el=>{const t=getComputedStyle(el,'::before').transform;if(t==='none')return 1;const m=t.match(/matrix\(([^,]+)/);return m?+m[1]:NaN};
+  p5SetMode('sw');await new Promise(r=>setTimeout(r,160));
+  const mid={fin:sw.classList.contains('fl-in'),fout:der.classList.contains('fl-out'),grow:sc(sw),shrink:sc(der),
+    svg:!!document.querySelector('.lq-cup,.p5-flow')};
+  await new Promise(r=>setTimeout(r,800));
+  const gone=!document.querySelector('.fl-in,.fl-out');
   const n=document.querySelectorAll('#p5Trks .p5-trk-c').length;
   p5Trk(1);await new Promise(r=>setTimeout(r,120));
-  const tr=!!document.querySelector('.p5-flow')&&document.querySelectorAll('#p5Trks .fl-in').length===1;
-  await new Promise(r=>setTimeout(r,1700));
-  return {svg,fin,fout,gone,n,tr,gone2:!document.querySelector('.p5-flow,.fl-in,.fl-out')}});
-ok('Дэр → Дүнз: суваг зурагдаж, шинэ товч дүүрч, хуучин нь хоосорно',r.svg&&r.fin&&r.fout,JSON.stringify(r));
-ok('Хөдөлгөөн дуусахад суваг, түр класс арилна',r.gone&&r.gone2,JSON.stringify(r));
-ok('Сум хооронд шилжихэд ч урсана',r.n>1&&r.tr,JSON.stringify(r));
+  const tr=document.querySelectorAll('#p5Trks .fl-in').length===1&&document.querySelectorAll('#p5Trks .fl-out').length===1;
+  await new Promise(r=>setTimeout(r,800));
+  return {mid,gone,n,tr,gone2:!document.querySelector('.fl-in,.fl-out')}});
+ok('Дэр → Дүнз: шинэ товчны голоос товгор ургаж, хуучных жижгэрнэ',r.mid.fin&&r.mid.fout&&r.mid.grow>0&&r.mid.grow<1&&r.mid.shrink<1&&!r.mid.svg,JSON.stringify(r.mid));
+ok('Хөдөлгөөн дуусахад түр класс арилна',r.gone&&r.gone2,JSON.stringify(r));
+ok('Сум хооронд шилжихэд ч товойлт шилжинэ',r.n>1&&r.tr,JSON.stringify(r));
 
 const bad=errs.filter(e=>!/ERR_REQUEST_RANGE|favicon|permission/i.test(e));
 ok('Консолд алдаа алга',bad.length===0,JSON.stringify(bad.slice(0,3)));
