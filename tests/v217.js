@@ -97,12 +97,12 @@ r=await page.evaluate(async()=>{
   openPu5();await new Promise(r=>setTimeout(r,400));
   p5SetMode('sw');await new Promise(r=>setTimeout(r,120));
   const svg=!!document.querySelector('.p5-flow path'),fin=document.getElementById('p5TabSw').classList.contains('fl-in'),fout=document.getElementById('p5TabDer').classList.contains('fl-out');
-  await new Promise(r=>setTimeout(r,1100));
+  await new Promise(r=>setTimeout(r,1700));
   const gone=!document.querySelector('.p5-flow')&&!document.querySelector('.fl-in,.fl-out');
   const n=document.querySelectorAll('#p5Trks .p5-trk-c').length;
   p5Trk(1);await new Promise(r=>setTimeout(r,120));
   const tr=!!document.querySelector('.p5-flow')&&document.querySelectorAll('#p5Trks .fl-in').length===1;
-  await new Promise(r=>setTimeout(r,1100));
+  await new Promise(r=>setTimeout(r,1700));
   return {svg,fin,fout,gone,n,tr,gone2:!document.querySelector('.p5-flow,.fl-in,.fl-out')}});
 ok('Дэр → Дүнз: суваг зурагдаж, шинэ товч дүүрч, хуучин нь хоосорно',r.svg&&r.fin&&r.fout,JSON.stringify(r));
 ok('Хөдөлгөөн дуусахад суваг, түр класс арилна',r.gone&&r.gone2,JSON.stringify(r));

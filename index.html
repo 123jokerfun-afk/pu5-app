@@ -981,39 +981,38 @@ body.p5-imm #tabbar{transform:translateY(100%);pointer-events:none}
   transition:background .18s,box-shadow .18s,color .18s}
 .p5-tab svg{width:18px;height:18px;flex-shrink:0}
 .p5-tab[aria-pressed="true"]{background:var(--card);box-shadow:var(--sh-sm);color:var(--gold-deep)}
-/* Шингэн урсах хөдөлгөөн (v217): хоёр товчны ДУНД нарийн суваг үүсч,
-   хуучин товчны товойлт аажмаар багасан шингэн нь суваг руу урсаж,
-   шинэ товч сувгийн талаас аажмаар дүүрч товойно (_p5Flow).
-   ::before — товойсон давхарга (сүүдэр нь аажмаар гарч/алга болно),
-   ::after — шингэн (clip-path-аар сувгийн талаас дүүрнэ/хоосорно). */
+/* Шингэн урсгал (v217): «холбоотой сав» — товч бүр аягатай ус шиг.
+   Хуучин товчны ус долгиолон бууж, доод хэсгийг холбосон нарийн
+   хоолойгоор урсаж, шинэ товчинд долгиолон өснө. Ус нь товчны дээр
+   тунгалаг давхарга (бичиг харагдсаар), товойлт ::before-оор аажмаар. */
 .p5-tab,.p5-trk-c{position:relative;isolation:isolate}
 .p5-tab::before,.p5-trk-c::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
   background:var(--card);box-shadow:var(--sh-sm);opacity:0}
-.p5-tab::after,.p5-trk-c::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;
-  background:linear-gradient(180deg,var(--p5-fl1,rgba(75,86,214,.20)),var(--p5-fl2,rgba(75,86,214,.42)));clip-path:inset(0 100% 0 0 round 999px)}
-/* Шилжилтийн үед шинэ товч эхлээд хонхор харагдана — товойлтыг ::before аажмаар гаргана */
-.p5-tab.fl-in{background:transparent;box-shadow:none;color:var(--ink3);transition:color .45s .5s}
-.p5-trk-c.fl-in{background:var(--bg);box-shadow:var(--sh-sm-in);color:var(--ink3);transition:color .45s .5s}
+.p5-tab.fl-in{background:transparent;box-shadow:none;color:var(--ink3);transition:color .5s .75s}
+.p5-trk-c.fl-in{background:var(--bg);box-shadow:var(--sh-sm-in);color:var(--ink3);transition:color .5s .75s}
 .p5-tab.fl-in.fl-go,.p5-trk-c.fl-in.fl-go{color:var(--gold-deep)}
-.fl-in::before{animation:p5RaiseIn 1s ease forwards}
-.fl-out::before{animation:p5RaiseOut .7s ease forwards}
-.fl-in.fl-r::after{animation:p5FillR 1s ease forwards}
-.fl-in.fl-l::after{animation:p5FillL 1s ease forwards}
-.fl-out.fl-r::after{animation:p5DrainR .6s ease-in forwards}
-.fl-out.fl-l::after{animation:p5DrainL .6s ease-in forwards}
-@keyframes p5RaiseIn{0%,42%{opacity:0}92%,100%{opacity:1}}
-@keyframes p5RaiseOut{0%{opacity:1}75%,100%{opacity:0}}
-/* fl-r: шинэ товч БАРУУН талд — зүүн ирмэгээс (сувгаас) дүүрнэ */
-@keyframes p5FillR{0%,34%{clip-path:inset(0 100% 0 0 round 999px);opacity:1}76%{clip-path:inset(0 0 0 0 round 999px);opacity:1}100%{clip-path:inset(0 0 0 0 round 999px);opacity:0}}
-@keyframes p5FillL{0%,34%{clip-path:inset(0 0 0 100% round 999px);opacity:1}76%{clip-path:inset(0 0 0 0 round 999px);opacity:1}100%{clip-path:inset(0 0 0 0 round 999px);opacity:0}}
-/* Хуучин нь сувгийн зүг хоосорно */
-@keyframes p5DrainR{0%{clip-path:inset(0 0 0 0 round 999px);opacity:1}100%{clip-path:inset(0 0 0 100% round 999px);opacity:1}}
-@keyframes p5DrainL{0%{clip-path:inset(0 0 0 0 round 999px);opacity:1}100%{clip-path:inset(0 100% 0 0 round 999px);opacity:1}}
-.p5-trk-c.fl-out,.p5-tab.fl-out{transition:color .5s}
-[data-theme="dark"] .p5-tab,[data-theme="dark"] .p5-trk-c{--p5-fl1:rgba(255,179,71,.22);--p5-fl2:rgba(255,179,71,.48)}
+.p5-tab.fl-out,.p5-trk-c.fl-out{transition:color .6s .1s}
+.fl-in::before{animation:p5RaiseIn 1.4s ease forwards}
+.fl-out::before{animation:p5RaiseOut .9s ease forwards}
+@keyframes p5RaiseIn{0%,45%{opacity:0}95%,100%{opacity:1}}
+@keyframes p5RaiseOut{0%,10%{opacity:1}80%,100%{opacity:0}}
+.lq-cup{position:fixed;z-index:61;pointer-events:none;overflow:hidden;transition:opacity .35s}
+.lq-body{position:absolute;left:-12%;right:-12%;bottom:0;height:0;transform-origin:50% 100%;
+  background:linear-gradient(180deg,var(--lq1,rgba(105,116,238,.42)),var(--lq2,rgba(75,86,214,.62)));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4Q5 0 10 4T20 4T30 4T40 4V8H0z'/%3E%3C/svg%3E") repeat-x 0 0/40px 8px,linear-gradient(#000,#000) no-repeat 0 7px/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8'%3E%3Cpath d='M0 4Q5 0 10 4T20 4T30 4T40 4V8H0z'/%3E%3C/svg%3E") repeat-x 0 0/40px 8px,linear-gradient(#000,#000) no-repeat 0 7px/100% 100%;
+  animation:lqWave .9s linear infinite}
+.lq-body.rev{animation-direction:reverse}
+.lq-body::after{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:rgba(255,255,255,.35)}
+@keyframes lqWave{to{-webkit-mask-position:40px 0,0 7px;mask-position:40px 0,0 7px}}
 .p5-flow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;overflow:visible}
-.p5-flow path{fill:none;stroke:var(--gold-deep);stroke-width:4;stroke-linecap:round;opacity:.7}
-@media (prefers-reduced-motion:reduce){.p5-tab::after,.p5-trk-c::after{animation:none!important}}
+.p5-flow .tube{fill:none;stroke:var(--lqt,rgba(140,155,185,.45));stroke-width:8;stroke-linecap:round}
+.p5-flow .tubein{fill:none;stroke:var(--sh-l,#fff);stroke-width:4.4;stroke-linecap:round;opacity:.85}
+.p5-flow .water{fill:none;stroke:var(--lq2,rgba(75,86,214,.75));stroke-width:3.4;stroke-linecap:round}
+.p5-flow .bub{fill:none;stroke:rgba(255,255,255,.9);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2 9}
+[data-theme="dark"] .lq-body{--lq1:rgba(255,190,100,.38);--lq2:rgba(255,179,71,.6)}
+[data-theme="dark"] .p5-flow{--lq2:rgba(255,179,71,.8);--lqt:rgba(20,25,48,.7)}
+@media (prefers-reduced-motion:reduce){.p5-tab::before,.p5-trk-c::before,.lq-body{animation:none!important}}
 .p5-pick-b{display:flex;align-items:center;gap:6px;margin:10px auto 0;padding:6px 14px;
   min-height:32px;border-radius:99px;border:0;background:var(--card);box-shadow:var(--sh-sm);
   color:var(--ink2);font-family:inherit;font-size:12px;font-weight:800;max-width:100%;cursor:pointer}
@@ -16114,25 +16113,42 @@ function _p5Flow(a,b){
   if(!a||!b||a===b)return;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
   const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
-  if(!ra.width||!rb.width)return;
-  const right=rb.left>ra.left;
-  // Хоёр товчны дундах нарийн суваг: ирмэгээс ирмэг хүртэл, төв шугамаар
-  const y=(ra.top+ra.bottom+rb.top+rb.bottom)/4;
-  const x1=right?ra.right-6:ra.left+6,x2=right?rb.left+6:rb.right-6;
-  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');
+  if(!ra.width||!rb.width||!document.body.animate)return;
+  const right=rb.left>ra.left,D=1400;
+  const cup=(r,el)=>{const c=document.createElement('div');c.className='lq-cup';
+    Object.assign(c.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(el).borderRadius});
+    const w=document.createElement('div');w.className='lq-body'+(right?'':' rev');c.appendChild(w);document.body.appendChild(c);return [c,w]};
+  const [ca,wa]=cup(ra,a),[cb,wb]=cup(rb,b);
+  // Хоолой: хоёр товчны доод талыг холбож бага зэрэг унжина
+  const ya=ra.top+ra.height*.64,yb=rb.top+rb.height*.64;
+  const x1=right?ra.right-7:ra.left+7,x2=right?rb.left+7:rb.right-7;
+  const sag=Math.min(9,3+Math.abs(x2-x1)*.04),mx=(x1+x2)/2,my=Math.max(ya,yb)+sag;
+  const d=`M${x1} ${ya}Q${mx} ${my} ${x2} ${yb}`;
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
   svg.setAttribute('class','p5-flow');svg.setAttribute('aria-hidden','true');
-  p.setAttribute('d',`M${x1} ${y}H${x2}`);svg.appendChild(p);document.body.appendChild(svg);
-  const len=Math.abs(x2-x1)||1;
-  p.style.strokeDasharray=len;p.style.strokeDashoffset=len;
-  const cl=['fl-in','fl-out','fl-r','fl-l','fl-go'];
+  const mk=c=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('class',c);svg.appendChild(p);return p};
+  const tube=mk('tube'),tin=mk('tubein'),water=mk('water'),bub=mk('bub');
+  document.body.appendChild(svg);
+  const len=water.getTotalLength?water.getTotalLength():Math.abs(x2-x1);
+  const E='cubic-bezier(.45,.05,.4,1)',dir=right?1:-1;
+  // Хоолой гарч ирээд алга болно
+  [tube,tin].forEach(p=>p.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.82},{opacity:0}],{duration:D,fill:'forwards'}));
+  // Ус хоолойн эхнээс урсаж дүүргээд, сүүлдээ хоосорно
+  water.style.strokeDasharray=len;
+  water.animate([{strokeDashoffset:len},{strokeDashoffset:len,offset:.12},{strokeDashoffset:0,offset:.38},{strokeDashoffset:0,offset:.66},{strokeDashoffset:-len,offset:.86},{strokeDashoffset:-len}],{duration:D,easing:'ease-in-out',fill:'forwards'});
+  // Хөөс урсгалын дагуу гүйнэ
+  bub.animate([{opacity:0,strokeDashoffset:0},{opacity:0,offset:.3,strokeDashoffset:-15},{opacity:1,offset:.4,strokeDashoffset:-22},{opacity:1,offset:.66,strokeDashoffset:-44},{opacity:0,offset:.8,strokeDashoffset:-55},{opacity:0,strokeDashoffset:-66}],{duration:D,fill:'forwards'});
+  // Түвшин: хуучных буух, шинэ нь хоцорч өснө; урсах зүг рүү бага зэрэг хазайна
+  const H=v=>(v*100+14)+'%';
+  wa.animate([{height:H(.92),transform:'rotate(0)'},{height:H(.92),transform:`rotate(${-dir*2}deg)`,offset:.12},{height:H(.05),transform:`rotate(${-dir*6}deg)`,offset:.7},{height:H(-.2),transform:'rotate(0)'}],{duration:D,easing:E,fill:'forwards'});
+  wb.animate([{height:H(-.2),transform:`rotate(${dir*5}deg)`},{height:H(-.2),offset:.3,transform:`rotate(${dir*5}deg)`},{height:H(.6),transform:`rotate(${-dir*3}deg)`,offset:.72},{height:H(.95),transform:`rotate(${dir*1.5}deg)`,offset:.88},{height:H(.92),transform:'rotate(0)'}],{duration:D,easing:E,fill:'forwards'});
+  const cl=['fl-in','fl-out','fl-go'];
   [a,b].forEach(e=>e.classList.remove(...cl));void a.offsetWidth;
-  const dir=right?'fl-r':'fl-l';
-  a.classList.add('fl-out',dir);b.classList.add('fl-in',dir);
+  a.classList.add('fl-out');b.classList.add('fl-in');
   requestAnimationFrame(()=>b.classList.add('fl-go'));
-  // Шингэн хуучин товчноос гарч суваг дагуу гулсаж, шинэ рүү орно
-  try{p.animate([{strokeDashoffset:len},{strokeDashoffset:len,offset:.12},{strokeDashoffset:0,offset:.42},{strokeDashoffset:0,offset:.55},{strokeDashoffset:-len,offset:.85},{strokeDashoffset:-len}],{duration:1000,easing:'ease-in-out',fill:'forwards'})}
-  catch(e){p.style.strokeDashoffset=0}
-  setTimeout(()=>{svg.remove();[a,b].forEach(e=>e.classList.remove(...cl))},1050)
+  // Төгсгөлд ус товойсон товч руу «шингэнэ»
+  setTimeout(()=>{cb.style.opacity='0';ca.style.opacity='0'},D-250);
+  setTimeout(()=>{svg.remove();ca.remove();cb.remove();[a,b].forEach(e=>e.classList.remove(...cl))},D+150)
 }
 function p5SetMode(m){
   if(m===_p5Mode)return;
