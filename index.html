@@ -2104,14 +2104,17 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .rl-mini.on{background:var(--g700,#0F6B3A);color:#fff;border-color:transparent}
 .rl-in{flex:0 1 130px;min-width:0;min-height:40px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--ink);padding:0 10px;font:800 17px ui-monospace,Menlo,monospace;letter-spacing:.22em;text-align:center}
 .rl-btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--border)}
-.rl-tog{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin-top:14px;padding:0 14px;border:1px solid var(--border);border-radius:14px;
-  background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:900;cursor:pointer;text-align:left}
+.rl-tog{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:14px;padding:0 16px;border:0;border-radius:15px;
+  background:var(--card);box-shadow:var(--sh-sm,0 4px 12px rgba(0,0,0,.12));color:var(--gold-deep);
+  font:inherit;font-size:14px;font-weight:900;cursor:pointer;text-align:left;transition:box-shadow .2s,color .2s}
+.rl-tog.rl-main{margin-top:0;font-size:15px}
+.rl-tog[aria-expanded="true"]{box-shadow:var(--sh-sm-in,inset 0 2px 6px rgba(0,0,0,.15));color:var(--ink2)}
 .rl-tog span:first-child{flex:1}
-.rl-tog .n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--g100,rgba(18,166,121,.15));color:var(--g800,#0b6152);display:grid;place-items:center;font-size:12px}
-.rl-tog svg{width:16px;height:16px;color:var(--ink3);transition:transform .25s}
+.rl-tog .n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold-bg,rgba(75,86,214,.12));color:var(--gold-deep);display:grid;place-items:center;font-size:12px}
+.rl-tog svg{width:16px;height:16px;color:currentColor;transition:transform .25s}
 .rl-tog[aria-expanded="true"] svg{transform:rotate(180deg)}
 .rl-coll{max-height:0;opacity:0;overflow:hidden;margin-top:0;transition:max-height .32s ease,opacity .22s,margin .3s}
-.rl-coll.on{max-height:900px;opacity:1;margin-top:8px}
+.rl-coll.on{max-height:2400px;opacity:1;margin-top:8px}
 .rl-note{font-size:11.5px;font-weight:600;color:var(--ink3);line-height:1.5;margin:6px 4px 0}
 /* Үйл ажиллагаа (v217): шүүлтүүр, календарь, шахагддаг таб, дэд товч */
 .act-box{position:relative}
@@ -17181,20 +17184,26 @@ async function roleVerify(){
 /* ── Мэдэгдэл: албан тушаал, ажилтны код (ПД), баталгаажсан хүмүүс; админд ПД-ийн код ── */
 function _roleBox(){
   if(_isAdmin)return `<div class="act-box" id="roleBox">
-    <div class="act-hd">Мэдээлэл</div>
+    <button type="button" class="rl-tog rl-main" id="rlInfoTog" aria-expanded="false" aria-controls="rlInfo" onclick="rlInfoToggle()">
+      <span>Мэдээлэл</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div id="rlInfo" class="rl-coll">
     <div class="rl-sub">Замын мастерын (ПД) код — бүх хэсэгт нэг</div>
     <div id="rlPd" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>
     <button class="rl-btn ghost" type="button" onclick="openRoleAdm()">Хэсгүүдийн эрхийн горим (үүлэн хамгаалалт)</button>
+    </div>
   </div>`;
   if(!_role)return '';
   return `<div class="act-box" id="roleBox">
-    <div class="act-hd">Мэдээлэл</div>
+    <button type="button" class="rl-tog rl-main" id="rlInfoTog" aria-expanded="false" aria-controls="rlInfo" onclick="rlInfoToggle()">
+      <span>Мэдээлэл</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div id="rlInfo" class="rl-coll">
     <div class="rl-me"><b>${esc(_role)}</b> · ${esc(ROLE_NM[_role]||'')}${_roleName?' · '+esc(_roleName):''}</div>
     ${_role==='ПД'?`<div class="rl-sub">Ажилтны код</div><div id="rlCodes" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>
       <button type="button" class="rl-tog" id="rlMemTog" aria-expanded="false" aria-controls="rlMembers" onclick="rlMemToggle()">
         <span>Баталгаажсан хүмүүс</span><span class="n" id="rlMemN"></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div id="rlMembers" class="rl-list rl-coll"><div class="act-empty">Ачаалж байна…</div></div>`:''}
+    </div>
   </div>`
 }
 const _codeRow=(id,lbl,sub,val)=>`<div class="rl-it">
@@ -17243,20 +17252,26 @@ async function roleCodesSave(){
     showToast('✓ Ажилтны код хадгалагдлаа',2200);_roleLoad()}
   catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
 }
-/* «Баталгаажсан хүмүүс» — товч дарахад нээгдэж, өөр газар дарахад нуугдана */
-function rlMemToggle(on){
-  const l=document.getElementById('rlMembers'),b=document.getElementById('rlMemTog');if(!l)return;
+/* «Мэдээлэл», «Баталгаажсан хүмүүс» — товч дарахад нээгдэж, өөр газар
+   дарахад нуугдана. Дотор нь дарсан (код бичих, хасах, баталгаажуулах цонх)
+   үед хаагдахгүй. */
+const _rlColl={};
+function _rlToggle(id,tog,on){
+  const l=document.getElementById(id),b=document.getElementById(tog);if(!l)return;
   if(on===undefined)on=!l.classList.contains('on');
   l.classList.toggle('on',on);if(b)b.setAttribute('aria-expanded',on);hap(6);
-  if(on)setTimeout(()=>document.addEventListener('pointerdown',_rlMemOutside,true),0);
-  else document.removeEventListener('pointerdown',_rlMemOutside,true)
+  if(_rlColl[id]){document.removeEventListener('pointerdown',_rlColl[id],true);delete _rlColl[id]}
+  if(on){
+    const f=e=>{
+      const el=document.getElementById(id);
+      if(!el){document.removeEventListener('pointerdown',f,true);delete _rlColl[id];return}
+      if(el.contains(e.target)||(e.target.closest&&e.target.closest('#'+tog+',#appConfirmModal')))return;
+      _rlToggle(id,tog,false)};
+    _rlColl[id]=f;setTimeout(()=>{if(_rlColl[id]===f)document.addEventListener('pointerdown',f,true)},0)
+  }
 }
-function _rlMemOutside(e){
-  const l=document.getElementById('rlMembers');
-  if(!l){document.removeEventListener('pointerdown',_rlMemOutside,true);return}
-  if(l.contains(e.target)||(e.target.closest&&e.target.closest('#rlMemTog,#appConfirmModal')))return;
-  rlMemToggle(false)
-}
+function rlInfoToggle(on){_rlToggle('rlInfo','rlInfoTog',on)}
+function rlMemToggle(on){_rlToggle('rlMembers','rlMemTog',on)}
 async function roleRevoke(uid,rev,role){
   if(!_need('codes'))return;
   rev=true;                 // сэргээх боломжгүй — зөвхөн хасна
@@ -17681,7 +17696,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.29·220';
+const APP_BUILD='2026.11.29·221';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){

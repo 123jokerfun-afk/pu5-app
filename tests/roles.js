@@ -242,6 +242,21 @@ r=await page.evaluate(async uid=>{window.appConfirm=async()=>true;
   await roleRevoke(uid,true,'ПДБр');await new Promise(r=>setTimeout(r,200));
   return {m:window.__fbStore['sections/ПД-11/members/'+uid],c:window.__fbStore['sections/ПД-11/auth/codes']}},br11);
 ok('ПД хасахад гишүүн хасагдаж, тэр албан тушаалын код хоосорно',r.m&&r.m.revoked===true&&r.c['ПДБр']==='',JSON.stringify(r));
+// «Мэдээлэл» товч: хаалттай эхэлнэ, дарахад нээгдэнэ, товойсон/өнгөт; дотор нь дарахад хаагдахгүй, гадна дарахад хаагдана
+r=await page.evaluate(async()=>{
+  openSyncSheet();await new Promise(r=>setTimeout(r,450));
+  const i=document.getElementById('rlInfo'),t=document.getElementById('rlInfoTog'),cs=getComputedStyle(t);
+  const st={shadow:cs.boxShadow!=='none',color:cs.color,txt:getComputedStyle(document.querySelector('.rl-r')).color};
+  const c0=!i.classList.contains('on')&&i.getBoundingClientRect().height<2;
+  t.click();await new Promise(r=>setTimeout(r,400));
+  const o=i.classList.contains('on')&&i.getBoundingClientRect().height>40;
+  document.querySelector('#rlCodes input').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await new Promise(r=>setTimeout(r,80));
+  const stay=i.classList.contains('on');
+  document.querySelector('.act-hd').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await new Promise(r=>setTimeout(r,80));
+  return {c0,o,stay,c1:!i.classList.contains('on'),st}});
+ok('«Мэдээлэл» товч — анх хаалттай, дарахад нээгдэнэ',r.c0&&r.o,JSON.stringify(r));
+ok('«Мэдээлэл» дотор (код бичихэд) хаагдахгүй, гадна дарахад хаагдана',r.stay&&r.c1,JSON.stringify(r));
+ok('Товч товойсон, үсэг нь энгийн бичвэрээс өөр өнгөтэй',r.st.shadow&&r.st.color!==r.st.txt,JSON.stringify(r.st));
 // «Баталгаажсан хүмүүс» товч: хаалттай эхэлнэ, дарахад нээгдэнэ, гадна дарахад хаагдана; хасагдсан хүн, «Сэргээх» алга
 r=await page.evaluate(async()=>{
   openSyncSheet();await new Promise(r=>setTimeout(r,450));
