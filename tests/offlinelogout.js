@@ -34,11 +34,16 @@ await page.evaluate(()=>{
   window.__c={fail:false,parts:{}};
   const mkSnap=o=>({empty:!Object.keys(o).length,metadata:{hasPendingWrites:false},
     forEach:f=>Object.keys(o).forEach(k=>f({id:k,data:()=>o[k]}))});
-  fbDb.collection=()=>({doc:()=>({
+  // v215: албан тушаалын баримтууд (members, auth, log) жинхэнэ stub-д
+  // үлдэнэ — хаалт хүнээ таних ёстой; сүлжээгүй үед тэд ч унаж, апп
+  // утсанд хадгалсан албан тушаалаар үргэлжилнэ
+  const _orig=fbDb.collection.bind(fbDb);
+  const _real=(sid,n)=>!__c.fail&&/^(members|auth|log)$/.test(n)?_orig('sections').doc(sid).collection(n):null;
+  fbDb.collection=()=>({doc:sid=>({
     get:()=>__c.fail?Promise.reject(new Error('offline')):Promise.resolve({exists:false,data:()=>null}),
     set:()=>__c.fail?Promise.reject(new Error('offline')):Promise.resolve(),
     onSnapshot:()=>()=>{},
-    collection:()=>({
+    collection:n=>_real(sid,n)||({
       get:()=>__c.fail?Promise.reject(new Error('offline')):Promise.resolve(mkSnap(__c.parts)),
       onSnapshot:()=>()=>{},
       doc:id=>({
