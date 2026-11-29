@@ -985,12 +985,13 @@ body.p5-imm #tabbar{transform:translateY(100%);pointer-events:none}
    шинэ товчийг доороос дүүргэнэ, хуучин нь суваг руу хоосорно (_p5Flow) */
 .p5-tab,.p5-trk-c{position:relative;isolation:isolate;overflow:hidden}
 .p5-tab::after,.p5-trk-c::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--gold-deep) 22%,transparent),color-mix(in srgb,var(--gold-deep) 48%,transparent));
+  background:linear-gradient(180deg,var(--p5-fl1,rgba(75,86,214,.22)),var(--p5-fl2,rgba(75,86,214,.48)));
   clip-path:inset(100% 0 0 0)}
 .p5-tab.fl-in::after,.p5-trk-c.fl-in::after{animation:p5FlIn .95s ease forwards}
 .p5-tab.fl-out::after,.p5-trk-c.fl-out::after{animation:p5FlOut .45s ease-in forwards}
 @keyframes p5FlIn{0%,36%{clip-path:inset(100% 0 0 0);opacity:1}68%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}
 @keyframes p5FlOut{0%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(100% 0 0 0);opacity:1}}
+[data-theme="dark"] .p5-tab,[data-theme="dark"] .p5-trk-c{--p5-fl1:rgba(255,179,71,.22);--p5-fl2:rgba(255,179,71,.48)}
 .p5-flow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;overflow:visible}
 .p5-flow path{fill:none;stroke:var(--gold-deep);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 @media (prefers-reduced-motion:reduce){.p5-tab::after,.p5-trk-c::after{animation:none!important}}
@@ -1997,13 +1998,14 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .rg-card{position:relative;width:100%;max-width:420px;height:100%;max-height:760px;background:var(--rs);border-radius:30px;box-shadow:var(--rlift);padding:18px 16px 14px;display:flex;flex-direction:column}
 .rg-top{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--ri4)}
 .rg-stage{--led:var(--racc);--lvl:0;position:relative;flex:1 1 auto;min-height:130px;max-height:340px;margin:12px 0 4px;border-radius:24px;box-shadow:var(--rsunk);display:grid;place-items:center;overflow:hidden}
-.rg-stage.ok{--led:var(--rok)}.rg-stage.err{--led:var(--rred)}
+.rg-stage{--ledh:rgba(75,86,214,.34)}.rg-stage.ok{--led:var(--rok);--ledh:rgba(13,144,104,.36)}.rg-stage.err{--led:var(--rred);--ledh:rgba(210,52,90,.36)}
+[data-theme="dark"] .rg-stage{--ledh:rgba(143,153,255,.34)}[data-theme="dark"] .rg-stage.ok{--ledh:rgba(60,199,150,.36)}[data-theme="dark"] .rg-stage.err{--ledh:rgba(255,111,143,.36)}
 .rg-ring{position:absolute;border-radius:50%;border:1px solid rgba(120,135,165,.16)}
 .rg-ring.r1{width:140px;height:140px}.rg-ring.r2{width:210px;height:210px}.rg-ring.r3{width:290px;height:290px}
-.rg-halo{position:absolute;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--led) 34%,transparent) 0%,transparent 62%);opacity:calc(.15 + var(--lvl)*.7);transition:opacity .3s}
+.rg-halo{position:absolute;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,var(--ledh) 0%,transparent 62%);opacity:calc(.15 + var(--lvl)*.7);transition:opacity .3s}
 .rg-stage.ok .rg-halo{animation:rgPulse 1.1s ease-out}
 @keyframes rgPulse{0%{transform:scale(.7);opacity:.2}35%{opacity:1}100%{transform:scale(1.25);opacity:.55}}
-.rg-lock{position:relative;width:104px;height:124px;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .35s;filter:drop-shadow(10px 14px 14px color-mix(in srgb,var(--rsd) 85%,transparent))}
+.rg-lock{position:relative;width:104px;height:124px;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .35s;filter:drop-shadow(10px 14px 14px var(--rsd))}
 .rg-shk{position:absolute;left:50%;top:0;width:66px;height:74px;margin-left:-33px;border-radius:33px 33px 0 0;border:13px solid transparent;border-bottom:0;
   background:linear-gradient(90deg,var(--shk2) 0%,var(--shk1) 20%,#fff 30%,var(--shk1) 42%,var(--shk2) 60%,var(--shk1) 80%,var(--shk2) 100%) border-box;
   -webkit-mask:linear-gradient(#000 0 0) border-box,linear-gradient(#000 0 0) padding-box;-webkit-mask-composite:xor;mask-composite:exclude;
@@ -2026,7 +2028,7 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 @keyframes rgShake{20%{transform:translateX(-9px) rotate(-4deg)}40%{transform:translateX(8px) rotate(3deg)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 .rg-stage.ok .rg-shk{transform:translateY(-14px) rotate(-32deg);transition-delay:.25s}
 .rg-stage.ok .rg-lock{transform:scale(.55);opacity:0;transition-delay:.85s}
-.rg-stage.ok .rg-check{opacity:1;transform:scale(1);box-shadow:var(--rlift),0 0 0 6px color-mix(in srgb,var(--rok) 18%,transparent)}
+.rg-stage.ok .rg-check{opacity:1;transform:scale(1);box-shadow:var(--rlift),0 0 0 6px var(--rokbg)}
 .rg-stage.ok .rg-check path{stroke-dashoffset:0}
 .rg-saved{position:absolute;right:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 10px;border:0;border-radius:13px;background:var(--rs);box-shadow:var(--rlo);color:var(--rok);font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
 .rg-saved svg{width:17px;height:17px}
@@ -16910,22 +16912,36 @@ async function _myMember(s,uid){
 async function _roleGate(){
   _role=null;_roleName='';
   const s=_sectionCode;
-  try{
-    const d=await _withTimeout(_secRef(s).collection('auth').doc('config').get(),6000,'Тохиргоо');
-    _roleOn=!!(d.exists&&d.data()&&d.data().on)
-  }catch(e){_roleOn=false}
+  // Горимын тохиргоо зөвхөн мэдээллийн чанартай — хүлээхгүй (сул 4G дээр
+  // нээлтийг 6 секунд саатуулж байсан)
+  try{_secRef(s).collection('auth').doc('config').get().then(d=>{if(_sectionCode===s)_roleOn=!!(d.exists&&d.data()&&d.data().on)}).catch(()=>{})}catch(e){}
   const u=fbAuth.currentUser;
   // Хэсгийг латин хэлбэрээр тулгана (ПЧ-1 гэх мэт П/Д-ээс өөр үсэгтэй кодод ч)
   if(u&&_isDevAcc(u)&&String(u.email).split('@')[0].split('.')[0]===_codeLatin(s)){
+    const acc=_devAccs(s).find(x=>x.uid===u.uid);
+    // 15 хоногийн дотор баталгаажсан бол утсан дахь мэдээллээр ШУУД орно —
+    // офлайн/сул сүлжээнд нээлт саатахгүй. Хасагдсан эсэхийг ар талд
+    // шалгаж, хасагдсан бол тэр даруй хаана (дүрэм ч үүлэнд хаасан байдаг).
+    if(_accLive(acc)&&acc.role){
+      _role=acc.role;_roleName=acc.name||'';
+      const uid=u.uid;
+      _myMember(s,uid).then(m=>{
+        if(_sectionCode!==s||!fbAuth.currentUser||fbAuth.currentUser.uid!==uid)return;
+        if(!m||m.revoked){
+          _devAccPatch(s,uid,{revoked:!!(m&&m.revoked)});_role=null;_roleName='';
+          // Апп цонхны ард идэвхтэй үлдэхгүй: синк зогсож, нэвтрэх дэлгэц рүү
+          try{if(_syncUnsub){_syncUnsub();_syncUnsub=null}}catch(e){}
+          try{showView('loginView')}catch(e){}
+          _showRoleGate(m&&m.revoked?'revoked':'pick');return}
+        if(m.role&&m.role!==_role){_role=m.role;_roleName=m.name||'';_devAccPatch(s,uid,{role:_role,name:_roleName})}
+      }).catch(()=>{});
+      return true
+    }
     let m=null;
     try{m=await _myMember(s,u.uid)}catch(e){_showRoleGate('pick');return false}
-    const acc=_devAccs(s).find(x=>x.uid===u.uid);
     if(m&&!m.revoked&&m.role){
-      // 15 хоног дууссан бол (эсвэл энэ утсанд бүртгэл алга) кодоо дахин асууна
-      if(!_accLive(Object.assign({},acc,{revoked:false}))){_showRoleGate('expired',{role:m.role,name:m.name||''});return false}
-      _role=m.role;_roleName=m.name||'';
-      _devAccPatch(s,u.uid,{role:_role,name:_roleName,revoked:false});
-      return true
+      // 15 хоног дууссан (эсвэл энэ утсанд бүртгэл алга) — кодоо дахин асууна
+      _showRoleGate('expired',{role:m.role,name:m.name||''});return false
     }
     if(m&&m.revoked)_devAccPatch(s,u.uid,{revoked:true});
     _showRoleGate(m&&m.revoked?'revoked':'pick');return false
