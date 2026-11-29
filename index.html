@@ -981,19 +981,38 @@ body.p5-imm #tabbar{transform:translateY(100%);pointer-events:none}
   transition:background .18s,box-shadow .18s,color .18s}
 .p5-tab svg{width:18px;height:18px;flex-shrink:0}
 .p5-tab[aria-pressed="true"]{background:var(--card);box-shadow:var(--sh-sm);color:var(--gold-deep)}
-/* Шингэн урсах хөдөлгөөн (v217): хуучин товчноос нарийн сувгаар урсаж
-   шинэ товчийг доороос дүүргэнэ, хуучин нь суваг руу хоосорно (_p5Flow) */
-.p5-tab,.p5-trk-c{position:relative;isolation:isolate;overflow:hidden}
+/* Шингэн урсах хөдөлгөөн (v217): хоёр товчны ДУНД нарийн суваг үүсч,
+   хуучин товчны товойлт аажмаар багасан шингэн нь суваг руу урсаж,
+   шинэ товч сувгийн талаас аажмаар дүүрч товойно (_p5Flow).
+   ::before — товойсон давхарга (сүүдэр нь аажмаар гарч/алга болно),
+   ::after — шингэн (clip-path-аар сувгийн талаас дүүрнэ/хоосорно). */
+.p5-tab,.p5-trk-c{position:relative;isolation:isolate}
+.p5-tab::before,.p5-trk-c::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:var(--card);box-shadow:var(--sh-sm);opacity:0}
 .p5-tab::after,.p5-trk-c::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;
-  background:linear-gradient(180deg,var(--p5-fl1,rgba(75,86,214,.22)),var(--p5-fl2,rgba(75,86,214,.48)));
-  clip-path:inset(100% 0 0 0)}
-.p5-tab.fl-in::after,.p5-trk-c.fl-in::after{animation:p5FlIn .95s ease forwards}
-.p5-tab.fl-out::after,.p5-trk-c.fl-out::after{animation:p5FlOut .45s ease-in forwards}
-@keyframes p5FlIn{0%,36%{clip-path:inset(100% 0 0 0);opacity:1}68%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(0 0 0 0);opacity:0}}
-@keyframes p5FlOut{0%{clip-path:inset(0 0 0 0);opacity:1}100%{clip-path:inset(100% 0 0 0);opacity:1}}
+  background:linear-gradient(180deg,var(--p5-fl1,rgba(75,86,214,.20)),var(--p5-fl2,rgba(75,86,214,.42)));clip-path:inset(0 100% 0 0 round 999px)}
+/* Шилжилтийн үед шинэ товч эхлээд хонхор харагдана — товойлтыг ::before аажмаар гаргана */
+.p5-tab.fl-in{background:transparent;box-shadow:none;color:var(--ink3);transition:color .45s .5s}
+.p5-trk-c.fl-in{background:var(--bg);box-shadow:var(--sh-sm-in);color:var(--ink3);transition:color .45s .5s}
+.p5-tab.fl-in.fl-go,.p5-trk-c.fl-in.fl-go{color:var(--gold-deep)}
+.fl-in::before{animation:p5RaiseIn 1s ease forwards}
+.fl-out::before{animation:p5RaiseOut .7s ease forwards}
+.fl-in.fl-r::after{animation:p5FillR 1s ease forwards}
+.fl-in.fl-l::after{animation:p5FillL 1s ease forwards}
+.fl-out.fl-r::after{animation:p5DrainR .6s ease-in forwards}
+.fl-out.fl-l::after{animation:p5DrainL .6s ease-in forwards}
+@keyframes p5RaiseIn{0%,42%{opacity:0}92%,100%{opacity:1}}
+@keyframes p5RaiseOut{0%{opacity:1}75%,100%{opacity:0}}
+/* fl-r: шинэ товч БАРУУН талд — зүүн ирмэгээс (сувгаас) дүүрнэ */
+@keyframes p5FillR{0%,34%{clip-path:inset(0 100% 0 0 round 999px);opacity:1}76%{clip-path:inset(0 0 0 0 round 999px);opacity:1}100%{clip-path:inset(0 0 0 0 round 999px);opacity:0}}
+@keyframes p5FillL{0%,34%{clip-path:inset(0 0 0 100% round 999px);opacity:1}76%{clip-path:inset(0 0 0 0 round 999px);opacity:1}100%{clip-path:inset(0 0 0 0 round 999px);opacity:0}}
+/* Хуучин нь сувгийн зүг хоосорно */
+@keyframes p5DrainR{0%{clip-path:inset(0 0 0 0 round 999px);opacity:1}100%{clip-path:inset(0 0 0 100% round 999px);opacity:1}}
+@keyframes p5DrainL{0%{clip-path:inset(0 0 0 0 round 999px);opacity:1}100%{clip-path:inset(0 100% 0 0 round 999px);opacity:1}}
+.p5-trk-c.fl-out,.p5-tab.fl-out{transition:color .5s}
 [data-theme="dark"] .p5-tab,[data-theme="dark"] .p5-trk-c{--p5-fl1:rgba(255,179,71,.22);--p5-fl2:rgba(255,179,71,.48)}
 .p5-flow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;overflow:visible}
-.p5-flow path{fill:none;stroke:var(--gold-deep);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.p5-flow path{fill:none;stroke:var(--gold-deep);stroke-width:4;stroke-linecap:round;opacity:.7}
 @media (prefers-reduced-motion:reduce){.p5-tab::after,.p5-trk-c::after{animation:none!important}}
 .p5-pick-b{display:flex;align-items:center;gap:6px;margin:10px auto 0;padding:6px 14px;
   min-height:32px;border-radius:99px;border:0;background:var(--card);box-shadow:var(--sh-sm);
@@ -16096,19 +16115,24 @@ function _p5Flow(a,b){
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
   const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
   if(!ra.width||!rb.width)return;
-  const x1=ra.left+ra.width/2,x2=rb.left+rb.width/2,y1=ra.bottom-2,y2=rb.bottom-2;
-  const yc=Math.max(ra.bottom,rb.bottom)+6,r=Math.min(6,Math.abs(x2-x1)/2),sg=x2>x1?1:-1;
-  const d=`M${x1} ${y1}V${yc-r}Q${x1} ${yc} ${x1+sg*r} ${yc}H${x2-sg*r}Q${x2} ${yc} ${x2} ${yc-r}V${y2}`;
+  const right=rb.left>ra.left;
+  // Хоёр товчны дундах нарийн суваг: ирмэгээс ирмэг хүртэл, төв шугамаар
+  const y=(ra.top+ra.bottom+rb.top+rb.bottom)/4;
+  const x1=right?ra.right-6:ra.left+6,x2=right?rb.left+6:rb.right-6;
   const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),p=document.createElementNS(NS,'path');
-  svg.setAttribute('class','p5-flow');svg.setAttribute('aria-hidden','true');p.setAttribute('d',d);svg.appendChild(p);
-  document.body.appendChild(svg);
-  const len=p.getTotalLength?p.getTotalLength():400;
+  svg.setAttribute('class','p5-flow');svg.setAttribute('aria-hidden','true');
+  p.setAttribute('d',`M${x1} ${y}H${x2}`);svg.appendChild(p);document.body.appendChild(svg);
+  const len=Math.abs(x2-x1)||1;
   p.style.strokeDasharray=len;p.style.strokeDashoffset=len;
-  [a,b].forEach(e=>e.classList.remove('fl-in','fl-out'));void a.offsetWidth;
-  a.classList.add('fl-out');b.classList.add('fl-in');
-  try{p.animate([{strokeDashoffset:len},{strokeDashoffset:0,offset:.42},{strokeDashoffset:0,offset:.6},{strokeDashoffset:-len}],{duration:900,easing:'ease-in-out',fill:'forwards'})}
+  const cl=['fl-in','fl-out','fl-r','fl-l','fl-go'];
+  [a,b].forEach(e=>e.classList.remove(...cl));void a.offsetWidth;
+  const dir=right?'fl-r':'fl-l';
+  a.classList.add('fl-out',dir);b.classList.add('fl-in',dir);
+  requestAnimationFrame(()=>b.classList.add('fl-go'));
+  // Шингэн хуучин товчноос гарч суваг дагуу гулсаж, шинэ рүү орно
+  try{p.animate([{strokeDashoffset:len},{strokeDashoffset:len,offset:.12},{strokeDashoffset:0,offset:.42},{strokeDashoffset:0,offset:.55},{strokeDashoffset:-len,offset:.85},{strokeDashoffset:-len}],{duration:1000,easing:'ease-in-out',fill:'forwards'})}
   catch(e){p.style.strokeDashoffset=0}
-  setTimeout(()=>{svg.remove();a.classList.remove('fl-out');b.classList.remove('fl-in')},1000)
+  setTimeout(()=>{svg.remove();[a,b].forEach(e=>e.classList.remove(...cl))},1050)
 }
 function p5SetMode(m){
   if(m===_p5Mode)return;
