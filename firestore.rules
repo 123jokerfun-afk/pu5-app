@@ -9,8 +9,10 @@ rules_version = '2';
 //   · асаалттай — ЗӨВХӨН баталгаажсан утас нэвтэрнэ, нийтийн хаяг ямар ч
 //     өгөгдөл харахгүй. Админ асааж/унтраана (туршилт → асаах → алдаа
 //     гарвал шууд унтраах).
-// Утас бүр өөрийн Firebase бүртгэлтэй (pd-6.<утас>@railway.mn) бөгөөд
-// sections/<код>/members/<uid>-д албан тушаалаа кодоор баталгаажуулна.
+// Хүн бүр (хэсэг + албан тушаал + нэр) өөрийн Firebase бүртгэлтэй
+// (pd-6.<утас><цаг>@railway.mn) бөгөөд sections/<код>/members/<uid>-д
+// албан тушаалаа кодоор баталгаажуулна. Апп баталгаажаагүй хүнийг горимоос
+// үл хамааран оруулахгүй; горим нь үүлэн талын нэмэлт хамгаалалт.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -43,7 +45,7 @@ service cloud.firestore {
     // Шинэ паспорт үүсгэх, паспорт бүр мөсөн устгах: зөвхөн ПД
     function canManage(s) { return isAdmin() || isPD(s) || (owns(s) && !roleOn(s)); }
 
-    // Мастерын (ПД) баталгаажуулах код — зөвхөн админ
+    // Мастерын (ПД) баталгаажуулах код — adminCodes/ALL, бүх хэсэгт нэг. Зөвхөн админ
     match /adminCodes/{s} {
       allow read, write: if isAdmin();
     }
@@ -88,11 +90,12 @@ service cloud.firestore {
           && request.resource.data.revoked == false
           && request.resource.data.keys().hasOnly(['role','name','code','dev','dn','at','revoked'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 60
-          && request.resource.data.code is string && request.resource.data.code.size() >= 8
+          && request.resource.data.code is string
+          && request.resource.data.code.size() >= 6 && request.resource.data.code.size() <= 16
           && (
             (request.resource.data.role == 'ПД'
-              && exists(/databases/$(database)/documents/adminCodes/$(sectionId))
-              && request.resource.data.code == get(/databases/$(database)/documents/adminCodes/$(sectionId)).data.code)
+              && exists(/databases/$(database)/documents/adminCodes/ALL)
+              && request.resource.data.code == get(/databases/$(database)/documents/adminCodes/ALL).data.code)
             ||
             (request.resource.data.role in ['ПДБк','ПДБр','ПДБст','ПР-5']
               && exists(/databases/$(database)/documents/sections/$(sectionId)/auth/codes)

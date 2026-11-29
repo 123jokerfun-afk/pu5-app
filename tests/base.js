@@ -114,12 +114,26 @@ async function newPage(browser,dev){
   return {ctx,page,errs};
 }
 
+// v215: хэсгийн хаягаар нэвтэрсний дараа албан тушаалын цонх гарна —
+// тест бүр ПД-ээр (админы нэг кодоор) үргэлжилнэ
+async function passGate(page){
+  await page.waitForFunction(()=>{const g=document.getElementById('roleGate'),h=document.getElementById('homeView');
+    return (g&&g.classList.contains('open'))||(h&&h.classList.contains('active'))},{timeout:15000});
+  await page.evaluate(async()=>{
+    const g=document.getElementById('roleGate');if(!g||!g.classList.contains('open'))return;
+    const S=window.__fbStore;if(S&&!S['adminCodes/ALL'])S['adminCodes/ALL']={code:'TESTPD01'};
+    document.getElementById('rgRole').value='ПД';
+    document.getElementById('rgName').value='Тест Мастер';
+    document.getElementById('rgCode').value=(S&&S['adminCodes/ALL']||{}).code||'TESTPD01';
+    await roleVerify()});
+}
 async function login(page,code){
   code=code||'ПЧ-1';
   await page.waitForSelector('#loginCode',{timeout:10000});
   await page.fill('#loginCode',code);
   await page.fill('#loginPass','test1234');
   await page.click('#loginBtn');
+  await passGate(page);
   await page.waitForFunction(()=>document.getElementById('homeView')&&document.getElementById('homeView').classList.contains('active'),{timeout:15000});
   await page.waitForTimeout(1900);
   // импортын асуулт гарвал үгүй гэж хаана
@@ -186,4 +200,4 @@ async function tapTargets(page){
   })
 }
 
-module.exports={chromium,launch,EXE,DEVICES,newPage,login,gotoPass,overflow,tapTargets,ensureServer,STUB};
+module.exports={chromium,launch,EXE,DEVICES,newPage,login,passGate,gotoPass,overflow,tapTargets,ensureServer,STUB};
