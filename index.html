@@ -1991,6 +1991,17 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .rl-mini{min-height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .rl-mini.red{color:var(--red)}
 .rl-mini.on{background:var(--g700,#0F6B3A);color:#fff;border-color:transparent}
+.rg-accs{display:flex;flex-direction:column;gap:6px}
+.rg-acc{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left}
+.rg-acc b{min-width:52px;font-weight:900}
+.rg-acc span{flex:1;min-width:0;color:var(--ink2);overflow-wrap:anywhere}
+.rg-acc i{font-style:normal;color:var(--ink4);font-size:18px}
+.rg-acc.off{opacity:.55}
+.rg-acc:disabled{opacity:.5}
+.rg-or{text-align:center;font-size:12px;font-weight:700;color:var(--ink3);margin:10px 0 2px}
+.rg-bad{color:var(--red)}
+.rl-in{flex:1 1 120px;min-width:0;min-height:40px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--ink);padding:0 10px;font:inherit;font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.rl-btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--border)}
 .rl-note{font-size:11.5px;font-weight:600;color:var(--ink3);line-height:1.5;margin:6px 4px 0}
 .act-empty{padding:16px;text-align:center;font-size:12.5px;font-weight:600;color:var(--ink3);line-height:1.5}
 .pf-hd .pf-av{width:52px;height:52px;border-radius:18px;flex:0 0 52px;
@@ -2553,7 +2564,7 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
 <div id="roleGate" class="rg"></div>
 <div class="overlay" id="roleAdmModal">
   <div class="sheet"><div class="sheet-handle"></div><div class="sheet-inner">
-    <div class="sheet-title">Мастерын код, эрхийн горим</div>
+    <div class="sheet-title">Хэсгүүдийн эрхийн горим</div>
     <div id="roleAdmBody"></div>
     <div class="modal-btns"><button class="btn-cancel" onclick="closeModal('roleAdmModal')">Хаах</button></div>
   </div></div>
@@ -10912,7 +10923,7 @@ async function _afterLoginInner(){
   // Албан тушаалын хаалт: эрхийн горим асаалттай бол баталгаажаагүй утас
   // ЭНДЭЭС цааш (өгөгдөл унших, харах) огт явахгүй
   let _gateOk=false;
-  try{_gateOk=await _roleGate()}catch(e){console.warn('Албан тушаал:',e);_gateOk=!_roleOn;if(!_gateOk)_showRoleGate('verify')}
+  try{_gateOk=await _roleGate()}catch(e){console.warn('Албан тушаал:',e);_gateOk=false;_showRoleGate('pick')}
   if(!_gateOk)return;
   // Нэвтрэлтийн тэмдэглэл — Firestore офлайн дараалалд орж, сүлжээ ормогц очно
   try{_actLogin()}catch(e){}
@@ -16326,8 +16337,8 @@ function renderSyncSheet(){
       padding:10px 4px 0">Бүртгэл хийх бүрд өөрчлөлт эхлээд утсанд хадгалагдана.
       Интернэт байвал үүл рүү өөрөө илгээгдэнэ. Улаан цэг байвал илгээгдээгүй
       өөрчлөлт байгаа тул аппыг устгах, өгөгдөл цэвэрлэхээс сэргийлнэ үү.</div>`+
-    (_isAdmin?'':_roleBox()+_actBox());
-  if(!_isAdmin){_actLoad();_roleLoad()}
+    (_isAdmin?_roleBox():_roleBox()+_actBox());
+  _roleLoad();if(!_isAdmin)_actLoad()
 }
 /* ══════════════════════════════════════════════
    ҮЙЛ АЖИЛЛАГААНЫ ТЭМДЭГЛЭЛ — хэн (аль утас), хэдэн цагт нэвтэрсэн,
@@ -16459,18 +16470,19 @@ async function _actLoad(){
     </div>`).join('')
 }
 /* ══════════════════════════════════════════════════════════════
-   АЛБАН ТУШААЛЫН ЭРХ (v214) — хүснэгт нь CLAUDE.md-д (хэрэглэгч баталсан)
+   АЛБАН ТУШААЛЫН ЭРХ (v215) — хүснэгт нь CLAUDE.md-д (хэрэглэгч баталсан)
 
-   · Утас бүр өөрийн Firebase бүртгэлтэй (pd-6.<утас>@railway.mn, нууц үг
-     нь зөвхөн тэр утсанд). Хэсгийн нийтийн хаягаар нэвтэрч, албан
-     тушаалаа КОДООР баталгаажуулна: ПД — админы код, бусад — ПД-ийн код.
-   · Кодыг Firestore-ын ДҮРЭМ шалгана (firestore.rules) — клиент кодыг
-     харж чадахгүй, апп зөвхөн дамжуулна.
-   · Хэсэг тус бүрд «эрхийн горим»-ыг (auth/config.on) админ асаана.
-     Асаалттай үед баталгаажаагүй утас аппад огт нэвтрэхгүй; унтраалттай
-     үед хуучнаараа (эхлээд бүгдийг баталгаажуулж байгаад асаана).
-   · Эрх ЗӨВХӨН албан тушаалаар: эрхгүй үйлдлийг ямар нэг кодоор нээх
-     боломжгүй (хэрэглэгчийн шийдвэр).
+   · Хэсгийн хаяг, нууц үгээр нэвтэрсний дараа ҮРГЭЛЖ албан тушаалын
+     цонх гарна: энэ утсанд өмнө баталгаажсан хүнээ сонгох, эсвэл шинээр
+     албан тушаал + кодоо оруулна. Үүнээс өмнө апп өгөгдөл огт уншихгүй.
+   · ПД — админы тогтоосон НЭГ кодоор (бүх хэсэгт ижил, adminCodes/ALL),
+     бусад — тухайн хэсгийн ПД-ийн тогтоосон кодоор.
+   · Нэг утсанд олон хэсэг, олон албан тушаал: хүн бүр (хэсэг+албан
+     тушаал+нэр) тусдаа Firebase бүртгэлтэй (pd-6.<утас><цаг>@railway.mn),
+     нууц үг нь зөвхөн энэ утсанд (pu5_daccs_<хэсэг>). Хийсэн ажил тухайн
+     хүний нэрээр тэмдэглэгдэнэ, өөр хэсгийн өгөгдөлтэй холилдохгүй.
+   · Кодыг Firestore-ын ДҮРЭМ шалгана (firestore.rules).
+   · Эрх ЗӨВХӨН албан тушаалаар: эрхгүй үйлдлийг кодоор нээх боломжгүй.
    ══════════════════════════════════════════════════════════════ */
 const ROLES=['ПД','ПДБк','ПДБр','ПДБст','ПР-5'];
 const ROLE_NM={'ПД':'Замын мастер','ПДБк':'Шалгалтын бригад','ПДБр':'Ажлын бригад','ПДБст':'Зам сумын бригад','ПР-5':'Ахлах замчин'};
@@ -16487,10 +16499,11 @@ const ROLE_CAN={
 const ROLE_ACT_NM={rec:'бүртгэх',repl:'солилт оруулах',store:'агуулах',plan:'төлөвлөх',
   addTrk:'зам, үе нэмэх',newPass:'шинэ паспорт үүсгэх',del:'устгах',codes:'ажилтны код'};
 const CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // андуурагдах 0/O, 1/I/L алга
+const PD_CODE_DOC='ALL';                             // adminCodes/ALL — бүх ПД-д нэг код
 let _role=null,_roleName='',_roleOn=false,_roleGateKind='';
 function _can(a){
   if(_isAdmin)return true;
-  if(!_role)return !_roleOn;            // горим унтраалттай: хуучнаараа бүх эрх
+  if(!_role)return false;               // баталгаажаагүй бол ямар ч эрхгүй
   return (ROLE_CAN[a]||[]).indexOf(_role)>=0
 }
 function _need(a){
@@ -16502,20 +16515,37 @@ function _newCode(){
   const b=new Uint32Array(8);try{crypto.getRandomValues(b)}catch(e){for(let i=0;i<8;i++)b[i]=Math.random()*1e9}
   return Array.from(b,x=>CODE_ABC[x%CODE_ABC.length]).join('')
 }
-const _fmtCode=c=>c?String(c).slice(0,4)+'-'+String(c).slice(4):'—';
+const _fmtCode=c=>c?(String(c).length===8?String(c).slice(0,4)+'-'+String(c).slice(4):String(c)):'—';
 const _normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const _codeOk=c=>c.length>=6&&c.length<=16;
 function _codeLatin(code){return String(code||'').trim().toLowerCase().replace(/п/g,'p').replace(/д/g,'d').replace(/\s+/g,'')}
-// "pd-6.ab12cd@railway.mn" → утасны бүртгэл; "pd-6@railway.mn" → хэсгийн нийтийн хаяг
+// "pd-6.ab12cd@railway.mn" → хүний бүртгэл; "pd-6@railway.mn" → хэсгийн нийтийн хаяг
 function _isDevAcc(u){const e=(u&&u.email)||'';return /^[^@]+\.[^@]+@/.test(e)}
 function _codeFromEmail(email){
   const loc=String(email||'').split('@')[0].split('.')[0];
   return loc.toUpperCase().replace('PD-','ПД-').replace(/^PD(?=\d)/,'ПД-')
 }
-function _devCreds(s){try{return JSON.parse(_lsGet('pu5_dacc_'+s)||'null')}catch(e){return null}}
 function _secRef(s){return fbDb.collection('sections').doc(s)}
+// Энэ утсан дахь тухайн хэсгийн баталгаажсан хүмүүс [{e,p,uid,role,name}]
+function _devAccs(s){
+  let a=[];try{a=JSON.parse(_lsGet('pu5_daccs_'+s)||'[]')||[]}catch(e){a=[]}
+  // v214-ийн ганц бүртгэлийг жагсаалт руу шилжүүлнэ
+  try{
+    const o=JSON.parse(_lsGet('pu5_dacc_'+s)||'null'),r=JSON.parse(_lsGet('pu5_role_'+s)||'null');
+    if(o&&o.e&&!a.some(x=>x.e===o.e)){a.push({e:o.e,p:o.p,uid:r&&r.uid||'',role:r&&r.role||'',name:r&&r.name||''});_devAccsSet(s,a)}
+    if(o){try{localStorage.removeItem('pu5_dacc_'+s);localStorage.removeItem('pu5_role_'+s)}catch(e){}}
+  }catch(e){}
+  return a.filter(x=>x&&x.e&&x.p)
+}
+function _devAccsSet(s,a){_lsSet('pu5_daccs_'+s,JSON.stringify(a))}
+function _devAccPut(s,acc){
+  // Ижил албан тушаал + нэртэй хуучин бүртгэлийг шинээр солино
+  const a=_devAccs(s).filter(x=>!(x.role===acc.role&&x.name===acc.name)&&x.e!==acc.e);
+  a.unshift(acc);_devAccsSet(s,a)
+}
+function _devAccPatch(s,uid,o){const a=_devAccs(s);a.forEach(x=>{if(x.uid===uid)Object.assign(x,o)});_devAccsSet(s,a)}
 // Баталгаажуулалтыг ТУСДАА Firebase апп дээр хийнэ: код буруу, сүлжээ
-// тасарсан ч одоогийн сесс (хэсгийн нийтийн хаяг) хөндөгдөхгүй. Амжилттай
-// болсны дараа л гол сессийг утасны бүртгэл рүү шилжүүлнэ.
+// тасарсан ч гол сесс хөндөгдөхгүй. Амжилттай болсны дараа л шилжинэ.
 let _devAppI=null,_roleSwAt=0;
 function _devApp(){
   if(_devAppI)return _devAppI;
@@ -16523,33 +16553,25 @@ function _devApp(){
   if(!_devAppI||!_devAppI.auth)_devAppI=firebase.initializeApp(FB_CONFIG,'pu5dev');
   return _devAppI
 }
-async function _devEnsure(s,auth){
-  const c=_devCreds(s);
-  if(c&&c.e&&c.p){
-    try{return (await auth.signInWithEmailAndPassword(c.e,c.p)).user}
-    catch(e){if(e&&e.code==='auth/network-request-failed')throw e}
-  }
-  // Шинэ бүртгэл: нууц үг санамсаргүй, зөвхөн энэ утсанд хадгалагдана.
-  // Гишүүний баримтгүй бүртгэл дүрмээр ямар ч эрхгүй.
+async function _devCreate(s,auth){
+  // Гишүүний баримтгүй бүртгэл дүрмээр ямар ч эрхгүй
   const pw=_newCode()+_newCode()+_newCode();
-  let em=_codeLatin(s)+'.'+(_devId().replace(/[^a-z0-9]/gi,'').slice(0,8).toLowerCase()||'x')+'@'+FB_DOMAIN;
-  let r;
+  const base=_codeLatin(s)+'.'+(_devId().replace(/[^a-z0-9]/gi,'').slice(0,6).toLowerCase()||'x');
+  let em=base+Date.now().toString(36).slice(-5)+'@'+FB_DOMAIN,r;
   try{r=await auth.createUserWithEmailAndPassword(em,pw)}
   catch(e){
     if(e&&e.code==='auth/email-already-in-use'){
-      em=em.replace('@',Date.now().toString(36).slice(-4)+'@');
+      em=base+Date.now().toString(36).slice(-5)+Math.floor(Math.random()*1e4).toString(36)+'@'+FB_DOMAIN;
       r=await auth.createUserWithEmailAndPassword(em,pw)
     }else throw e
   }
-  _lsSet('pu5_dacc_'+s,JSON.stringify({e:em,p:pw}));
-  return r.user
+  return {e:em,p:pw,uid:r.user.uid}
 }
-// Гол сессийг утасны бүртгэл рүү шилжүүлэх. Энэ хооронд onAuthStateChanged
-// аппыг дахин ачаалахгүй (_roleSwAt).
-async function _mainToDev(s){
-  const c=_devCreds(s);if(!c||!c.e||!c.p)return null;
+// Гол сессийг тухайн хүний бүртгэл рүү шилжүүлэх. Энэ хооронд
+// onAuthStateChanged аппыг дахин ачаалахгүй (_roleSwAt).
+async function _mainTo(acc){
   _roleSwAt=Date.now()+15000;
-  try{const r=await fbAuth.signInWithEmailAndPassword(c.e,c.p);_currentUser=r.user;return r.user}
+  try{const r=await fbAuth.signInWithEmailAndPassword(acc.e,acc.p);_currentUser=r.user;return r.user}
   finally{_roleSwAt=Date.now()+1500}
 }
 async function _myMember(s,uid){
@@ -16557,205 +16579,227 @@ async function _myMember(s,uid){
     const d=await _withTimeout(_secRef(s).collection('members').doc(uid).get(),8000,'Албан тушаал');
     return d.exists?(d.data()||{}):null
   }catch(e){
-    // Сүлжээгүй: өмнө нь баталгаажсан бол хадгалсан мэдээллээр
-    try{const c=JSON.parse(_lsGet('pu5_role_'+s)||'null');if(c&&c.uid===uid)return {role:c.role,name:c.name,revoked:false}}catch(_){}
     if(e&&e.code==='permission-denied')return null;
+    // Сүлжээгүй: энэ утсанд өмнө баталгаажсан бол хадгалсан мэдээллээр
+    const a=_devAccs(s).find(x=>x.uid===uid);
+    if(a&&a.role&&!a.revoked)return {role:a.role,name:a.name,revoked:false};
     throw e
   }
 }
-// Нэвтэрсний дараа: горим, энэ утасны албан тушаалыг тодорхойлно.
-// false — баталгаажуулах дэлгэц гарсан, апп руу оруулахгүй.
+// Нэвтэрсний дараа: true — апп руу орно; false — албан тушаалын цонх гарсан
 async function _roleGate(){
   _role=null;_roleName='';
   const s=_sectionCode;
-  let on=false;
   try{
-    const d=await _withTimeout(_secRef(s).collection('auth').doc('config').get(),8000,'Тохиргоо');
-    on=!!(d.exists&&d.data()&&d.data().on);_lsSet('pu5_rolecfg_'+s,on?'1':'0')
-  }catch(e){on=_lsGet('pu5_rolecfg_'+s)==='1'}
-  _roleOn=on;
-  let u=fbAuth.currentUser;
-  // Энэ утас өмнө баталгаажсан бол (гараад нийтийн хаягаар дахин нэвтэрсэн)
-  // өөрийн бүртгэл рүү шилжинэ. Баталгаажаагүй бол нийтийн хаягаар үлдэнэ.
-  if(u&&!_isDevAcc(u)&&_lsGet('pu5_role_'+s)){
-    try{u=(await _mainToDev(s))||u}catch(e){}
-  }
-  if(u&&_isDevAcc(u)){
+    const d=await _withTimeout(_secRef(s).collection('auth').doc('config').get(),6000,'Тохиргоо');
+    _roleOn=!!(d.exists&&d.data()&&d.data().on)
+  }catch(e){_roleOn=false}
+  const u=fbAuth.currentUser;
+  // Хэсгийг латин хэлбэрээр тулгана (ПЧ-1 гэх мэт П/Д-ээс өөр үсэгтэй кодод ч)
+  if(u&&_isDevAcc(u)&&String(u.email).split('@')[0].split('.')[0]===_codeLatin(s)){
     let m=null;
-    try{m=await _myMember(s,u.uid)}catch(e){if(!on)return true}
+    try{m=await _myMember(s,u.uid)}catch(e){_showRoleGate('pick');return false}
     if(m&&!m.revoked&&m.role){
       _role=m.role;_roleName=m.name||'';
-      _lsSet('pu5_role_'+s,JSON.stringify({uid:u.uid,role:_role,name:_roleName}));
+      _devAccPatch(s,u.uid,{role:_role,name:_roleName,revoked:false});
       return true
     }
-    // Утасны бүртгэл нь хэсгийн нийтийн эрхгүй — баталгаажаагүй бол оруулахгүй
-    _showRoleGate(m&&m.revoked?'revoked':'verify');return false
+    if(m&&m.revoked)_devAccPatch(s,u.uid,{revoked:true});
+    _showRoleGate(m&&m.revoked?'revoked':'pick');return false
   }
-  if(!on)return true;
-  _showRoleGate('verify');return false
+  // Хэсгийн нийтийн хаягаар нэвтэрсэн — албан тушаалаа сонгох/баталгаажуулах
+  _showRoleGate('pick');return false
 }
-function _showRoleGate(kind,soft){
+function _showRoleGate(kind){
   _roleGateKind=kind;
   const g=document.getElementById('roleGate');if(!g)return;
-  if(kind==='revoked'){
-    // Хассан утас өөрөө дахин баталгаажих боломжгүй — зөвхөн мастер сэргээнэ
-    g.innerHTML=`<div class="rg-card" role="dialog" aria-modal="true" aria-labelledby="rgT">
-      <div class="rg-t" id="rgT">Энэ утасны эрхийг хассан</div>
-      <div class="rg-s">${esc(_sectionCode||'')} хэсгийн замын мастер энэ утсыг хассан байна. Мастер Мэдэгдэл → Мэдээлэл хэсгээс «Сэргээх» дарвал дахин ажиллана.</div>
-      <button class="rg-ok" type="button" onclick="_hideRoleGate();_afterLogin()">Дахин шалгах</button>
-      <button class="rg-x" type="button" onclick="doLogout()">Гарах</button></div>`;
-    g.classList.add('open');return
-  }
   const s=_sectionCode||'';
+  const accs=_devAccs(s);
   const opts=ROLES.map(r=>`<option value="${r}">${r} — ${ROLE_NM[r]}</option>`).join('');
+  const list=accs.length?`<div class="rg-l">Энэ утсанд баталгаажсан</div><div class="rg-accs">`+
+    accs.map((a,i)=>`<button type="button" class="rg-acc${a.revoked?' off':''}" onclick="roleUse(${i})">
+      <b>${esc(a.role||'?')}</b><span>${esc(a.name||'')}${a.revoked?' · хассан':''}</span><i>›</i></button>`).join('')+
+    `</div><div class="rg-or">эсвэл шинэ албан тушаалаар</div>`:'';
   g.innerHTML=`<div class="rg-card" role="dialog" aria-modal="true" aria-labelledby="rgT">
-    <div class="rg-t" id="rgT">Албан тушаал баталгаажуулах</div>
-    <div class="rg-s">${esc(s)} хэсэгт ажиллахын тулд албан тушаалаа сонгож, кодоо оруулна уу. Замын мастер админаас, бусад нь замын мастераас код авна. Нэг утсанд нэг л удаа.</div>
+    <div class="rg-t" id="rgT">${esc(s)} · Албан тушаалаар нэвтрэх</div>
+    <div class="rg-s">${kind==='revoked'
+      ?'<b class="rg-bad">Энэ хүний эрхийг замын мастер хассан.</b> Өөр хүнээ сонгох эсвэл мастераас шинэ код авна уу.'
+      :'Албан тушаалаа сонгоод кодоо оруулна уу. Замын мастер админаас, бусад нь замын мастераас код авна.'}</div>
+    ${list}
     <label class="rg-l" for="rgRole">Албан тушаал</label>
     <select id="rgRole" class="rg-in">${opts}</select>
     <label class="rg-l" for="rgName">Овог нэр</label>
     <input id="rgName" class="rg-in" maxlength="60" autocomplete="name" placeholder="Жишээ нь Б.Бат">
-    <label class="rg-l" for="rgCode">Код</label>
-    <input id="rgCode" class="rg-in rg-code" maxlength="11" autocomplete="one-time-code" autocapitalize="characters" placeholder="XXXX-XXXX">
+    <label class="rg-l" for="rgCode">Албан тушаалын код</label>
+    <input id="rgCode" class="rg-in rg-code" maxlength="20" autocomplete="one-time-code" autocapitalize="characters" placeholder="Код">
     <div class="rg-err" id="rgErr" role="alert"></div>
-    <button class="rg-ok" id="rgOk" type="button" onclick="roleVerify()">Баталгаажуулах</button>
-    <button class="rg-x" type="button" onclick="${soft?"_hideRoleGate()":"doLogout()"}">${soft?'Хаах':'Гарах'}</button>
+    <button class="rg-ok" id="rgOk" type="button" onclick="roleVerify()">Нэвтрэх</button>
+    <button class="rg-x" type="button" onclick="doLogout()">Гарах</button>
   </div>`;
   g.classList.add('open')
 }
 function _hideRoleGate(){const g=document.getElementById('roleGate');if(g){g.classList.remove('open');g.innerHTML=''}_roleGateKind=''}
+function _rgErr(t){const e=document.getElementById('rgErr');if(e)e.textContent=t;hap(18)}
+function _rgNetMsg(e){
+  const c=(e&&e.code)||'';
+  if(c==='auth/network-request-failed'||/хугацаа/.test(e&&e.message||''))return 'Интернэт холболтоо шалгана уу';
+  if(c==='auth/operation-not-allowed'||c==='auth/admin-restricted-operation')return 'Firebase дээр бүртгэл үүсгэх хаалттай байна. Админд хэлнэ үү';
+  return 'Алдаа: '+(c||(e&&e.message)||'тодорхойгүй')
+}
+// Энэ утсанд өмнө баталгаажсан хүнээр орох
+async function roleUse(i){
+  const s=_sectionCode,a=_devAccs(s)[i];if(!a)return;
+  document.querySelectorAll('.rg-acc,#rgOk').forEach(b=>b.disabled=true);
+  try{
+    await _withTimeout(_mainTo(a),15000,'Нэвтрэлт');
+    _hideRoleGate();_afterLogin()
+  }catch(e){
+    document.querySelectorAll('.rg-acc,#rgOk').forEach(b=>b.disabled=false);
+    _rgErr((e&&(e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'))
+      ?'Энэ бүртгэл хүчингүй болсон байна. Шинээр кодоор нэвтэрнэ үү':_rgNetMsg(e))
+  }
+}
 async function roleVerify(){
   const s=_sectionCode;if(!s||!fbAuth)return;
   const role=(document.getElementById('rgRole')||{}).value;
   const name=((document.getElementById('rgName')||{}).value||'').trim();
   const code=_normCode((document.getElementById('rgCode')||{}).value);
-  const err=t=>{const e=document.getElementById('rgErr');if(e)e.textContent=t;hap(18)};
-  if(ROLES.indexOf(role)<0){err('Албан тушаалаа сонгоно уу');return}
-  if(name.length<2){err('Овог нэрээ бичнэ үү');return}
-  if(code.length!==8){err('Код 8 тэмдэгттэй байна');return}
+  if(ROLES.indexOf(role)<0){_rgErr('Албан тушаалаа сонгоно уу');return}
+  if(name.length<2){_rgErr('Овог нэрээ бичнэ үү');return}
+  if(!_codeOk(code)){_rgErr('Кодоо бүтэн оруулна уу');return}
   // Таах оролдлогоос сэргийлж 5 удаа буруу бол 5 минут түр хаана
-  const lk='pu5_rgfail_'+s,f=JSON.parse(_lsGet(lk)||'{"n":0,"t":0}');
-  if(f.n>=5&&Date.now()-f.t<300000){err('Олон удаа буруу. '+Math.ceil((300000-(Date.now()-f.t))/60000)+' минутын дараа дахин оролдоно уу');return}
+  const lk='pu5_rgfail',f=JSON.parse(_lsGet(lk)||'{"n":0,"t":0}');
+  if(f.n>=5&&Date.now()-f.t<300000){_rgErr('Олон удаа буруу. '+Math.ceil((300000-(Date.now()-f.t))/60000)+' минутын дараа дахин оролдоно уу');return}
   const b=document.getElementById('rgOk');if(b){b.disabled=true;b.textContent='Шалгаж байна…'}
   try{
     const app2=_devApp(),a2=app2.auth(),d2=app2.firestore();
-    const u=await _withTimeout(_devEnsure(s,a2),15000,'Бүртгэл');
+    const acc=await _withTimeout(_devCreate(s,a2),15000,'Бүртгэл');
     let at=null;try{at=firebase.firestore.FieldValue.serverTimestamp()}catch(e){}
     try{
-      await _withTimeout(d2.collection('sections').doc(s).collection('members').doc(u.uid).set(
+      await _withTimeout(d2.collection('sections').doc(s).collection('members').doc(acc.uid).set(
         {role,name,code,dev:_devId(),dn:_devLabel(),at,revoked:false}),12000,'Баталгаажуулалт')
     }finally{try{a2.signOut()}catch(e){}}
-    // Апп дотор (горим унтраалттай) баталгаажиж байвал илгээгээгүй ажлыг
-    // ЭХЛЭЭД нийтийн хаягаар илгээнэ — хэрэглэгч солигдоход Firestore-ын
-    // офлайн дараалал өмнөх хэрэглэгчид үлддэг
-    if(_roleGateKind==='soft'&&_dirtyAt()){try{await Promise.race([flushSave(true),new Promise(r=>setTimeout(r,8000))])}catch(e){}}
-    await _withTimeout(_mainToDev(s),15000,'Нэвтрэлт');
     _lsSet(lk,'{"n":0,"t":0}');
-    _role=role;_roleName=name;
-    _lsSet('pu5_role_'+s,JSON.stringify({uid:u.uid,role,name}));
-    const soft=_roleGateKind==='soft';
+    Object.assign(acc,{role,name});_devAccPut(s,acc);
+    await _withTimeout(_mainTo(acc),15000,'Нэвтрэлт');
     _hideRoleGate();
-    _actLog('login','Албан тушаал баталгаажсан');
-    showToast('✓ '+role+' — '+name+' баталгаажлаа',2600);
-    if(soft){try{renderSyncSheet()}catch(e){}}
-    else _afterLogin()
+    showToast('✓ '+role+' — '+name,2400);
+    _afterLogin()
   }catch(e){
-    const c=(e&&e.code)||'';
-    if(c==='permission-denied'){
+    if((e&&e.code)==='permission-denied'){
       f.n=(f.t&&Date.now()-f.t>300000)?1:f.n+1;f.t=Date.now();_lsSet(lk,JSON.stringify(f));
-      err('Код буруу, эсвэл энэ албан тушаалд код тогтоогоогүй байна')
-    }else if(c==='auth/network-request-failed'||/хугацаа/.test(e&&e.message||''))err('Интернэт холболтоо шалгана уу');
-    else if(c==='auth/operation-not-allowed'||c==='auth/admin-restricted-operation')err('Firebase дээр утасны бүртгэл үүсгэх хаалттай байна. Админд хэлнэ үү');
-    else err('Алдаа: '+(c||(e&&e.message)||'тодорхойгүй'))
-  }finally{if(b){b.disabled=false;b.textContent='Баталгаажуулах'}}
+      _rgErr('Код буруу, эсвэл энэ албан тушаалд код тогтоогоогүй байна')
+    }else _rgErr(_rgNetMsg(e))
+  }finally{if(b){b.disabled=false;b.textContent='Нэвтрэх'}}
 }
-// Горим унтраалттай үед урьдчилан баталгаажуулах (Мэдэгдэлээс)
-function roleSelfVerify(){_showRoleGate('verify',true);_roleGateKind='soft'}
 
-/* ── Мэдэгдэл: албан тушаал, ажилтны код (ПД), баталгаажсан утас ── */
+/* ── Мэдэгдэл: албан тушаал, ажилтны код (ПД), баталгаажсан хүмүүс; админд ПД-ийн код ── */
 function _roleBox(){
-  if(_isAdmin)return '';
-  const me=_role?`<div class="rl-me"><b>${esc(_role)}</b> · ${esc(ROLE_NM[_role]||'')}${_roleName?' · '+esc(_roleName):''}</div>`
-    :`<div class="rl-me">Энэ утас албан тушаалаар баталгаажаагүй${_roleOn?'':' (эрхийн горим унтраалттай — хуучнаараа бүх эрхтэй)'}</div>
-      <button class="rl-btn" type="button" onclick="roleSelfVerify()">Албан тушаал баталгаажуулах</button>`;
+  if(_isAdmin)return `<div class="act-box" id="roleBox">
+    <div class="act-hd">Мэдээлэл</div>
+    <div class="rl-sub">Замын мастерын (ПД) код — бүх хэсэгт нэг</div>
+    <div id="rlPd" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>
+    <button class="rl-btn ghost" type="button" onclick="openRoleAdm()">Хэсгүүдийн эрхийн горим (үүлэн хамгаалалт)</button>
+  </div>`;
+  if(!_role)return '';
   return `<div class="act-box" id="roleBox">
-    <div class="act-hd">Мэдээлэл</div>${me}
-    ${_can('codes')&&_role==='ПД'?`<div class="rl-sub">Ажилтны код</div><div id="rlCodes" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>
-      <div class="rl-sub">Баталгаажсан утас</div><div id="rlMembers" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>`:''}
+    <div class="act-hd">Мэдээлэл</div>
+    <div class="rl-me"><b>${esc(_role)}</b> · ${esc(ROLE_NM[_role]||'')}${_roleName?' · '+esc(_roleName):''}</div>
+    ${_role==='ПД'?`<div class="rl-sub">Ажилтны код</div><div id="rlCodes" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>
+      <div class="rl-sub">Баталгаажсан хүмүүс</div><div id="rlMembers" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>`:''}
   </div>`
 }
+const _codeRow=(id,lbl,sub,val)=>`<div class="rl-it">
+    <span class="rl-r"><b>${esc(lbl)}</b>${esc(sub)}</span>
+    <input class="rl-in num" id="${id}" value="${esc(val||'')}" maxlength="16" autocapitalize="characters" autocomplete="off" placeholder="Код бичих" aria-label="${esc(lbl)} код">
+  </div>`;
 async function _roleLoad(){
-  if(!(_role==='ПД'&&_can('codes')))return;
+  if(_isAdmin){
+    const el=document.getElementById('rlPd');if(!el)return;
+    let c='';try{const d=await _withTimeout(fbDb.collection('adminCodes').doc(PD_CODE_DOC).get(),8000,'Код');c=(d.exists&&d.data().code)||''}catch(e){}
+    el.innerHTML=_codeRow('rlPdIn','ПД','Бүх хэсгийн замын мастер',c)+
+      `<button class="rl-btn" type="button" onclick="roleAdmSave()">Хадгалах</button>
+      <div class="rl-note">Өөрийн сонгосон кодыг бичнэ (6–16 үсэг, тоо). Код солиход өмнө нэвтэрсэн мастерууд хэвээр ажиллана, зөвхөн шинээр нэвтрэх нь шинэ код шаардана.</div>`;
+    return
+  }
+  if(_role!=='ПД')return;
   const s=_sectionCode,cEl=document.getElementById('rlCodes'),mEl=document.getElementById('rlMembers');
   try{
     const d=await _withTimeout(_secRef(s).collection('auth').doc('codes').get(),8000,'Код');
     const codes=(d.exists&&d.data())||{};
-    if(cEl)cEl.innerHTML=ROLES.slice(1).map(r=>`<div class="rl-it">
-        <span class="rl-r"><b>${r}</b>${esc(ROLE_NM[r])}</span>
-        <span class="rl-c num">${esc(_fmtCode(codes[r]))}</span>
-        <button type="button" class="rl-mini" onclick="roleNewCode('${r}')">${codes[r]?'Шинэчлэх':'Үүсгэх'}</button></div>`).join('')+
-      '<div class="rl-note">Код шинэчлэхэд өмнө баталгаажсан утас хэвээр ажиллана, зөвхөн шинэ утас шинэ код шаардана.</div>'
+    if(cEl)cEl.innerHTML=ROLES.slice(1).map(r=>_codeRow('rlc_'+r,r,ROLE_NM[r],codes[r])).join('')+
+      `<button class="rl-btn" type="button" onclick="roleCodesSave()">Кодуудыг хадгалах</button>
+      <div class="rl-note">Албан тушаал бүрт өөрийн сонгосон кодыг бичээд хадгална (6–16 үсэг, тоо). Хоосон үлдээвэл тэр албан тушаалаар нэвтрэх боломжгүй.</div>`
   }catch(e){if(cEl)cEl.innerHTML='<div class="act-empty">Код татаж чадсангүй. Firebase-ийн дүрэм шинэчлэгдсэн эсэхийг шалгана уу.</div>'}
   try{
-    const ss=await _withTimeout(_secRef(s).collection('members').get(),8000,'Утас');
+    const ss=await _withTimeout(_secRef(s).collection('members').get(),8000,'Хүмүүс');
     const rows=[];ss.forEach(d=>rows.push(Object.assign({uid:d.id},d.data())));
     rows.sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role)||String(a.name).localeCompare(String(b.name)));
     const me=fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.uid;
     if(mEl)mEl.innerHTML=rows.length?rows.map(m=>`<div class="rl-it${m.revoked?' off':''}">
-        <span class="rl-r"><b>${esc(m.role||'')}</b>${esc(m.name||'')}<span class="act-dv">${esc(m.dn||'')}${m.uid===me?' · <b>энэ утас</b>':''}${m.revoked?' · хассан':''}</span></span>
-        ${m.uid===me?'':`<button type="button" class="rl-mini${m.revoked?'':' red'}" onclick="roleRevoke('${esc(m.uid)}',${m.revoked?'false':'true'})">${m.revoked?'Сэргээх':'Хасах'}</button>`}
-      </div>`).join(''):'<div class="act-empty">Одоогоор баталгаажсан утас алга</div>'
+        <span class="rl-r"><b>${esc(m.role||'')}</b>${esc(m.name||'')}<span class="act-dv">${esc(m.dn||'')}${m.uid===me?' · <b>та</b>':''}${m.revoked?' · хассан':''}</span></span>
+        ${m.uid===me?'':`<button type="button" class="rl-mini${m.revoked?'':' red'}" onclick="roleRevoke('${esc(m.uid)}',${m.revoked?'false':'true'},'${esc(m.role||'')}')">${m.revoked?'Сэргээх':'Хасах'}</button>`}
+      </div>`).join(''):'<div class="act-empty">Одоогоор баталгаажсан хүн алга</div>'
   }catch(e){if(mEl)mEl.innerHTML='<div class="act-empty">Жагсаалт татаж чадсангүй</div>'}
 }
-async function roleNewCode(r){
+async function roleCodesSave(){
   if(!_need('codes'))return;
-  if(!await appConfirm(r+' албан тушаалын шинэ код үүсгэх үү? Хуучин код ажиллахаа болино.','Үүсгэх'))return;
-  const c=_newCode(),o={};o[r]=c;
+  const o={};let bad='';
+  ROLES.slice(1).forEach(r=>{const v=_normCode((document.getElementById('rlc_'+r)||{}).value);
+    if(v&&!_codeOk(v))bad=r;o[r]=v});
+  if(bad){showToast(bad+': код 6–16 тэмдэгт байна',2600);return}
   try{await _withTimeout(_secRef(_sectionCode).collection('auth').doc('codes').set(o,{merge:true}),8000,'Код');
-    showToast(r+' код: '+_fmtCode(c),4000);_roleLoad()}
+    showToast('✓ Ажилтны код хадгалагдлаа',2200);_roleLoad()}
   catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
 }
-async function roleRevoke(uid,rev){
+async function roleRevoke(uid,rev,role){
   if(!_need('codes'))return;
-  if(rev&&!await appConfirm('Энэ утасны эрхийг хасах уу? Тэр утас аппад нэвтрэхээ болино.','Хасах'))return;
-  try{await _withTimeout(_secRef(_sectionCode).collection('members').doc(uid).set({revoked:!!rev},{merge:true}),8000,'Утас');
-    _actLog('login',rev?'Утасны эрх хассан':'Утасны эрх сэргээсэн');_roleLoad()}
-  catch(e){showToast('Өөрчилж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
+  if(rev&&!await appConfirm('Энэ хүний эрхийг хасах уу? Тэр хүн кодоо мэддэг тул '+(role&&role!=='ПД'?role+' албан тушаалын код хоосорно — бусдад шинэ код бичиж өгнө үү.':'дахин нэвтрэхгүйн тулд админ ПД-ийн кодыг солих хэрэгтэй.'),'Хасах'))return;
+  try{
+    await _withTimeout(_secRef(_sectionCode).collection('members').doc(uid).set({revoked:!!rev},{merge:true}),8000,'Хүн');
+    // Хассан хүн хуучин кодоор шинээр нэвтэрч болохгүй — кодыг хоослоно,
+    // ПД өөрөө шинэ код бичнэ
+    if(rev&&role&&role!=='ПД'){const o={};o[role]='';
+      await _withTimeout(_secRef(_sectionCode).collection('auth').doc('codes').set(o,{merge:true}),8000,'Код');
+      showToast(role+' код хоослогдлоо — шинэ код бичнэ үү',3600)}
+    _actLog('login',rev?'Хүний эрх хассан':'Хүний эрх сэргээсэн');_roleLoad()
+  }catch(e){showToast('Өөрчилж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
+}
+async function roleAdmSave(){
+  if(!_isAdmin)return;
+  const c=_normCode((document.getElementById('rlPdIn')||{}).value);
+  if(!_codeOk(c)){showToast('Код 6–16 тэмдэгт байна',2600);return}
+  try{await _withTimeout(fbDb.collection('adminCodes').doc(PD_CODE_DOC).set({code:c}),8000,'Код');
+    showToast('✓ ПД-ийн код: '+_fmtCode(c),3000);_roleLoad()}
+  catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
 }
 
-/* ── Админ: хэсэг бүрийн мастерын код, эрхийн горим ── */
+/* ── Админ: хэсэг бүрийн эрхийн горим (үүлэн хамгаалалт) ──
+   Апп нь баталгаажаагүй утсыг горимоос үл хамааран оруулахгүй. Горим
+   асаалттай үед Firestore-ын дүрэм ч хэсгийн нийтийн хаягаас өгөгдлийг
+   хаана (хуучин хувилбартай утас ч, гаднаас ч уншиж чадахгүй). */
 async function openRoleAdm(){
   openModal('roleAdmModal');
   const b=document.getElementById('roleAdmBody');if(!b)return;
   b.innerHTML='<div class="act-empty">Ачаалж байна…</div>';
-  // ПД-1…ПД-13 үргэлж; өөр нэртэй хэсэг үүлэнд байвал нэмнэ
   const codes=[];for(let i=1;i<=13;i++)codes.push('ПД-'+i);
   try{const s=await fbDb.collection('sections').get();s.forEach(d=>{if(/^ПД-\d+$/.test(d.id)&&codes.indexOf(d.id)<0)codes.push(d.id)})}catch(e){}
   (_adminData||[]).forEach(x=>{if(x&&codes.indexOf(x.code)<0&&/^ПД-\d+$/.test(x.code||''))codes.push(x.code)});
   codes.sort((a,b)=>(parseInt(a.slice(3))||0)-(parseInt(b.slice(3))||0));
   const rows=await Promise.all(codes.map(async s=>{
-    let code='',on=false;
-    try{const d=await fbDb.collection('adminCodes').doc(s).get();code=(d.exists&&d.data().code)||''}catch(e){}
+    let on=false;
     try{const d=await _secRef(s).collection('auth').doc('config').get();on=!!(d.exists&&d.data().on)}catch(e){}
-    return {s,code,on}}));
+    return {s,on}}));
   b.innerHTML=rows.map(r=>`<div class="rl-it">
-      <span class="rl-r"><b>${esc(r.s)}</b>Мастерын код<span class="rl-c num">${esc(_fmtCode(r.code))}</span></span>
-      <button type="button" class="rl-mini" onclick="roleAdmCode('${esc(r.s)}')">${r.code?'Шинэчлэх':'Үүсгэх'}</button>
-      <button type="button" class="rl-mini${r.on?' on':''}" onclick="roleAdmMode('${esc(r.s)}',${r.on?'false':'true'})" aria-pressed="${r.on}">${r.on?'Горим асаалттай':'Горим унтраалттай'}</button>
+      <span class="rl-r"><b>${esc(r.s)}</b>${r.on?'Зөвхөн баталгаажсан хүн':'Хуучин хаяг мөн уншина'}</span>
+      <button type="button" class="rl-mini${r.on?' on':''}" onclick="roleAdmMode('${esc(r.s)}',${r.on?'false':'true'})" aria-pressed="${r.on}">${r.on?'Асаалттай':'Унтраалттай'}</button>
     </div>`).join('')+
-    '<div class="rl-note">Дараалал: (1) мастерын код үүсгэж мастерт өгнө, (2) мастер ба ажилтнууд утсаараа баталгаажна, (3) дараа нь горимыг асаана. Асаалттай үед баталгаажаагүй утас нэвтрэхгүй. Асуудал гарвал шууд унтраана.</div>'
-}
-async function roleAdmCode(s){
-  if(!_isAdmin)return;
-  if(!await appConfirm(s+' хэсгийн мастерын шинэ код үүсгэх үү?','Үүсгэх'))return;
-  const c=_newCode();
-  try{await fbDb.collection('adminCodes').doc(s).set({code:c});showToast(s+' мастерын код: '+_fmtCode(c),5000);openRoleAdm()}
-  catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
+    '<div class="rl-note">Апп өөрөө баталгаажаагүй утсыг аль хэдийн оруулахгүй. Энэ горим нь Firestore-ын дүрмээр нэмэлт хамгаалалт: асаалттай үед хэсгийн нийтийн хаягаар (хуучин хувилбартай утас, гадны хэрэгсэл) өгөгдөл уншиж чадахгүй. Тухайн хэсгийн бүх хүн шинэ хувилбараар нэвтэрсний дараа асаана уу.</div>'
 }
 async function roleAdmMode(s,on){
   if(!_isAdmin)return;
-  if(on&&!await appConfirm(s+' хэсэгт эрхийн горим асаах уу? Албан тушаалаар баталгаажаагүй утас энэ хэсэгт нэвтрэхээ болино.','Асаах'))return;
-  try{await _secRef(s).collection('auth').doc('config').set({on:!!on},{merge:true});showToast(s+': горим '+(on?'асаалаа':'унтраалаа'),2600);openRoleAdm()}
+  if(on&&!await appConfirm(s+' хэсэгт үүлэн хамгаалалт асаах уу? Хэсгийн нийтийн хаягаар (хуучин хувилбар) өгөгдөл уншихаа болино.','Асаах'))return;
+  try{await _secRef(s).collection('auth').doc('config').set({on:!!on},{merge:true});showToast(s+': '+(on?'асаалаа':'унтраалаа'),2600);openRoleAdm()}
   catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
 }
 
@@ -16902,7 +16946,7 @@ function renderProfSheet(){
       row(I.refresh,'var(--blue)','Өгөгдөл шинэчлэх','Үүлнээс дахин уншина',
         "loadAdminView()")+
       row('<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
-        'var(--gold-deep)','Мастерын код, эрхийн горим','Хэсэг бүрийн албан тушаалын нэвтрэлт',"openRoleAdm()")+
+        'var(--gold-deep)','Эрхийн горим','Хэсэг бүрийн үүлэн хамгаалалт · ПД-ийн код Мэдэгдэлд',"openRoleAdm()")+
       theme+out+tag;
   } else {
     const nm=DB.location||'ПУ-5';
@@ -16925,7 +16969,7 @@ function renderProfSheet(){
           "openSyncSheet()")})()+
       `<div class="pf-row pf-dev" role="group" aria-label="Албан тушаал">
       <span class="pf-ic" style="color:var(--gold-deep)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></span>
-      <span class="pf-t">Албан тушаал<span class="pf-s" id="pfRole">${_role?esc(_role+' · '+(ROLE_NM[_role]||'')+(_roleName?' · '+_roleName:'')):(_roleOn?'Баталгаажаагүй':'Баталгаажаагүй · эрхийн горим унтраалттай')}</span></span>
+      <span class="pf-t">Албан тушаал<span class="pf-s" id="pfRole">${_role?esc(_role+' · '+(ROLE_NM[_role]||'')+(_roleName?' · '+_roleName:'')):'Баталгаажаагүй'}</span></span>
       </div>`+
       `<div class="pf-row pf-dev" role="group" aria-label="Энэ төхөөрөмж">
       <span class="pf-ic" style="color:var(--ink3)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
@@ -17131,7 +17175,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.28·214';
+const APP_BUILD='2026.11.29·215';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){

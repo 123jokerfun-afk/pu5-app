@@ -25,7 +25,7 @@ const S='ПД-11';
 const seed=async(on)=>{
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
-    await d.doc('adminCodes/'+S).set({code:'PDCODE22'});
+    await d.doc('adminCodes/ALL').set({code:'PDCODE22'});
     await d.doc(`sections/${S}/auth/codes`).set({'ПДБр':'BRCODE33','ПДБк':'BKCODE44'});
     await d.doc(`sections/${S}/auth/config`).set({on:!!on});
     await d.doc(`sections/${S}/parts/p_a`).set({x:1});
@@ -54,7 +54,7 @@ await yes('Нийтийн хаяг тэмдэглэл бичнэ',shared().doc(`
 await no('Нэвтрээгүй хүн уншихгүй',P_(env.unauthenticatedContext().firestore(),'p_a').get());
 await no('Өөр хэсгийн хаяг уншихгүй',P_(db('x','pd-6@railway.mn'),'p_a').get());
 await no('Баталгаажаагүй утасны бүртгэл уншихгүй',P_(dev('new1'),'p_a').get());
-await no('Нийтийн хаяг мастерын кодыг уншихгүй',shared().doc('adminCodes/'+S).get());
+await no('Нийтийн хаяг мастерын кодыг уншихгүй',shared().doc('adminCodes/ALL').get());
 await no('Нийтийн хаяг ажилтны кодыг уншихгүй',shared().doc(`sections/${S}/auth/codes`).get());
 await no('Нийтийн хаяг горимыг өөрчлөхгүй',shared().doc(`sections/${S}/auth/config`).set({on:false}));
 await yes('Нийтийн хаяг горимыг уншина (хаалт харуулахад)',shared().doc(`sections/${S}/auth/config`).get());
@@ -69,6 +69,9 @@ await no('Илүү талбартай (эрх нэмэх оролдлого) б�
 await no('Хассан төлөвтэй өөрийгөө бүртгэхгүй',M_(dev('n1'),'n1').set(mem('ПДБр','BRCODE33',{revoked:true})));
 await no('Байхгүй албан тушаал болохгүй',M_(dev('n1'),'n1').set(mem('ADMIN','BRCODE33')));
 await yes('Мастерын кодоор ПД баталгаажна',M_(dev('n3'),'n3').set(mem('ПД','PDCODE22')));
+await no('6-аас богино код болохгүй',M_(dev('n7'),'n7').set(mem('ПДБр','BRC')));
+await yes('Өөр хэсгийн ПД ч админы НЭГ кодоор баталгаажна',db('m12','pd-12.m12@railway.mn').doc('sections/ПД-12/members/m12').set(mem('ПД','PDCODE22')));
+await no('Өөр хэсгийн ажилтан ПД-11-ийн ажилтны кодоор болохгүй',db('m13','pd-12.m13@railway.mn').doc('sections/ПД-12/members/m13').set(mem('ПДБр','BRCODE33')));
 await yes('ПДБр кодоор ПДБр баталгаажна',M_(dev('n1'),'n1').set(mem('ПДБр','BRCODE33')));
 await yes('Баталгаажсан утас өөрийн баримтаа уншина',M_(dev('n1'),'n1').get());
 
@@ -92,7 +95,7 @@ await yes('ПД ажилтны код уншина',pd.doc(`sections/${S}/auth/c
 await yes('ПД код тогтооно',pd.doc(`sections/${S}/auth/codes`).set({'ПР-5':'AAAABBBB'},{merge:true}));
 await yes('ПД баталгаажсан утсыг жагсаана',pd.collection(`sections/${S}/members`).get());
 await yes('ПД утас хасна',M_(pd,'br1').set({revoked:true},{merge:true}));
-await no('ПД мастерын кодыг уншихгүй',pd.doc('adminCodes/'+S).get());
+await no('ПД мастерын кодыг уншихгүй',pd.doc('adminCodes/ALL').get());
 await no('ПД горимыг өөрчлөхгүй',pd.doc(`sections/${S}/auth/config`).set({on:false}));
 await no('ПД тэмдэглэл устгахгүй',pd.doc(`sections/${S}/log/a1`).delete());
 
@@ -114,7 +117,7 @@ await no('Тэмдэглэл засахгүй',dev('br1').doc(`sections/${S}/log
 await yes('Горим асаалттай ч кодоор баталгаажиж болно',M_(dev('n5'),'n5').set(mem('ПДБк','BKCODE44')));
 
 console.log('— Админ');
-await yes('Админ мастерын код тогтооно',admin().doc('adminCodes/'+S).set({code:'NEWCODE9'}));
+await yes('Админ мастерын код тогтооно',admin().doc('adminCodes/ALL').set({code:'NEWCODE9'}));
 await yes('Админ горим асаана/унтраана',admin().doc(`sections/${S}/auth/config`).set({on:false}));
 await yes('Админ хэсэг бүрийг уншина',P_(admin(),'p_a').get());
 await yes('Админ тэмдэглэл устгана',admin().doc(`sections/${S}/log/a3`).delete());

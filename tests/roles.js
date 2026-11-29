@@ -1,14 +1,14 @@
 /* ══════════════════════════════════════════════════════════════
-   АЛБАН ТУШААЛЫН ЭРХ (v214) — CLAUDE.md-ийн хүснэгт
+   АЛБАН ТУШААЛЫН ЭРХ (v215) — CLAUDE.md-ийн хүснэгт
 
-   · Эрхийн горим унтраалттай: хуучнаараа нэвтэрнэ, хүссэн нь урьдчилан
-     баталгаажна (Мэдэгдэл → Мэдээлэл)
-   · Код буруу бол татгалзана, одоогийн сесс хөндөгдөхгүй, 5 удаа буруу
-     бол түр хаана
-   · ПД ажилтны код үүсгэнэ, баталгаажсан утсыг харж, хасна
-   · Албан тушаал бүр зөвхөн өөрийн эрхтэй (код оруулж нээх боломжгүй)
-   · Горим асаалттай: баталгаажаагүй утас аппад огт орохгүй (харах ч үгүй)
-   · Хассан утас орохгүй, баталгаажсан утас дахин нэвтрэхэд өөрөө сэргэнэ
+   · Хэсгийн хаягаар нэвтэрмэгц албан тушаалын цонх гарна, кодгүйгээр
+     апп өгөгдөл уншихгүй, харуулахгүй
+   · Админ Мэдэгдэлд бүх ПД-д НЭГ код бичнэ; ПД ажилтны кодыг бичнэ
+     (дурын код, санамсаргүй биш)
+   · Код буруу бол татгалзана, 5 удаа буруу бол түр хаана
+   · Нэг утсанд олон хэсэг, олон албан тушаал: ажил, тэмдэглэл, өгөгдөл
+     хоорондоо холилдохгүй
+   · Албан тушаал бүр зөвхөн өөрийн эрхтэй; хассан хүн орохгүй
 
    Хуурамч Firebase дүрэм хэрэгжүүлдэггүй тул firestore.rules-ийн
    логикийг доорх RULE-д давтан бичсэн (жинхэнэ дүрмийг tests/rules/
@@ -16,7 +16,6 @@
    ══════════════════════════════════════════════════════════════ */
 const B=require('./base');
 const R=[];const ok=(n,c,d)=>{R.push(!!c);console.log((c?'  ✓ ':'  ✗ ')+n+(d!==undefined?'  — '+d:''))};
-const SC='ПД-11';
 const RULE=()=>{
   const S=window.__fbStore;
   const lat=s=>s.toLowerCase().replace(/п/g,'p').replace(/д/g,'d');
@@ -26,6 +25,7 @@ const RULE=()=>{
     if(p[0]==='adminCodes')return admin;
     if(p[0]!=='sections')return !!u;
     if(p[1]==='sw-specs')return op==='get'?!!u:admin;
+    if(p.length===1)return admin;
     const s=p[1];
     const mem=u&&S['sections/'+s+'/members/'+u.uid];
     const isMem=!!mem&&mem.revoked!==true;
@@ -49,205 +49,219 @@ const RULE=()=>{
       if(op==='list')return admin||isPD;
       if(op==='create'){
         if(!u||u.uid!==id||!data||data.revoked!==false)return false;
-        if(data.role==='ПД')return !!S['adminCodes/'+s]&&S['adminCodes/'+s].code===data.code;
+        if(typeof data.code!=='string'||data.code.length<6||data.code.length>16)return false;
+        if(data.role==='ПД')return !!S['adminCodes/ALL']&&S['adminCodes/ALL'].code===data.code;
         const c=S['sections/'+s+'/auth/codes']||{};
-        return ['ПДБк','ПДБр','ПДБст','ПР-5'].indexOf(data.role)>=0&&!!c[data.role]&&c[data.role]===data.code}
+        return ['ПДБк','ПДБр','ПДБст','ПР-5'].indexOf(data.role)>=0&&c[data.role]===data.code}
       return admin||isPD}
     return canUse}};
 
-// Шинэ утас: энэ утасны бүх тэмдгийг арилгана (өөр төхөөрөмж дуурайна)
-const newPhone=page=>page.evaluate(()=>{
-  Object.keys(localStorage).filter(k=>/^pu5_(dacc|role|rgfail|dev|actlogin)/.test(k)).forEach(k=>localStorage.removeItem(k))});
 const logout=page=>page.evaluate(async()=>{_doLogoutCore();await new Promise(r=>setTimeout(r,300))});
-async function loginRaw(page){
+async function loginRaw(page,sc){
   await page.waitForSelector('#loginCode',{timeout:10000});
-  await page.fill('#loginCode','ПД-11');await page.fill('#loginPass','test1234');
+  await page.fill('#loginCode',sc);await page.fill('#loginPass','test1234');
   await page.click('#loginBtn');
   await page.waitForFunction(()=>document.getElementById('roleGate').classList.contains('open')||
     document.getElementById('homeView').classList.contains('active'),{timeout:15000});
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(500);
 }
+const gate=page=>page.evaluate(()=>({open:document.getElementById('roleGate').classList.contains('open'),
+  home:document.getElementById('homeView').classList.contains('active'),
+  txt:document.getElementById('roleGate').textContent.replace(/\s+/g,' ').trim(),
+  accs:[...document.querySelectorAll('#roleGate .rg-acc')].map(b=>b.textContent.replace(/\s+/g,' ').trim()),
+  role:_role,sc:_sectionCode,email:fbAuth.currentUser&&fbAuth.currentUser.email}));
 async function verify(page,role,name,code){
-  return page.evaluate(async([role,name,code])=>{
+  await page.evaluate(async([role,name,code])=>{
     document.getElementById('rgRole').value=role;
     document.getElementById('rgName').value=name;
     document.getElementById('rgCode').value=code;
-    await roleVerify();await new Promise(r=>setTimeout(r,250));
-    return {err:(document.getElementById('rgErr')||{}).textContent||'',open:document.getElementById('roleGate').classList.contains('open'),
-      role:_role,email:fbAuth.currentUser&&fbAuth.currentUser.email}
-  },[role,name,code]);
+    await roleVerify()},[role,name,code]);
+  await page.waitForTimeout(900);
+  return page.evaluate(()=>({err:(document.getElementById('rgErr')||{}).textContent||'',
+    open:document.getElementById('roleGate').classList.contains('open'),
+    home:document.getElementById('homeView').classList.contains('active'),
+    role:_role,name:_roleName,email:fbAuth.currentUser&&fbAuth.currentUser.email,uid:fbAuth.currentUser&&fbAuth.currentUser.uid}));
 }
-const st=(page,k)=>page.evaluate(k=>window.__fbStore[k]||null,k);
+async function useAcc(page,re){
+  const i=await page.evaluate(src=>[...document.querySelectorAll('#roleGate .rg-acc')].findIndex(b=>new RegExp(src).test(b.textContent)),re.source);
+  await page.evaluate(i=>roleUse(i),i);await page.waitForTimeout(1500);
+  return gate(page);
+}
+// Тухайн хэсэгт паспорт үүсгэж n дэр бүртгэнэ
+const work=(page,fid,n)=>page.evaluate(async([fid,n])=>{
+  const ue=k=>({id:fid+'u'+k,type:'normal',label:k+'-р үе',note:'',date:'2026-05-01',sleepers:[]});
+  DB.folders=(DB.folders||[]).concat([{id:fid,name:'Хавар '+fid,season:'хавар',year:'2026',date:'2026-04-01',
+    sc:_sectionCode,tracks:[{id:fid+'t',num:3,kind:'station',sections:[ue(1)]}]}]);
+  activeFolderId=fid;DB.tracks=DB.folders.find(f=>f.id===fid).tracks;saveDB();
+  openTrack(fid+'t');openSection(fid+'u1');await new Promise(r=>setTimeout(r,420));
+  for(let i=0;i<n;i++)await record(i%2?'bad':'normal');
+  try{await flushSave(true)}catch(e){}
+  await new Promise(r=>setTimeout(r,1800));
+  return activeSec().sleepers.length},[fid,n]);
+// Хэсэг бүрийн тэмдэглэлийг «үүл»-ээс шууд уншина (нэг хэсгийн хүн нөгөөгийнхийг дүрмээр уншиж чадахгүй)
+const logsOf=(page,sc)=>page.evaluate(sc=>Object.keys(window.__fbStore).filter(k=>k.indexOf('sections/'+sc+'/log/')===0).map(k=>window.__fbStore[k]),sc);
+const partsOf=(page,sc)=>page.evaluate(sc=>Object.keys(window.__fbStore).filter(k=>k.indexOf('sections/'+sc+'/parts/p_')===0).map(k=>k.split('/').pop()),sc);
+const asAdmin=(page,fn)=>page.evaluate(async src=>{
+  const sv={a:_isAdmin,u:fbAuth.currentUser,c:window.appConfirm};
+  window.appConfirm=async()=>true;_isAdmin=true;fbAuth.currentUser={uid:'adm',email:'admin@railway.mn'};
+  let r;try{r=await (new Function('return ('+src+')()'))()}finally{_isAdmin=sv.a;fbAuth.currentUser=sv.u;window.appConfirm=sv.c}
+  return r},fn.toString());
 
 (async()=>{
 const br=await B.launch();
 const {page,errs}=await B.newPage(br,B.DEVICES[1]);
 await page.evaluate(RULE);
-await B.login(page,SC);
 
-/* ── 1. Горим унтраалттай: хуучнаараа ── */
-let r=await page.evaluate(async()=>{openSyncSheet();await new Promise(r=>setTimeout(r,350));
-  return {role:_role,on:_roleOn,del:_can('del'),btn:!!document.querySelector('#roleBox .rl-btn'),
-    txt:(document.getElementById('roleBox')||{}).textContent||''}});
-ok('Горим унтраалттай: баталгаажаагүй утас хуучнаараа нэвтэрнэ',r.role===null&&r.on===false&&r.del===true,JSON.stringify(r));
-ok('Мэдэгдэл → Мэдээлэлд «Албан тушаал баталгаажуулах» товч',r.btn&&/баталгаажаагүй/.test(r.txt),r.txt.slice(0,90));
+/* ── 1. Админ Мэдэгдэлд бүх ПД-д нэг код бичнэ ── */
+let r=await asAdmin(page,async()=>{
+  renderSyncSheet();await new Promise(r=>setTimeout(r,300));
+  const has=!!document.getElementById('rlPdIn');
+  const rnd=[...document.querySelectorAll('#roleBox button')].some(b=>/⟳|санамсаргүй/i.test(b.textContent+b.getAttribute('aria-label')));
+  document.getElementById('rlPdIn').value='ab';await roleAdmSave();
+  const short=(window.__fbStore['adminCodes/ALL']||{}).code||'';
+  document.getElementById('rlPdIn').value='Master-2026';await roleAdmSave();await new Promise(r=>setTimeout(r,200));
+  return {has,rnd,short,code:(window.__fbStore['adminCodes/ALL']||{}).code||'',val:(document.getElementById('rlPdIn')||{}).value}});
+ok('Админы Мэдэгдэлд ПД-ийн код бичих талбар, санамсаргүй товчгүй',r.has&&!r.rnd,JSON.stringify(r));
+ok('Хэт богино код хадгалагдахгүй',r.short==='',JSON.stringify(r));
+ok('Админы бичсэн код (бүх хэсэгт нэг) хадгалагдана',r.code==='MASTER2026'&&r.val==='MASTER2026',JSON.stringify(r));
 
-/* ── 2. Админ мастерын код үүсгэнэ ── */
+/* ── 2. Хэсгийн хаягаар нэвтэрмэгц албан тушаалын цонх ── */
+await loginRaw(page,'ПД-11');
+let g=await gate(page);
+const fol=await page.evaluate(()=>(DB.folders||[]).length);
+ok('Нэвтэрмэгц албан тушаалын цонх гарна',g.open&&/Албан тушаалаар нэвтрэх/.test(g.txt),g.txt.slice(0,80));
+ok('Кодгүйгээр Нүүр нээгдэхгүй, өгөгдөл уншихгүй',!g.home&&fol===0&&g.accs.length===0,JSON.stringify({home:g.home,fol,accs:g.accs}));
+
+/* ── 3. Буруу код ── */
+r=await verify(page,'ПД','Б.Бат','WRONG123');
+ok('Буруу код: татгалзана',/Код буруу/.test(r.err)&&r.open&&!r.role,JSON.stringify(r));
+ok('Буруу код: хэсгийн хаягаар үлдэнэ',r.email==='pd-11@railway.mn',r.email);
+r=await verify(page,'ПДБк','Б.Бат','MASTER2026');
+ok('ПД-ийн кодоор өөр албан тушаал авч чадахгүй',/Код буруу/.test(r.err)&&!r.role,JSON.stringify(r));
+
+/* ── 4. ПД ── */
+r=await verify(page,'ПД','Б.Бат','master-2026');
+ok('ПД админы кодоор шууд апп руу орно',r.role==='ПД'&&!r.open&&r.home,JSON.stringify(r));
+ok('Хүний бүртгэл рүү шилжинэ (pd-11.<утас>@)',/^pd-11\.[a-z0-9]+@railway\.mn$/.test(r.email||''),r.email);
+const pd11=r.uid;
+
+/* ── 5. ПД ажилтны кодыг өөрөө бичнэ ── */
 r=await page.evaluate(async()=>{
-  const sv={a:_isAdmin,u:fbAuth.currentUser,c:window.appConfirm};
-  window.appConfirm=async()=>true;_isAdmin=true;fbAuth.currentUser={uid:'adm',email:'admin@railway.mn'};
-  await roleAdmCode('ПД-11');await new Promise(r=>setTimeout(r,200));
-  await openRoleAdm();await new Promise(r=>setTimeout(r,300));
-  const body=(document.getElementById('roleAdmBody')||{}).textContent||'';
-  closeModal('roleAdmModal');
-  _isAdmin=sv.a;fbAuth.currentUser=sv.u;window.appConfirm=sv.c;
-  return {code:(window.__fbStore['adminCodes/ПД-11']||{}).code||'',body}});
-const pdCode=r.code;
-ok('Админ: мастерын код 8 тэмдэгт, андуурагдах үсэггүй',/^[A-HJ-KMNP-Z2-9]{8}$/.test(pdCode),pdCode);
-ok('Админы цонхонд хэсэг, код, горим харагдана',r.body.indexOf('ПД-11')>=0&&r.body.indexOf(pdCode.slice(0,4)+'-'+pdCode.slice(4))>=0&&/Горим унтраалттай/.test(r.body),r.body.slice(0,80));
-
-/* ── 3. ПД урьдчилан баталгаажна (буруу код → татгалзана) ── */
-await page.evaluate(()=>roleSelfVerify());
-r=await verify(page,'ПД','Б.Бат','ABCD-EFGH');
-ok('Буруу код: татгалзана, шалтгааныг хэлнэ',/Код буруу/.test(r.err)&&r.open&&r.role===null,JSON.stringify(r));
-ok('Буруу код: одоогийн сесс (нийтийн хаяг) хөндөгдөхгүй',r.email==='pd-11@railway.mn',r.email);
-r=await verify(page,'ПДБк','Б.Бат',pdCode);
-ok('Мастерын кодоор өөр албан тушаал авч чадахгүй',/Код буруу/.test(r.err)&&r.role===null,JSON.stringify(r));
-r=await verify(page,'ПД','Б.Бат',pdCode.slice(0,4)+'-'+pdCode.slice(4).toLowerCase());
-ok('Зөв код (зураас, жижиг үсэгтэй ч): ПД баталгаажна',r.role==='ПД'&&!r.open&&r.err==='',JSON.stringify(r));
-ok('Утас өөрийн бүртгэл рүү шилжинэ (pd-11.<утас>@)',/^pd-11\.[a-z0-9]+@railway\.mn$/.test(r.email||''),r.email);
-const pdUid=await page.evaluate(()=>fbAuth.currentUser.uid);
-let m=await st(page,'sections/ПД-11/members/'+pdUid);
-ok('Гишүүний баримт: албан тушаал, нэр, төхөөрөмж',m&&m.role==='ПД'&&m.name==='Б.Бат'&&m.revoked===false&&!!m.dev&&!!m.dn,JSON.stringify(m));
-
-/* ── 4. ПД ажилтны код үүсгэнэ ── */
-r=await page.evaluate(async()=>{
-  window.appConfirm=async()=>true;
   openSyncSheet();await new Promise(r=>setTimeout(r,400));
-  await roleNewCode('ПДБр');await roleNewCode('ПДБк');await new Promise(r=>setTimeout(r,300));
-  const c=window.__fbStore['sections/ПД-11/auth/codes']||{};
-  return {c,codes:(document.getElementById('rlCodes')||{}).textContent||'',mem:(document.getElementById('rlMembers')||{}).textContent||'',
-    me:(document.querySelector('#roleBox .rl-me')||{}).textContent||''}});
-const brCode=r.c['ПДБр'],bkCode=r.c['ПДБк'];
-ok('ПД: «Ажилтны код» жагсаалтад 4 албан тушаал',['ПДБк','ПДБр','ПДБст','ПР-5'].every(x=>r.codes.indexOf(x)>=0),r.codes.slice(0,80));
-ok('ПД: ПДБр, ПДБк код үүснэ, өөр өөр',/^[A-Z2-9]{8}$/.test(brCode||'')&&/^[A-Z2-9]{8}$/.test(bkCode||'')&&brCode!==bkCode,JSON.stringify(r.c));
-ok('ПД: баталгаажсан утсанд өөрөө «энэ утас»',/Б\.Бат/.test(r.mem)&&/энэ утас/.test(r.mem),r.mem);
-ok('Мэдээлэлд өөрийн албан тушаал',/ПД/.test(r.me)&&/Замын мастер/.test(r.me),r.me);
+  const ins=ROLES.slice(1).map(x=>!!document.getElementById('rlc_'+x));
+  document.getElementById('rlc_ПДБр').value='ab';await roleCodesSave();
+  const bad=JSON.stringify(window.__fbStore['sections/ПД-11/auth/codes']||null);
+  document.getElementById('rlc_ПДБр').value='brig-01';document.getElementById('rlc_ПДБк').value='Shalga22';
+  await roleCodesSave();await new Promise(r=>setTimeout(r,300));
+  return {ins,bad,c:window.__fbStore['sections/ПД-11/auth/codes']||{},me:(document.querySelector('#roleBox .rl-me')||{}).textContent||''}});
+ok('ПД: 4 албан тушаалд код бичих талбар',r.ins.every(Boolean),JSON.stringify(r.ins));
+ok('ПД: буруу урттай код хадгалагдахгүй',r.bad==='null',r.bad);
+ok('ПД: бичсэн код яг тэр хэвээр (санамсаргүй биш)',r.c['ПДБр']==='BRIG01'&&r.c['ПДБк']==='SHALGA22'&&r.c['ПР-5']==='',JSON.stringify(r.c));
+ok('Мэдээлэлд өөрийн албан тушаал',/ПД/.test(r.me)&&/Б\.Бат/.test(r.me),r.me);
 
-/* ── 5. Хоёр дахь утас — ПДБр ── */
-await logout(page);await newPhone(page);
-await B.login(page,SC);
-await page.evaluate(()=>roleSelfVerify());
-r=await verify(page,'ПДБр','Д.Дорж',brCode);
-ok('Ажилтан ПД-ийн кодоор баталгаажна (ПДБр)',r.role==='ПДБр'&&!r.open,JSON.stringify(r));
-const brUid=await page.evaluate(()=>fbAuth.currentUser.uid);
-ok('Утас бүр тусдаа бүртгэлтэй (uid өөр)',brUid!==pdUid,brUid+' / '+pdUid);
+/* ── 6. ПД-11 дээр ажил ── */
+let n=await work(page,'f11',3);
+ok('ПД-11 ПД: 3 дэр бүртгэв',n===3,n);
 
-/* ── 6. ПДБр-ийн эрх: зөвхөн солилт ── */
+/* ── 7. Нэг утсанд ПД-11 ПДБр ── */
+await logout(page);await loginRaw(page,'ПД-11');
+g=await gate(page);
+ok('Дахин нэвтрэхэд энэ утсан дахь хүмүүс жагсана',g.open&&g.accs.length===1&&/ПД.*Б\.Бат/.test(g.accs[0]),JSON.stringify(g.accs));
+r=await verify(page,'ПДБр','Д.Дорж','BRIG01');
+ok('Нэг утсанд өөр албан тушаалаар (ПДБр) орно',r.role==='ПДБр'&&r.home&&r.uid!==pd11,JSON.stringify(r));
 r=await page.evaluate(async()=>{
-  const ue=n=>({id:'u'+n,type:'normal',label:n+'-р үе',note:'',date:'2026-05-01',sleepers:[{type:'normal',ts:1},{type:'bad',ts:2}]});
-  DB.folders=[{id:'f1',name:'Хавар 2026',season:'хавар',year:'2026',date:'2026-04-01',sc:'ПД-11',tracks:[{id:'t1',num:2,kind:'station',sections:[ue(1)]}]}];
-  activeFolderId='f1';DB.tracks=DB.folders[0].tracks;
-  openTrack('t1');openSection('u1');await new Promise(r=>setTimeout(r,420));
-  const n0=activeSec().sleepers.length;
-  await record('normal');
-  const n1=activeSec().sleepers.length;
+  activeFolderId='f11';DB.tracks=DB.folders.find(f=>f.id==='f11').tracks;
+  openTrack('f11t');openSection('f11u1');await new Promise(r=>setTimeout(r,420));
+  const n0=activeSec().sleepers.length;await record('normal');
   const toast=(document.getElementById('toast')||{}).textContent||'';
-  const fN=DB.folders.length;
-  addFolder();openAddFolder();
-  const addOpen=document.getElementById('addFolderModal').classList.contains('open');
-  openDerIncAdd();const incOpen=document.getElementById('derIncAddModal').classList.contains('open');
-  await deleteFolder('f1',{stopPropagation(){}});
   openEditSleeper(1);await new Promise(r=>setTimeout(r,150));
-  const edOpen=document.getElementById('editSleeperModal').classList.contains('open');
-  openTypeModal();const tyOpen=document.getElementById('typeModal').classList.contains('open');
+  openTypeModal();const ty=document.getElementById('typeModal').classList.contains('open');
   openReplModal();await new Promise(r=>setTimeout(r,150));
-  const rpOpen=document.getElementById('replModal').classList.contains('open');
+  const rp=document.getElementById('replModal').classList.contains('open');
   ['replModal','typeModal','editSleeperModal'].forEach(id=>{try{closeModal(id)}catch(e){}});
-  return {n0,n1,toast,fN,f2:DB.folders.length,addOpen,incOpen,edOpen,tyOpen,rpOpen,
-    can:Object.keys(ROLE_CAN).filter(_can)}});
-ok('ПДБр дэр бүртгэж чадахгүй (бүртгэл нэмэгдэхгүй)',r.n0===2&&r.n1===2,JSON.stringify(r));
-ok('Эрхгүй үйлдэлд шалтгааныг хэлнэ',/ПДБр.*«бүртгэх» эрх алга/.test(r.toast),r.toast);
-ok('ПДБр паспорт үүсгэх, агуулах, устгах — хаалттай',!r.addOpen&&!r.incOpen&&r.f2===r.fN,JSON.stringify(r));
-ok('ПДБр дэрийн цэс нээгдэнэ, төрөл өөрчлөх хаалттай',r.edOpen&&!r.tyOpen,JSON.stringify(r));
-ok('ПДБр «Энэ дэрийг сольсон» оруулж чадна',r.rpOpen,JSON.stringify(r));
+  openAddFolder();const af=document.getElementById('addFolderModal').classList.contains('open');
+  return {n0,n1:activeSec().sleepers.length,toast,ty,rp,af,can:Object.keys(ROLE_CAN).filter(_can)}});
+ok('ПДБр ПД-ийн бүртгэлийг харна (3 дэр)',r.n0===3,JSON.stringify(r));
+ok('ПДБр бүртгэж чадахгүй, шалтгааныг хэлнэ',r.n1===3&&/ПДБр.*«бүртгэх» эрх алга/.test(r.toast),JSON.stringify(r));
+ok('ПДБр солилт оруулна; төрөл өөрчлөх, паспорт үүсгэх хаалттай',r.rp&&!r.ty&&!r.af,JSON.stringify(r));
 ok('ПДБр-ийн эрх яг хүснэгтээр: зөвхөн солилт',JSON.stringify(r.can)==='["repl"]',JSON.stringify(r.can));
+const br11=await page.evaluate(()=>fbAuth.currentUser.uid);
 
-/* ── 7. Хүснэгт бүтэн (албан тушаал бүрээр) ── */
-r=await page.evaluate(()=>{const o={},sv=_role;
-  ROLES.forEach(x=>{_role=x;o[x]=Object.keys(ROLE_CAN).filter(_can).join(',')});_role=sv;return o});
-ok('ПД — бүх эрх',r['ПД']==='rec,repl,store,plan,addTrk,newPass,del,codes',r['ПД']);
-ok('ПДБк — бүртгэл, солилт, агуулах, төлөвлөх, зам нэмэх (паспорт, устгах, код үгүй)',r['ПДБк']==='rec,repl,store,plan,addTrk',r['ПДБк']);
-ok('ПДБст, ПР-5 — зөвхөн солилт',r['ПДБст']==='repl'&&r['ПР-5']==='repl',JSON.stringify(r));
+/* ── 8. Нэг утсанд өөр хэсэг (ПД-12) ── */
+await logout(page);await loginRaw(page,'ПД-12');
+g=await gate(page);
+ok('Өөр хэсэгт ПД-11-ийн хүмүүс жагсахгүй',g.open&&g.accs.length===0,JSON.stringify(g.accs));
+r=await verify(page,'ПД','Г.Гэрэл','MASTER2026');
+ok('Админы нэг кодоор өөр хэсгийн ПД орно',r.role==='ПД'&&r.home&&/^pd-12\./.test(r.email||''),JSON.stringify(r));
+r=await page.evaluate(()=>(DB.folders||[]).map(f=>f.id));
+ok('ПД-12-д ПД-11-ийн паспорт харагдахгүй',r.indexOf('f11')<0,JSON.stringify(r));
+n=await work(page,'f12',2);
+ok('ПД-12 ПД: 2 дэр бүртгэв',n===2,n);
+r=await page.evaluate(()=>window.__fbStore['sections/ПД-12/auth/codes']||null);
+ok('ПД-11-ийн ажилтны код ПД-12-т хамаарахгүй',r===null,JSON.stringify(r));
 
-/* ── 8. ПДБр код тогтоож чадахгүй ── */
-r=await page.evaluate(async()=>{openSyncSheet();await new Promise(r=>setTimeout(r,300));
-  const before=JSON.stringify(window.__fbStore['sections/ПД-11/auth/codes']);
-  await roleNewCode('ПР-5');
-  return {box:!!document.getElementById('rlCodes'),same:before===JSON.stringify(window.__fbStore['sections/ПД-11/auth/codes'])}});
-ok('ПДБр-д «Ажилтны код» харагдахгүй, тогтоож чадахгүй',!r.box&&r.same,JSON.stringify(r));
+/* ── 9. ПД-11 руу буцаж ПД-ээр ── */
+await logout(page);await loginRaw(page,'ПД-11');
+g=await gate(page);
+ok('ПД-11-д зөвхөн ПД-11-ийн 2 хүн жагсана',g.accs.length===2&&g.accs.some(a=>/ПДБр.*Д\.Дорж/.test(a))&&g.accs.some(a=>/ПД .*Б\.Бат|ПДБ\.Бат|^ПД\s*Б\.Бат/.test(a)),JSON.stringify(g.accs));
+g=await useAcc(page,/Б\.Бат/);
+ok('Жагсаалтаас сонгоход код асуулгүй орно',!g.open&&g.home&&g.role==='ПД'&&g.sc==='ПД-11',JSON.stringify(g).slice(0,160));
+r=await page.evaluate(()=>{const f=(DB.folders||[]).find(x=>x.id==='f11');
+  return {ids:(DB.folders||[]).map(x=>x.id),n:f?f.tracks[0].sections[0].sleepers.length:-1}});
+ok('ПД-11-ийн ажил бүтэн (3 дэр), ПД-12-ийнх холилдоогүй',r.n===3&&r.ids.indexOf('f12')<0,JSON.stringify(r));
 
-/* ── 9. Тэмдэглэлд албан тушаал, нэр ── */
-r=await page.evaluate(async()=>{_actLog('rec','туршилт');await new Promise(r=>setTimeout(r,120));
-  const s=await fbDb.collection('sections').doc('ПД-11').collection('log').get();
-  return s.docs.map(d=>d.data()).filter(d=>d.txt==='туршилт')[0]||null});
-ok('Тэмдэглэлд албан тушаал, нэр бичигдэнэ',r&&r.r==='ПДБр'&&r.nm==='Д.Дорж',JSON.stringify(r));
+/* ── 10. Тэмдэглэл, үүлэн өгөгдөл холилдохгүй ── */
+const L11=await logsOf(page,'ПД-11'),L12=await logsOf(page,'ПД-12');
+const who=L=>[...new Set(L.filter(x=>x.r).map(x=>x.r+':'+x.nm))].sort();
+ok('ПД-11 тэмдэглэлд зөвхөн ПД-11-ийн хүмүүс',JSON.stringify(who(L11))==='["ПД:Б.Бат","ПДБр:Д.Дорж"]',JSON.stringify(who(L11)));
+ok('ПД-12 тэмдэглэлд зөвхөн ПД-12-ийн хүн',JSON.stringify(who(L12))==='["ПД:Г.Гэрэл"]',JSON.stringify(who(L12)));
+ok('Бүртгэл эхэлсэн тэмдэглэл зөв хүний нэрээр',L11.some(x=>x.t==='rec'&&x.r==='ПД'&&x.nm==='Б.Бат')&&L12.some(x=>x.t==='rec'&&x.nm==='Г.Гэрэл'),
+  JSON.stringify(L11.concat(L12).filter(x=>x.t==='rec').map(x=>x.nm+':'+x.txt)));
+const P11=await partsOf(page,'ПД-11'),P12=await partsOf(page,'ПД-12');
+ok('Үүлэнд паспорт өөр өөрийн хэсэгт',P11.indexOf('p_f11')>=0&&P11.indexOf('p_f12')<0&&P12.indexOf('p_f12')>=0&&P12.indexOf('p_f11')<0,JSON.stringify({P11,P12}));
+r=await page.evaluate(()=>Object.keys(localStorage).filter(k=>/^pu5_daccs_/.test(k)).map(k=>k+':'+JSON.parse(localStorage.getItem(k)).map(a=>a.role).join(',')).sort());
+ok('Утсанд хүмүүс хэсэг тус бүрд тусдаа хадгалагдана',JSON.stringify(r)==='["pu5_daccs_ПД-11:ПДБр,ПД","pu5_daccs_ПД-12:ПД"]',JSON.stringify(r));
 
-/* ── 10. Таах оролдлого 5 удаа → түр хаана ── */
-await logout(page);await newPhone(page);await B.login(page,SC);
-await page.evaluate(()=>roleSelfVerify());
-for(let i=0;i<5;i++)await verify(page,'ПДБст','Х.Хан','ZZZZ-ZZZZ');
-r=await verify(page,'ПДБст','Х.Хан','ZZZZ-ZZZZ');
+/* ── 11. Хасах ── */
+r=await page.evaluate(async uid=>{window.appConfirm=async()=>true;
+  await roleRevoke(uid,true,'ПДБр');await new Promise(r=>setTimeout(r,200));
+  return {m:window.__fbStore['sections/ПД-11/members/'+uid],c:window.__fbStore['sections/ПД-11/auth/codes']}},br11);
+ok('ПД хасахад гишүүн хасагдаж, тэр албан тушаалын код хоосорно',r.m&&r.m.revoked===true&&r.c['ПДБр']==='',JSON.stringify(r));
+await logout(page);await loginRaw(page,'ПД-11');
+g=await useAcc(page,/Д\.Дорж/);
+ok('Хассан хүн жагсаалтаас орох гэвэл «хассан» гэж зогсооно',g.open&&!g.home&&/хассан/.test(g.txt),g.txt.slice(0,120));
+r=await verify(page,'ПДБр','Д.Дорж','BRIG01');
+ok('Хассан хүн хуучин кодоор шинээр орж чадахгүй',/Код буруу/.test(r.err)&&!r.home,JSON.stringify(r));
+
+/* ── 12. Таах оролдлого ── */
+for(let i=0;i<4;i++)await verify(page,'ПДБст','Х.Хан','ZZZZZZZZ');
+r=await verify(page,'ПДБст','Х.Хан','ZZZZZZZZ');
 ok('5 удаа буруу бол түр хаана',/Олон удаа буруу/.test(r.err),r.err);
-await page.evaluate(()=>{_hideRoleGate();localStorage.removeItem('pu5_rgfail_ПД-11')});
+await page.evaluate(()=>localStorage.removeItem('pu5_rgfail'));
 
-/* ── 11. Горим асаалттай: баталгаажаагүй утас огт орохгүй ── */
-await logout(page);await newPhone(page);
-await page.evaluate(()=>{window.__fbStore['sections/ПД-11/auth/config']={on:true}});
-await loginRaw(page);
-r=await page.evaluate(()=>({gate:document.getElementById('roleGate').classList.contains('open'),
-  home:document.getElementById('homeView').classList.contains('active'),
-  folders:(DB.folders||[]).length,on:_roleOn,txt:document.getElementById('roleGate').textContent}));
-ok('Горим асаалттай: баталгаажуулах дэлгэц гарна',r.gate&&/Албан тушаал баталгаажуулах/.test(r.txt),JSON.stringify(r).slice(0,120));
-ok('Горим асаалттай: Нүүр нээгдэхгүй, өгөгдөл уншихгүй',!r.home&&r.folders===0&&r.on===true,JSON.stringify(r).slice(0,120));
-r=await verify(page,'ПДБк','Ц.Цэцэг',bkCode);
-await page.waitForTimeout(2200);
-r=await page.evaluate(()=>({role:_role,gate:document.getElementById('roleGate').classList.contains('open'),
-  home:document.getElementById('homeView').classList.contains('active'),rec:_can('rec'),del:_can('del')}));
-ok('Баталгаажмагц апп руу орно (ПДБк)',r.role==='ПДБк'&&!r.gate&&r.home,JSON.stringify(r));
-ok('ПДБк бүртгэнэ, устгахгүй',r.rec&&!r.del,JSON.stringify(r));
-const bkUid=await page.evaluate(()=>fbAuth.currentUser.uid);
+/* ── 13. Хүснэгт бүтэн ── */
+r=await page.evaluate(()=>{const o={},sv=_role;
+  ROLES.forEach(x=>{_role=x;o[x]=Object.keys(ROLE_CAN).filter(_can).join(',')});_role=null;o.none=Object.keys(ROLE_CAN).filter(_can).join(',');_role=sv;return o});
+ok('ПД — бүх эрх',r['ПД']==='rec,repl,store,plan,addTrk,newPass,del,codes',r['ПД']);
+ok('ПДБк — бүртгэл, солилт, агуулах, төлөвлөх, зам нэмэх',r['ПДБк']==='rec,repl,store,plan,addTrk',r['ПДБк']);
+ok('ПДБр, ПДБст, ПР-5 — зөвхөн солилт',r['ПДБр']==='repl'&&r['ПДБст']==='repl'&&r['ПР-5']==='repl',JSON.stringify(r));
+ok('Баталгаажаагүй — ямар ч эрхгүй',r.none==='',r.none);
 
-/* ── 12. Хасах ── */
-await page.evaluate(async()=>{window.__fbStore['sections/ПД-11/members/'+fbAuth.currentUser.uid].revoked=true;
-  _afterLogin();await new Promise(r=>setTimeout(r,500))});
-r=await page.evaluate(()=>({gate:document.getElementById('roleGate').classList.contains('open'),txt:document.getElementById('roleGate').textContent,
-  form:!!document.getElementById('rgCode')}));
-ok('Хассан утас: «эрхийг хассан» дэлгэц, код оруулах талбаргүй',r.gate&&/хассан/.test(r.txt)&&!r.form,r.txt.slice(0,70));
-await logout(page);await loginRaw(page);
-r=await page.evaluate(()=>({gate:document.getElementById('roleGate').classList.contains('open'),txt:document.getElementById('roleGate').textContent,
-  home:document.getElementById('homeView').classList.contains('active'),email:fbAuth.currentUser&&fbAuth.currentUser.email}));
-ok('Хассан утас нийтийн нууц үгээр дахин нэвтэрч чадахгүй',r.gate&&/хассан/.test(r.txt)&&!r.home,JSON.stringify(r).slice(0,140));
-
-/* ── 13. Сэргээсэн утас дахин нэвтрэхэд өөрөө таньна ── */
-await page.evaluate(()=>{window.__fbStore['sections/ПД-11/members/'+fbAuth.currentUser.uid].revoked=false});
-await logout(page);await loginRaw(page);
-r=await page.evaluate(()=>({gate:document.getElementById('roleGate').classList.contains('open'),role:_role,name:_roleName,
-  home:document.getElementById('homeView').classList.contains('active'),uid:fbAuth.currentUser&&fbAuth.currentUser.uid}));
-ok('Баталгаажсан утас гараад орход код дахин асуухгүй',!r.gate&&r.role==='ПДБк'&&r.name==='Ц.Цэцэг'&&r.home&&r.uid===bkUid,JSON.stringify(r));
-
-/* ── 14. Профайл ── */
+/* ── 14. ПДБк ба профайл ── */
+g=await useAcc(page,/Б\.Бат/);
+await page.evaluate(async()=>{openSyncSheet();await new Promise(r=>setTimeout(r,300));document.getElementById('rlc_ПДБр').value='BRIG02';await roleCodesSave()});
+await logout(page);await loginRaw(page,'ПД-11');
+r=await verify(page,'ПДБк','Ц.Цэцэг','SHALGA22');
+ok('ПДБк орж бүртгэнэ, устгахгүй',r.role==='ПДБк'&&r.home&&await page.evaluate(()=>_can('rec')&&!_can('del')),JSON.stringify(r));
 r=await page.evaluate(async()=>{openProfSheet();await new Promise(r=>setTimeout(r,300));return (document.getElementById('pfRole')||{}).textContent||''});
-ok('Профайлд албан тушаал, нэр',/ПДБк/.test(r)&&/Шалгалтын бригад/.test(r)&&/Ц\.Цэцэг/.test(r),r);
+ok('Профайлд албан тушаал, нэр',/ПДБк/.test(r)&&/Ц\.Цэцэг/.test(r),r);
 
-/* ── 15. Имэйлээс хэсгийн код ── */
-r=await page.evaluate(()=>[_codeFromEmail('pd-11.ab12cd34@railway.mn'),_codeFromEmail('pd-6@railway.mn'),_codeFromEmail('admin@railway.mn'),_isDevAcc({email:'pd-6.x@railway.mn'}),_isDevAcc({email:'pd-6@railway.mn'})]);
-ok('Утасны бүртгэл ба нийтийн хаяг хоёулаа зөв хэсэгт',JSON.stringify(r)==='["ПД-11","ПД-6","ADMIN",true,false]',JSON.stringify(r));
-
-/* ── 16. Гарахад төлөв цэвэрлэгдэнэ ── */
+/* ── 15. Гарахад цэвэрлэгдэнэ ── */
 await logout(page);
-r=await page.evaluate(()=>({role:_role,on:_roleOn,gate:document.getElementById('roleGate').classList.contains('open')}));
-ok('Гарахад албан тушаалын төлөв үлдэхгүй',r.role===null&&!r.on&&!r.gate,JSON.stringify(r));
+r=await page.evaluate(()=>({role:_role,gate:document.getElementById('roleGate').classList.contains('open'),can:_can('repl')}));
+ok('Гарахад албан тушаалын төлөв үлдэхгүй',r.role===null&&!r.gate&&!r.can,JSON.stringify(r));
+r=await page.evaluate(()=>[_codeFromEmail('pd-11.ab12cd34@railway.mn'),_codeFromEmail('pd-6@railway.mn'),_isDevAcc({email:'pd-6.x@railway.mn'}),_isDevAcc({email:'pd-6@railway.mn'})]);
+ok('Хүний бүртгэл ба хэсгийн хаяг хоёулаа зөв хэсэгт',JSON.stringify(r)==='["ПД-11","ПД-6",true,false]',JSON.stringify(r));
 
 const bad=errs.filter(e=>!/ERR_REQUEST_RANGE|favicon|permission|insufficient/i.test(e));
 ok('Консолд алдаа алга',bad.length===0,JSON.stringify(bad.slice(0,3)));
