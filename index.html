@@ -984,9 +984,14 @@ body.p5-imm #tabbar{transform:translateY(100%);pointer-events:none}
 /* Товойлт шилжих (v218): дарсан (хонхор) товчны ЯГ голоос товгор
    үүсч аажмаар томорно, өмнөх товгор товч голруугаа жижгэрч алга
    болно. ::before — товойсон давхарга (сонгосон товчны дүр төрх). */
-.p5-tab,.p5-trk-c{position:relative;isolation:isolate}
-.p5-tab::before,.p5-trk-c::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
-  background:var(--card);box-shadow:var(--sh-sm);opacity:0;transform:scale(0)}
+.p5-tab,.p5-trk-c{position:relative;isolation:isolate;-webkit-tap-highlight-color:transparent;outline:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.p5-tab:focus:not(:focus-visible),.p5-trk-c:focus:not(:focus-visible){outline:none}
+/* Хэмжээг (top/left/…) өөрчилж ургуулна — transform-оор хийвэл Андройд хөтөч
+   сүүдэртэй давхаргыг тусдаа GPU давхарга болгож, сүүдэр нь дөрвөлжин
+   хүрээгээр тайрагдан харагддаг байв */
+.p5-tab::before,.p5-trk-c::before{content:"";position:absolute;top:50%;bottom:50%;left:50%;right:50%;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:var(--card);box-shadow:var(--sh-sm);opacity:0}
 /* Шилжилтийн үед шинэ товч эхлээд хонхор хэвээр — товгор нь ::before-оор ургана */
 .p5-tab.fl-in{background:transparent;box-shadow:none;color:var(--ink3);transition:color .35s .2s}
 .p5-trk-c.fl-in{background:var(--bg);box-shadow:var(--sh-sm-in);color:var(--ink3);transition:color .35s .2s}
@@ -994,8 +999,8 @@ body.p5-imm #tabbar{transform:translateY(100%);pointer-events:none}
 .p5-tab.fl-out,.p5-trk-c.fl-out{transition:color .4s}
 .fl-in::before{animation:p5Grow .62s cubic-bezier(.2,.8,.25,1.12) forwards}
 .fl-out::before{animation:p5Shrink .55s cubic-bezier(.5,0,.75,.4) forwards}
-@keyframes p5Grow{0%{opacity:1;transform:scale(.04)}100%{opacity:1;transform:scale(1)}}
-@keyframes p5Shrink{0%{opacity:1;transform:scale(1)}100%{opacity:1;transform:scale(0)}}
+@keyframes p5Grow{0%{opacity:1;top:50%;bottom:50%;left:47%;right:47%}100%{opacity:1;top:0;bottom:0;left:0;right:0}}
+@keyframes p5Shrink{0%{opacity:1;top:0;bottom:0;left:0;right:0}100%{opacity:0;top:50%;bottom:50%;left:50%;right:50%}}
 @media (prefers-reduced-motion:reduce){.p5-tab::before,.p5-trk-c::before{animation:none!important}}
 .p5-pick-b{display:flex;align-items:center;gap:6px;margin:10px auto 0;padding:6px 14px;
   min-height:32px;border-radius:99px;border:0;background:var(--card);box-shadow:var(--sh-sm);
@@ -17645,7 +17650,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.29·218';
+const APP_BUILD='2026.11.29·219';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){

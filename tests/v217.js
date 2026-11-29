@@ -96,7 +96,8 @@ ok('Хуруугаар баруун тийш шудрахад дараагийн
 r=await page.evaluate(async()=>{
   openPu5();await new Promise(r=>setTimeout(r,400));
   const der=document.getElementById('p5TabDer'),sw=document.getElementById('p5TabSw');
-  const sc=el=>{const t=getComputedStyle(el,'::before').transform;if(t==='none')return 1;const m=t.match(/matrix\(([^,]+)/);return m?+m[1]:NaN};
+  // ::before-ийн өргөнийг товчны өргөнтэй харьцуулна (0…1)
+  const sc=el=>{const w=parseFloat(getComputedStyle(el,'::before').width)||0;return w/el.getBoundingClientRect().width};
   p5SetMode('sw');await new Promise(r=>setTimeout(r,160));
   const mid={fin:sw.classList.contains('fl-in'),fout:der.classList.contains('fl-out'),grow:sc(sw),shrink:sc(der),
     svg:!!document.querySelector('.lq-cup,.p5-flow')};
