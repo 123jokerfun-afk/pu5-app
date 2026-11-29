@@ -45,6 +45,11 @@ await page.evaluate(async D=>{
   await add('o9','rec','9 хоногийн өмнө бүртгэл',9);
 },D);
 
+/* ── Шүүлтүүргүй үед зөвхөн өнөөдрийнх ── */
+let r0=await page.evaluate(async()=>{openSyncSheet();await new Promise(r=>setTimeout(r,400));actSetTab('rec');await new Promise(r=>setTimeout(r,300));
+  return {it:[...document.querySelectorAll('#actList .act-it')].map(e=>e.textContent),rng:document.getElementById('actRng').textContent}});
+ok('Шүүлтүүргүй үед зөвхөн өнөөдрийн тэмдэглэл («Өнөөдөр» шошготой)',r0.it.length>0&&r0.it.every(t=>!/хоногийн өмнө/.test(t))&&/Өнөөдөр/.test(r0.rng),JSON.stringify(r0).slice(0,200));
+await page.evaluate(async()=>{actSetTab('login');await new Promise(r=>setTimeout(r,50))});
 /* ── Таб, дэд товч ── */
 let r=await page.evaluate(async()=>{
   openSyncSheet();await new Promise(r=>setTimeout(r,400));
@@ -112,7 +117,7 @@ ok('Нэвтрэлт таб ч шүүлтүүрээр',it.some(t=>/5 хоног�
 await page.evaluate(async()=>{actClearRange();await new Promise(r=>setTimeout(r,300))});
 r=await page.evaluate(()=>({rng:document.getElementById('actRng').textContent,flt:document.getElementById('actFlt').classList.contains('on')}));
 it=await items(page);
-ok('✕ — шүүлтүүр арилж сүүлийн тэмдэглэлүүд',!r.rng&&!r.flt&&it.length>=2,JSON.stringify({r,n:it.length}));
+ok('✕ — шүүлтүүр арилж өнөөдрийн горим руу буцна',r.rng==='Өнөөдөр'&&!r.flt&&it.length>=1&&it.every(t=>!/хоногийн өмнө/.test(t)),JSON.stringify({r,it}));
 
 // Хамгийн доош гүйлгэхэд сүүлийн тэмдэглэл доод табын ард халхлагдахгүй
 r=await page.evaluate(async()=>{

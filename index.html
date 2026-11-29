@@ -2157,6 +2157,7 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .act-rng{display:flex;justify-content:center}
 .act-rng span{display:inline-flex;align-items:center;min-height:30px;padding:0 4px 0 12px;border-radius:15px 0 0 15px;background:var(--g100,rgba(18,166,121,.15));color:var(--g800,#0b6152);font-size:12px;font-weight:800;margin-bottom:8px}
 .act-rng button{min-height:30px;min-width:34px;border:0;border-radius:0 15px 15px 0;background:var(--g100,rgba(18,166,121,.15));color:var(--g800,#0b6152);font-weight:900;cursor:pointer;margin-bottom:8px}
+.act-today{font-style:normal;font-size:11.5px;font-weight:800;color:var(--ink3);margin:0 0 8px;letter-spacing:.04em}
 .act-it.rp{border-left:3px solid var(--red,#d2345a)}
 .act-empty{padding:16px;text-align:center;font-size:12.5px;font-weight:600;color:var(--ink3);line-height:1.5}
 .pf-hd .pf-av{width:52px;height:52px;border-radius:18px;flex:0 0 52px;
@@ -16693,7 +16694,7 @@ function _actBox(){
       <button type="button" data-k="rec" aria-pressed="${_actSub==='rec'}" onclick="actSetSub('rec')">Бүртгэл хийсэн</button>
       <button type="button" data-k="repl" aria-pressed="${_actSub==='repl'}" onclick="actSetSub('repl')">Сольсон дэр</button>
     </div>
-    <div class="act-rng" id="actRng">${_actRange?`<span>${esc(_actRange.lbl)}</span><button type="button" aria-label="Шүүлтүүр арилгах" onclick="actClearRange()">✕</button>`:''}</div>
+    <div class="act-rng" id="actRng">${_actRange?`<span>${esc(_actRange.lbl)}</span><button type="button" aria-label="Шүүлтүүр арилгах" onclick="actClearRange()">✕</button>`:'<em class="act-today">Өнөөдөр</em>'}</div>
     <div class="act-list" id="actList"><div class="act-empty">Ачаалж байна…</div></div>
   </div>`
 }
@@ -16767,7 +16768,7 @@ function calApply(){
   _actRngDraw();_actLoad()
 }
 function actClearRange(){_actRange=null;hap(6);const f=document.getElementById('actFlt');if(f)f.classList.remove('on');_actRngDraw();_actLoad()}
-function _actRngDraw(){const r=document.getElementById('actRng');if(r)r.innerHTML=_actRange?`<span>${esc(_actRange.lbl)}</span><button type="button" aria-label="Шүүлтүүр арилгах" onclick="actClearRange()">✕</button>`:''}
+function _actRngDraw(){const r=document.getElementById('actRng');if(r)r.innerHTML=_actRange?`<span>${esc(_actRange.lbl)}</span><button type="button" aria-label="Шүүлтүүр арилгах" onclick="actClearRange()">✕</button>`:'<em class="act-today">Өнөөдөр</em>'}
 async function _actLoad(){
   const box=document.getElementById('actBox');if(!box)return;
   const el=document.getElementById('actList');if(!el)return;
@@ -16775,8 +16776,10 @@ async function _actLoad(){
   if(!c){el.innerHTML='<div class="act-empty">Нэвтэрсний дараа харагдана</div>';return}
   let docs=[];
   try{
-    let q=c;
-    if(_actRange&&q.where)q=q.where('ms','>=',_actRange.a).where('ms','<',_actRange.b).orderBy('ms','desc').limit(400);
+    // Шүүлтүүргүй үед ЗӨВХӨН өнөөдрийнх — өмнөх өдрийнхийг шүүлтүүрээр
+    // (хэрэглэгчийн шийдвэр). Ингэснээр нээх бүрд цөөн баримт уншина.
+    let q=c;const R=_actRange||{a:_dayStart(Date.now()),b:_dayStart(Date.now())+_DAY};
+    if(q.where)q=q.where('ms','>=',R.a).where('ms','<',R.b).orderBy('ms','desc').limit(400);
     else if(q.orderBy)q=q.orderBy('ms','desc').limit(120);
     const s=await _withTimeout(q.get(),8000,'Тэмдэглэл');
     s.forEach(d=>docs.push(d.data()))
@@ -16787,15 +16790,16 @@ async function _actLoad(){
       :'Тэмдэглэл татаж чадсангүй. Сүлжээгээ шалгана уу.'}</div>`;
     return
   }
-  if(_actRange)docs=docs.filter(d=>(d.ms||0)>=_actRange.a&&(d.ms||0)<_actRange.b);
+  {const R=_actRange||{a:_dayStart(Date.now()),b:_dayStart(Date.now())+_DAY};
+   docs=docs.filter(d=>(d.ms||0)>=R.a&&(d.ms||0)<R.b)}
   docs.sort((a,b)=>(b.ms||0)-(a.ms||0));
   const mine=_devId();
   const want=_actTab==='login'?['login']:(_actSub?[_actSub]:['rec','repl']);
-  const list=docs.filter(d=>want.indexOf(d.t)>=0).slice(0,_actRange?200:40);
+  const list=docs.filter(d=>want.indexOf(d.t)>=0).slice(0,200);
   if(!list.length){
     el.innerHTML=`<div class="act-empty">${_actErr==='permission-denied'
       ?'Тэмдэглэл хадгалах эрх Firebase-ийн дүрэмд нэмэгдээгүй байна.'
-      :(_actRange?'Энэ хугацаанд тэмдэглэл алга':(_actTab==='login'?'Нэвтрэлтийн тэмдэглэл алга':(_actSub==='repl'?'Сольсон дэрийн тэмдэглэл алга':'Бүртгэлийн тэмдэглэл алга')))}</div>`;
+      :(_actRange?'Энэ хугацаанд тэмдэглэл алга':'Өнөөдөр '+(_actTab==='login'?'нэвтрэлт':(_actSub==='repl'?'сольсон дэр':'бүртгэл'))+' алга. Өмнөх өдрийнхийг шүүлтүүрээр (⏷) харна уу.')}</div>`;
     return
   }
   el.innerHTML=list.map(d=>`<div class="act-it${d.t==='repl'?' rp':''}">
@@ -17696,7 +17700,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.29·221';
+const APP_BUILD='2026.11.29·222';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
