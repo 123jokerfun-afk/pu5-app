@@ -50,16 +50,21 @@
   function colRef(path,ctx){
     // orderBy/limit — үйл ажиллагааны тэмдэглэл (sections/<код>/log) сүүлийн
     // бичлэгүүдээс эхэлж уншдаг тул хангалттай хэмжээгээр дуурайна
-    const q=(field,dir,lim)=>({
-      orderBy(f,d){return q(f,d,lim)},
-      limit(n){return q(field,dir,n)},
+    // where — тэмдэглэлийг огноогоор (ms) шүүхэд
+    const OPS={'>=':(a,b)=>a>=b,'>':(a,b)=>a>b,'<':(a,b)=>a<b,'<=':(a,b)=>a<=b,'==':(a,b)=>a===b};
+    const q=(field,dir,lim,fl)=>({
+      where(f,op,v){return q(field,dir,lim,(fl||[]).concat([[f,op,v]]))},
+      orderBy(f,d){return q(f,d,lim,fl)},
+      limit(n){return q(field,dir,n,fl)},
       get(){const d=deny('list',path,null,ctx);if(d)return d;const s=colSnap(path);let docs=s.docs.slice();
+        (fl||[]).forEach(([f,op,v])=>{docs=docs.filter(x=>OPS[op](x.data()[f],v))});
         if(field)docs.sort((a,b)=>{const x=a.data()[field],y=b.data()[field];return (x>y?1:x<y?-1:0)*(dir==='desc'?-1:1)});
         if(lim)docs=docs.slice(0,lim);
         return Promise.resolve({empty:!docs.length,size:docs.length,docs,metadata:s.metadata,forEach(f){docs.forEach(f)}})}
     });
     return {
       doc(id){return docRef(path+'/'+id,ctx)},
+      where(f,op,v){return q(null,null,0,[[f,op,v]])},
       orderBy(f,d){return q(f,d,0)},
       limit(n){return q(null,null,n)},
       get(){const d=deny('list',path,null,ctx);if(d)return d;return Promise.resolve(colSnap(path))},

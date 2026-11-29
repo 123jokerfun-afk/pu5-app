@@ -280,7 +280,7 @@ await page.evaluate(()=>localStorage.removeItem('pu5_rgfail'));
 r=await page.evaluate(()=>{const o={},sv=_role;
   ROLES.forEach(x=>{_role=x;o[x]=Object.keys(ROLE_CAN).filter(_can).join(',')});_role=null;o.none=Object.keys(ROLE_CAN).filter(_can).join(',');_role=sv;return o});
 ok('ПД — бүх эрх',r['ПД']==='rec,repl,store,plan,addTrk,newPass,del,codes',r['ПД']);
-ok('ПДБк — бүртгэл, солилт, агуулах, төлөвлөх, зам нэмэх',r['ПДБк']==='rec,repl,store,plan,addTrk',r['ПДБк']);
+ok('ПДБк — бүртгэл, солилт, төлөвлөх, зам нэмэх (орлого, паспорт, устгах, код үгүй)',r['ПДБк']==='rec,repl,plan,addTrk',r['ПДБк']);
 ok('ПДБр, ПДБст, ПР-5 — зөвхөн солилт',r['ПДБр']==='repl'&&r['ПДБст']==='repl'&&r['ПР-5']==='repl',JSON.stringify(r));
 ok('Баталгаажаагүй — ямар ч эрхгүй',r.none==='',r.none);
 

@@ -21,7 +21,7 @@ Chromium-ыг гараар зааж өгөх: `PU5_CHROME=/зам/chrome node al
 
 ```bash
 node allA.js     # boot zero theme flow1 flow2 flow4 flow5 flow6 flow7
-node allB.js     # flow8 flow9 overlap notch swhome herohome dashboard hometab tabnav pu5view actlog roles
+node allB.js     # flow8 flow9 overlap notch swhome herohome dashboard hometab tabnav pu5view actlog roles actfilter v217
 node allC.js     # үүлний бүтэц: sizeguard docid parts auto deletesync unitdel multi offlinelogout
 node allD.js     # экспорт ба интерфэйс: ui2 raw tap swipe perf pack swrec swhead admin pwa dbl edge exp xls sheet branch branchtr branch2 hub walk revhide inv plan warehouse2 yearfilter swpu5 replxls seasonguard swpair drumscale robust swlogic uzlook hdrtap  (удаан)
 node allE.js     # гүнзгий: e2e deep live fuzz×5  (хамгийн удаан)
@@ -63,6 +63,8 @@ node sweepC.js   # 7 утас ХЭВТЭЭ + 3 утас ГЭРЭЛТЭЙ заг�
 | `pu5view.js` | ПУ-5 дэвтэр (апп дотор): сүүлийн паспорт анхдагч, замын/сумын товч, нэг удаад нэг хуудас, Excel-тэй ижил тэмдэглэгээ (эх төлөв, дараалсан, үе дамнасан, сольсон, төлөвлөсөн), эпюрийн улаан хүрээ (rowspan, тэгш хүснэгт), мөр/багана тодруулах, паспорт сонгогч, Дүнз маягт, тулдаг толгой, 2 товшилтоор маягт горим ба хуудас шудрах, буцах товч, өгөгдөл хөндөхгүй |
 | `actlog.js` | Үйл ажиллагааны тэмдэглэл (sections/<код>/log): нэвтрэлт, үе/сум дээр бүртгэж эхэлсэн (30 мин давхардахгүй), Мэдэгдэлд 2 таб, профайлд төхөөрөмж, дүрэм хориглосон үед апп унахгүй, паспортын хэсэгт хүрэхгүй |
 | `roles.js` | Албан тушаалын эрх (v216): нэвтэрмэгц цоожтой цонх, 6 оронтой код (админы нэг ПД код, ПД-ийн бичсэн ажилтны код), буруу код ба 5 удаа буруу → 10 минут утсыг бүхэлд нь хаах, ногоон цоожны жагсаалт, 15 хоногийн хугацаа ба өөрийгөө сэргээх, нэг утсанд олон хэсэг/албан тушаал холилдохгүй, хассан хүн орохгүй, эрхийн хүснэгт. Дүрмийг stub дотор дуурайна |
+| `actfilter.js` | Мэдэгдлийн шүүлтүүр (v217): таб шахалт, «Бүртгэл хийсэн»/«Сольсон дэр», сольсон дэрийн тэмдэглэл, календарь — нэг өдөр, Эхлэх–Дуусах, зөвхөн Эхлэх, цуцлах, гадна дарж хураах |
+| `v217.js` | Орлого зөвхөн ПД, шудрахад авто үе эрхтэйд л, замаас гарахад хоосон үе устах (эрхгүйд үгүй), сум хооронд шудрах, ПУ-5 шингэн урсгал |
 | `rules/rules.js` | `firestore.rules`-ийг жинхэнэ Firestore эмулятор дээр (69 шалгалт). Java 11+; заавар файлын толгойд |
 | `perf.js` | Service worker, офлайн, ExcelJS-ийн хойшлуулсан ачаалалт, гарах товч |
 | `pack.js` | `_packDB` гаралт хуучинтай ижил эсэх (тоо бүртгэлийн бичиг баримтын эх өгөгдөл) |
