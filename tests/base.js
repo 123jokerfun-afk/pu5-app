@@ -121,10 +121,10 @@ async function passGate(page){
     return (g&&g.classList.contains('open'))||(h&&h.classList.contains('active'))},{timeout:15000});
   await page.evaluate(async()=>{
     const g=document.getElementById('roleGate');if(!g||!g.classList.contains('open'))return;
-    const S=window.__fbStore;if(S&&!S['adminCodes/ALL'])S['adminCodes/ALL']={code:'TESTPD01'};
-    document.getElementById('rgRole').value='ПД';
-    document.getElementById('rgName').value='Тест Мастер';
-    document.getElementById('rgCode').value=(S&&S['adminCodes/ALL']||{}).code||'TESTPD01';
+    const S=window.__fbStore;if(S&&!S['adminCodes/ALL'])S['adminCodes/ALL']={code:'246810'};
+    _rgPick('ПД',true);
+    document.getElementById('rgName').value='Тест Мастер';_rgOk(true);
+    _rgSetCode((S&&S['adminCodes/ALL']||{}).code||'246810');
     await roleVerify()});
 }
 async function login(page,code){

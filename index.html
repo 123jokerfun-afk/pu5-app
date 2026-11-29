@@ -1962,23 +1962,107 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .act-tx{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .act-dv{display:block;font-size:11.5px;font-weight:600;color:var(--ink3);margin-top:2px}
 .act-dv b{color:var(--g700)}
-/* Албан тушаалын хаалт ба Мэдээлэл (v214) */
-.rg{position:fixed;inset:0;z-index:590;display:none;align-items:center;justify-content:center;padding:16px;
-  background:rgba(10,20,30,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);overflow-y:auto}
+/* Мэдээлэл (Мэдэгдэл) — ажилтны код, баталгаажсан хүмүүс */
+/* Албан тушаалын цонх (v216) — өөрийн токентой (аппын харанхуй загварт неоморф токен байхгүй) */
+.rg{--rs:#eaeef4;--rsd:#b9c2d0;--rsl:#ffffff;--rbg:#e4e9f0;--ri:#2b333c;--ri2:#48515c;--ri3:#5f6873;--ri4:#7f8996;
+  --racc:#4b56d6;--rok:#0d9068;--rokbg:rgba(13,144,104,.12);--rred:#d2345a;
+  --rlift:inset 0 1px 0 #fff,10px 10px 22px var(--rsd),-10px -10px 22px var(--rsl);
+  --rlo:inset 0 1px 0 #fff,5px 5px 12px var(--rsd),-5px -5px 12px var(--rsl);
+  --rsunk:inset 5px 5px 10px var(--rsd),inset -5px -5px 10px var(--rsl);
+  --rsunk2:inset 3px 3px 6px var(--rsd),inset -3px -3px 6px var(--rsl);
+  --lockA:#ffffff;--lockB:#d9dfe8;--shk1:#f4f6f9;--shk2:#aab3c1;--hole:#2b333c;
+  position:fixed;inset:0;z-index:590;display:none;justify-content:center;background:var(--rbg);color:var(--ri);
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));overflow:hidden}
+[data-theme="dark"] .rg{--rs:#232a4a;--rsd:#141930;--rsl:#323b66;--rbg:#1d2340;--ri:#e8ebf7;--ri2:#c3c9e0;--ri3:#9aa2c2;--ri4:#7c84a6;
+  --racc:#8f99ff;--rok:#3cc796;--rokbg:rgba(60,199,150,.14);--rred:#ff6f8f;
+  --rlift:inset 0 1px 0 rgba(255,255,255,.06),10px 10px 22px var(--rsd),-10px -10px 22px var(--rsl);
+  --rlo:inset 0 1px 0 rgba(255,255,255,.06),5px 5px 12px var(--rsd),-5px -5px 12px var(--rsl);
+  --lockA:#3a4473;--lockB:#252d52;--shk1:#56609a;--shk2:#2a3159;--hole:#0e1226}
 .rg.open{display:flex}
-.rg-card{width:100%;max-width:380px;background:var(--card);color:var(--ink);border-radius:22px;padding:22px 18px 16px;
-  box-shadow:0 18px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px}
-.rg-t{font-size:18px;font-weight:900;letter-spacing:-.2px}
-.rg-s{font-size:13px;font-weight:600;color:var(--ink2);line-height:1.5;margin-bottom:6px}
-.rg-l{font-size:12px;font-weight:800;color:var(--ink2);margin-top:6px}
-.rg-in{min-height:46px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--ink);
-  padding:0 12px;font:inherit;font-size:16px;font-weight:700}
-.rg-code{letter-spacing:.18em;text-transform:uppercase;font-variant-numeric:tabular-nums}
-.rg-err{min-height:18px;font-size:12.5px;font-weight:700;color:var(--red)}
-.rg-ok,.rg-x{min-height:48px;border-radius:14px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
-.rg-ok{background:var(--g700,#0F6B3A);color:#fff}
-.rg-ok:disabled{opacity:.6}
-.rg-x{background:transparent;color:var(--ink3)}
+.rg-card{position:relative;width:100%;max-width:420px;height:100%;max-height:760px;background:var(--rs);border-radius:30px;box-shadow:var(--rlift);padding:18px 16px 14px;display:flex;flex-direction:column}
+.rg-top{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--ri4)}
+.rg-stage{--led:var(--racc);--lvl:0;position:relative;flex:1 1 auto;min-height:130px;max-height:340px;margin:12px 0 4px;border-radius:24px;box-shadow:var(--rsunk);display:grid;place-items:center;overflow:hidden}
+.rg-stage.ok{--led:var(--rok)}.rg-stage.err{--led:var(--rred)}
+.rg-ring{position:absolute;border-radius:50%;border:1px solid rgba(120,135,165,.16)}
+.rg-ring.r1{width:140px;height:140px}.rg-ring.r2{width:210px;height:210px}.rg-ring.r3{width:290px;height:290px}
+.rg-halo{position:absolute;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--led) 34%,transparent) 0%,transparent 62%);opacity:calc(.15 + var(--lvl)*.7);transition:opacity .3s}
+.rg-stage.ok .rg-halo{animation:rgPulse 1.1s ease-out}
+@keyframes rgPulse{0%{transform:scale(.7);opacity:.2}35%{opacity:1}100%{transform:scale(1.25);opacity:.55}}
+.rg-lock{position:relative;width:104px;height:124px;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .35s;filter:drop-shadow(10px 14px 14px color-mix(in srgb,var(--rsd) 85%,transparent))}
+.rg-shk{position:absolute;left:50%;top:0;width:66px;height:74px;margin-left:-33px;border-radius:33px 33px 0 0;border:13px solid transparent;border-bottom:0;
+  background:linear-gradient(90deg,var(--shk2) 0%,var(--shk1) 20%,#fff 30%,var(--shk1) 42%,var(--shk2) 60%,var(--shk1) 80%,var(--shk2) 100%) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) border-box,linear-gradient(#000 0 0) padding-box;-webkit-mask-composite:xor;mask-composite:exclude;
+  transform-origin:13px 100%;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.rg-body{position:absolute;left:0;right:0;bottom:0;height:78px;border-radius:24px;background:linear-gradient(155deg,var(--lockA) 0%,var(--lockA) 38%,var(--lockB) 100%);
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.9),inset 0 -7px 14px rgba(40,55,90,.10),inset 6px 0 10px rgba(255,255,255,.35)}
+.rg-body::before{content:"";position:absolute;inset:5px;border-radius:19px;border:1px solid rgba(255,255,255,.55);border-bottom-color:rgba(120,135,165,.18)}
+.rg-hole{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--lockB),var(--rs) 70%);box-shadow:var(--rsunk2)}
+.rg-hole::before{content:"";position:absolute;left:50%;top:9px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--hole)}
+.rg-hole::after{content:"";position:absolute;left:50%;top:16px;width:6px;height:11px;margin-left:-3px;border-radius:0 0 3px 3px;background:var(--hole)}
+.rg-led{position:absolute;right:13px;top:11px;width:12px;height:12px;border-radius:50%;box-shadow:inset 1.5px 1.5px 3px var(--rsd),inset -1.5px -1.5px 3px var(--rsl)}
+.rg-led::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--led);box-shadow:0 0 6px var(--led),0 0 14px var(--led);transition:background .35s,box-shadow .35s}
+.rg-check{position:absolute;width:100px;height:100px;border-radius:50%;background:var(--rs);box-shadow:var(--rlift);display:grid;place-items:center;opacity:0;transform:scale(.6);
+  transition:opacity .35s .9s,transform .5s .9s cubic-bezier(.3,1.6,.5,1),box-shadow .5s 1.1s}
+.rg-check svg{width:48px;height:48px}
+.rg-check path{stroke:var(--rok);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;transition:stroke-dashoffset .45s 1.15s ease-out}
+.rg-stage.typing .rg-led::after{animation:rgBlink 1s infinite}
+@keyframes rgBlink{50%{opacity:.35}}
+.rg-stage.err .rg-lock{animation:rgShake .45s}
+@keyframes rgShake{20%{transform:translateX(-9px) rotate(-4deg)}40%{transform:translateX(8px) rotate(3deg)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.rg-stage.ok .rg-shk{transform:translateY(-14px) rotate(-32deg);transition-delay:.25s}
+.rg-stage.ok .rg-lock{transform:scale(.55);opacity:0;transition-delay:.85s}
+.rg-stage.ok .rg-check{opacity:1;transform:scale(1);box-shadow:var(--rlift),0 0 0 6px color-mix(in srgb,var(--rok) 18%,transparent)}
+.rg-stage.ok .rg-check path{stroke-dashoffset:0}
+.rg-saved{position:absolute;right:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 10px;border:0;border-radius:13px;background:var(--rs);box-shadow:var(--rlo);color:var(--rok);font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+.rg-saved svg{width:17px;height:17px}
+.rg-saved[aria-expanded="true"]{box-shadow:var(--rsunk2)}
+.rg-saved .n{min-width:18px;height:18px;border-radius:9px;background:var(--rokbg);display:grid;place-items:center;font-size:11px}
+.rg-shade{position:absolute;inset:0;z-index:4;border-radius:30px;background:transparent;pointer-events:none;transition:background .25s}
+.rg-shade.on{background:rgba(20,28,45,.18);pointer-events:auto}
+.rg-drop{position:absolute;left:16px;right:16px;z-index:5;border-radius:20px;background:var(--rs);box-shadow:var(--rlift);padding:8px;max-height:50%;overflow-y:auto;
+  transform-origin:top right;transform:translateY(-8px) scaleY(.6);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.3,1.3,.5,1),opacity .2s}
+.rg-drop.on{transform:none;opacity:1;pointer-events:auto}
+.rg-drop h3{margin:4px 8px 8px;font-size:11px;letter-spacing:.14em;color:var(--ri4)}
+.rg-acc{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 12px;margin-bottom:6px;border:0;border-radius:14px;background:var(--rs);box-shadow:var(--rlo);color:var(--ri);font:inherit;text-align:left;cursor:pointer}
+.rg-acc:last-child{margin-bottom:0}
+.rg-acc:active{box-shadow:var(--rsunk2)}
+.rg-acc b{min-width:50px;font-weight:900}
+.rg-acc .nm{flex:1;min-width:0;font-weight:700;color:var(--ri2);overflow-wrap:anywhere}
+.rg-acc .ttl{font-size:11.5px;font-weight:800;color:var(--rok);white-space:nowrap}
+.rg-eye{margin-top:10px;font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--racc)}
+.rg-h{margin:2px 0;font-size:24px;line-height:1.15;letter-spacing:-.5px;font-weight:900}
+.rg-sub{margin:0;color:var(--ri3);font-size:13px;min-height:19px}
+.rg-step{position:relative;height:56px;margin-top:14px}
+.rg-roles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:5px;border-radius:17px;box-shadow:var(--rsunk)}
+.rg-roles button{border:0;border-radius:12px;background:var(--rs);box-shadow:var(--rlo);color:var(--ri2);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;padding:0 2px;transition:transform .32s cubic-bezier(.4,.1,.2,1),opacity .22s}
+.rg-roles button.out{opacity:0;transform:translateY(10px) scale(.7);pointer-events:none}
+.rg-roles.gone{box-shadow:none;pointer-events:none}
+.rg-roles.gone button{opacity:0}
+.rg-who{position:absolute;inset:0;display:flex;gap:8px;align-items:stretch;padding:5px;border-radius:17px;box-shadow:var(--rsunk);opacity:0;pointer-events:none;transition:opacity .2s}
+.rg-who.on{opacity:1;pointer-events:auto}
+.rg-chip{flex:0 0 auto;min-width:62px;border:0;border-radius:12px;background:var(--rs);box-shadow:var(--rlo);color:var(--racc);font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;padding:0 10px}
+.rg-who input{flex:1;min-width:0;border:0;background:transparent;color:var(--ri);font:inherit;font-size:16px;font-weight:700;outline:none;padding:0 4px;opacity:0;transform:translateX(24px);transition:opacity .3s .12s,transform .35s .12s cubic-bezier(.3,1.3,.5,1)}
+.rg-who.on input{opacity:1;transform:none}
+.rg-who input::placeholder{color:var(--ri4);font-weight:600}
+.rg-okb{flex:0 0 46px;border:0;border-radius:12px;background:var(--rs);box-shadow:var(--rlo);color:var(--ri4);cursor:pointer;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .25s .2s,transform .35s .2s cubic-bezier(.3,1.6,.5,1),color .2s}
+.rg-who.on .rg-okb{opacity:1;transform:none}
+.rg-okb.ready{color:var(--rok)}.rg-okb.done{box-shadow:var(--rsunk2)}
+.rg-okb svg{width:22px;height:22px}
+.rg-codebox{margin:12px -6px 0;overflow:hidden;max-height:0;opacity:0;transform:translateY(-8px);transition:max-height .35s ease,opacity .3s,transform .35s}
+.rg-codebox.on{max-height:120px;opacity:1;transform:none}
+.rg-lbl{margin:0 8px 6px;font-size:12px;font-weight:800;color:var(--ri2)}
+.rg-otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:4px 6px 10px}
+.rg-otp input{width:100%;height:54px;border:0;border-radius:14px;background:var(--rs);box-shadow:var(--rlo);color:var(--ri);text-align:center;font:800 22px/1 ui-monospace,Menlo,monospace;outline:none;caret-color:var(--racc);padding:0}
+.rg-otp input:focus{box-shadow:var(--rsunk2),0 0 0 2px var(--racc)}
+.rg-otp input.f{box-shadow:var(--rsunk2)}
+.rg-otp.err input{box-shadow:var(--rsunk2),0 0 0 2px var(--rred)}
+.rg-otp.okk input{box-shadow:var(--rsunk2),0 0 0 2px var(--rok);color:var(--rok)}
+.rg-msg{min-height:20px;margin:8px 2px 0;font-size:13px;font-weight:700;color:var(--rred)}
+.rg-msg.info{color:var(--ri3)}.rg-msg.good{color:var(--rok)}
+.rg-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:6px;font-size:11.5px;color:var(--ri4)}
+.rg-foot button{border:0;background:none;color:var(--rred);font:inherit;font-weight:800;cursor:pointer;min-height:40px;padding:0 4px}
+@media (max-height:640px){.rg-stage{min-height:110px}.rg-ring.r3{display:none}.rg-h{font-size:21px}.rg-eye{margin-top:6px}}
+@media (prefers-reduced-motion:reduce){.rg *{transition:none!important;animation:none!important}}
 .rl-me{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--border);font-size:13px;font-weight:700;line-height:1.5}
 .rl-btn{margin-top:8px;width:100%;min-height:46px;border-radius:14px;border:0;background:var(--g700,#0F6B3A);color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .rl-sub{font-size:12.5px;font-weight:900;color:var(--ink2);margin:14px 4px 6px}
@@ -1991,16 +2075,7 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .rl-mini{min-height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .rl-mini.red{color:var(--red)}
 .rl-mini.on{background:var(--g700,#0F6B3A);color:#fff;border-color:transparent}
-.rg-accs{display:flex;flex-direction:column;gap:6px}
-.rg-acc{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left}
-.rg-acc b{min-width:52px;font-weight:900}
-.rg-acc span{flex:1;min-width:0;color:var(--ink2);overflow-wrap:anywhere}
-.rg-acc i{font-style:normal;color:var(--ink4);font-size:18px}
-.rg-acc.off{opacity:.55}
-.rg-acc:disabled{opacity:.5}
-.rg-or{text-align:center;font-size:12px;font-weight:700;color:var(--ink3);margin:10px 0 2px}
-.rg-bad{color:var(--red)}
-.rl-in{flex:1 1 120px;min-width:0;min-height:40px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--ink);padding:0 10px;font:inherit;font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.rl-in{flex:0 1 130px;min-width:0;min-height:40px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--ink);padding:0 10px;font:800 17px ui-monospace,Menlo,monospace;letter-spacing:.22em;text-align:center}
 .rl-btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--border)}
 .rl-note{font-size:11.5px;font-weight:600;color:var(--ink3);line-height:1.5;margin:6px 4px 0}
 .act-empty{padding:16px;text-align:center;font-size:12.5px;font-weight:600;color:var(--ink3);line-height:1.5}
@@ -16515,9 +16590,12 @@ function _newCode(){
   const b=new Uint32Array(8);try{crypto.getRandomValues(b)}catch(e){for(let i=0;i<8;i++)b[i]=Math.random()*1e9}
   return Array.from(b,x=>CODE_ABC[x%CODE_ABC.length]).join('')
 }
-const _fmtCode=c=>c?(String(c).length===8?String(c).slice(0,4)+'-'+String(c).slice(4):String(c)):'—';
-const _normCode=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-const _codeOk=c=>c.length>=6&&c.length<=16;
+const _fmtCode=c=>c?String(c):'—';
+const _normCode=c=>String(c||'').replace(/\D/g,'').slice(0,6);
+const _codeOk=c=>/^\d{6}$/.test(c);
+// Баталгаажуулсан нэвтрэлт 15 хоног: дараа нь кодоо дахин оруулна (vt — сүүлд код оруулсан цаг)
+const ROLE_TTL=15*864e5;
+const _accLive=a=>!!(a&&a.vt&&Date.now()-a.vt<ROLE_TTL&&!a.revoked);
 function _codeLatin(code){return String(code||'').trim().toLowerCase().replace(/п/g,'p').replace(/д/g,'d').replace(/\s+/g,'')}
 // "pd-6.ab12cd@railway.mn" → хүний бүртгэл; "pd-6@railway.mn" → хэсгийн нийтийн хаяг
 function _isDevAcc(u){const e=(u&&u.email)||'';return /^[^@]+\.[^@]+@/.test(e)}
@@ -16599,7 +16677,10 @@ async function _roleGate(){
   if(u&&_isDevAcc(u)&&String(u.email).split('@')[0].split('.')[0]===_codeLatin(s)){
     let m=null;
     try{m=await _myMember(s,u.uid)}catch(e){_showRoleGate('pick');return false}
+    const acc=_devAccs(s).find(x=>x.uid===u.uid);
     if(m&&!m.revoked&&m.role){
+      // 15 хоног дууссан бол (эсвэл энэ утсанд бүртгэл алга) кодоо дахин асууна
+      if(!_accLive(Object.assign({},acc,{revoked:false}))){_showRoleGate('expired',{role:m.role,name:m.name||''});return false}
       _role=m.role;_roleName=m.name||'';
       _devAccPatch(s,u.uid,{role:_role,name:_roleName,revoked:false});
       return true
@@ -16610,87 +16691,199 @@ async function _roleGate(){
   // Хэсгийн нийтийн хаягаар нэвтэрсэн — албан тушаалаа сонгох/баталгаажуулах
   _showRoleGate('pick');return false
 }
-function _showRoleGate(kind){
-  _roleGateKind=kind;
-  const g=document.getElementById('roleGate');if(!g)return;
-  const s=_sectionCode||'';
-  const accs=_devAccs(s);
-  const opts=ROLES.map(r=>`<option value="${r}">${r} — ${ROLE_NM[r]}</option>`).join('');
-  const list=accs.length?`<div class="rg-l">Энэ утсанд баталгаажсан</div><div class="rg-accs">`+
-    accs.map((a,i)=>`<button type="button" class="rg-acc${a.revoked?' off':''}" onclick="roleUse(${i})">
-      <b>${esc(a.role||'?')}</b><span>${esc(a.name||'')}${a.revoked?' · хассан':''}</span><i>›</i></button>`).join('')+
-    `</div><div class="rg-or">эсвэл шинэ албан тушаалаар</div>`:'';
+/* ── Албан тушаалын цонх (v216) — неоморф 3D цоож, 3 алхам ──
+   1) албан тушаал → сонгосон нь зүүн тийш гулсаж, бусад нь алга болно
+   2) нэр → ✓ → 3) 6 оронтой код (6 дахь оронд өөрөө шалгана).
+   Цоожны гэрэл: цэнхэр (хүлээж буй) → ногоон (зөв) / улаан (буруу).
+   Баруун доод булангийн ногоон цоож — 15 хоног нь дуусаагүй хүмүүс. */
+let _rgRole=null,_rgBusy=false;
+const _sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const _rgEl=id=>document.getElementById(id);
+function _rgLive(s){return _devAccs(s).map((a,i)=>({a,i})).filter(x=>_accLive(x.a))}
+function _showRoleGate(kind,pre){
+  _roleGateKind=kind;_rgRole=null;_rgBusy=false;
+  const g=_rgEl('roleGate');if(!g)return;
+  const s=_sectionCode||'',live=_rgLive(s);
+  const lockSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
   g.innerHTML=`<div class="rg-card" role="dialog" aria-modal="true" aria-labelledby="rgT">
-    <div class="rg-t" id="rgT">${esc(s)} · Албан тушаалаар нэвтрэх</div>
-    <div class="rg-s">${kind==='revoked'
-      ?'<b class="rg-bad">Энэ хүний эрхийг замын мастер хассан.</b> Өөр хүнээ сонгох эсвэл мастераас шинэ код авна уу.'
-      :'Албан тушаалаа сонгоод кодоо оруулна уу. Замын мастер админаас, бусад нь замын мастераас код авна.'}</div>
-    ${list}
-    <label class="rg-l" for="rgRole">Албан тушаал</label>
-    <select id="rgRole" class="rg-in">${opts}</select>
-    <label class="rg-l" for="rgName">Овог нэр</label>
-    <input id="rgName" class="rg-in" maxlength="60" autocomplete="name" placeholder="Жишээ нь Б.Бат">
-    <label class="rg-l" for="rgCode">Албан тушаалын код</label>
-    <input id="rgCode" class="rg-in rg-code" maxlength="20" autocomplete="one-time-code" autocapitalize="characters" placeholder="Код">
-    <div class="rg-err" id="rgErr" role="alert"></div>
-    <button class="rg-ok" id="rgOk" type="button" onclick="roleVerify()">Нэвтрэх</button>
-    <button class="rg-x" type="button" onclick="doLogout()">Гарах</button>
+    <div class="rg-top"><span>${esc(s)} · ПУ-5</span></div>
+    <div class="rg-stage" id="rgStage">
+      <span class="rg-ring r3"></span><span class="rg-ring r2"></span><span class="rg-ring r1"></span><span class="rg-halo"></span>
+      <div class="rg-lock" aria-hidden="true"><div class="rg-shk"></div><div class="rg-body"><span class="rg-led"></span><span class="rg-hole"></span></div></div>
+      <div class="rg-check" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M13 27l9 9 18-19"/></svg></div>
+      ${live.length?`<button class="rg-saved" id="rgSaved" type="button" aria-expanded="false" aria-controls="rgDrop" aria-label="Баталгаажсан нэвтрэлт" onclick="_rgDrop()">${lockSvg}<span class="n">${live.length}</span></button>`:''}
+    </div>
+    <div class="rg-eye">БАТАЛГААЖУУЛАЛТ</div>
+    <h2 class="rg-h" id="rgT">Албан тушаалаар нэвтрэх</h2>
+    <p class="rg-sub" id="rgSub">Албан тушаалаа сонгоно уу</p>
+    <div class="rg-step">
+      <div class="rg-roles" id="rgRoles" role="group" aria-label="Албан тушаал">${ROLES.map(r=>`<button type="button" data-r="${r}">${r}</button>`).join('')}</div>
+      <div class="rg-who" id="rgWho">
+        <button class="rg-chip" id="rgChip" type="button" aria-label="Албан тушаал солих" onclick="_rgBack()"></button>
+        <input id="rgName" maxlength="60" autocomplete="name" placeholder="Овог нэр" aria-label="Овог нэр" enterkeyhint="next">
+        <button class="rg-okb" id="rgOkb" type="button" aria-label="Нэр зөв" onclick="_rgOk()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      </div>
+    </div>
+    <div class="rg-codebox" id="rgCodeBox"><div class="rg-lbl" id="rgCodeLbl">6 оронтой код</div>
+      <div class="rg-otp" id="rgOtp" role="group" aria-labelledby="rgCodeLbl">${[0,1,2,3,4,5].map(i=>`<input inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="${i?'off':'one-time-code'}" aria-label="${i+1}-р орон">`).join('')}</div></div>
+    <div class="rg-msg" id="rgErr" role="alert"></div>
+    <div class="rg-foot"><span>Баталгаажуулсан нэвтрэлт 15 хоног хүчинтэй</span><button type="button" onclick="doLogout()">Гарах</button></div>
+    <div class="rg-shade" id="rgShade" onclick="_rgDrop(false)"></div>
+    <div class="rg-drop" id="rgDrop" role="menu" aria-label="Баталгаажсан нэвтрэлт"><h3>ЭНЭ УТСАНД БАТАЛГААЖСАН</h3>${live.map(({a,i})=>
+      `<button type="button" class="rg-acc" role="menuitem" onclick="roleUse(${i})"><b>${esc(a.role)}</b><span class="nm">${esc(a.name)}</span><span class="ttl">${Math.max(1,Math.ceil((a.vt+ROLE_TTL-Date.now())/864e5))} хоног</span></button>`).join('')}</div>
   </div>`;
-  g.classList.add('open')
+  g.classList.add('open');
+  _rgEl('rgRoles').onclick=e=>{const b=e.target.closest('button[data-r]');if(b)_rgPick(b.dataset.r)};
+  const nm=_rgEl('rgName');
+  nm.oninput=()=>{_rgEl('rgOkb').classList.toggle('ready',nm.value.trim().length>=2);_rgEl('rgOkb').classList.remove('done');_rgEl('rgCodeBox').classList.remove('on')};
+  nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();_rgOk()}};
+  const bx=_rgBoxes();
+  bx.forEach((b,i)=>{
+    b.oninput=()=>{const d=b.value.replace(/\D/g,'');if(d.length>1){_rgFill(d,i);return}
+      b.value=d;if(d&&i<5)bx[i+1].focus();_rgSync();if(_rgCode().length===6)roleVerify()};
+    b.onkeydown=e=>{if(e.key==='Backspace'&&!b.value&&i>0){bx[i-1].value='';bx[i-1].focus();_rgSync();e.preventDefault()}};
+    b.onpaste=e=>{const d=((e.clipboardData&&e.clipboardData.getData('text'))||'').replace(/\D/g,'');if(d){e.preventDefault();_rgFill(d,i)}};
+    b.onfocus=()=>{try{b.select()}catch(_){}}
+  });
+  if(kind==='revoked')_rgSay('Энэ хүний эрхийг замын мастер хассан. Өөр хүнээр нэвтрэх эсвэл мастераас шинэ код авна уу.');
+  // 15 хоног дууссан: хүн, албан тушаал бөглөгдсөн хэвээр зөвхөн кодыг асууна
+  if(pre&&pre.role){_rgPick(pre.role,true);nm.value=pre.name||'';nm.oninput();if(nm.value.trim().length>=2)_rgOk(true);
+    if(kind==='expired')_rgSay('15 хоног дууссан тул кодоо дахин оруулна уу','info')}
 }
-function _hideRoleGate(){const g=document.getElementById('roleGate');if(g){g.classList.remove('open');g.innerHTML=''}_roleGateKind=''}
-function _rgErr(t){const e=document.getElementById('rgErr');if(e)e.textContent=t;hap(18)}
+function _hideRoleGate(){const g=_rgEl('roleGate');if(g){g.classList.remove('open');g.innerHTML=''}_roleGateKind='';_rgRole=null}
+function _rgSay(t,c){const e=_rgEl('rgErr');if(!e)return;e.textContent=t||'';e.className='rg-msg'+(c?' '+c:'');if(t&&!c)hap(18)}
+function _rgErr(t){_rgSay(t)}
+const _rgBoxes=()=>[...document.querySelectorAll('#rgOtp input')];
+const _rgCode=()=>_rgBoxes().map(b=>b.value).join('');
+function _rgSync(){
+  const c=_rgCode(),st=_rgEl('rgStage');
+  _rgBoxes().forEach(b=>b.classList.toggle('f',!!b.value));
+  if(st){st.style.setProperty('--lvl',c.length/6);st.classList.toggle('typing',c.length>0&&c.length<6);st.classList.remove('err')}
+  const o=_rgEl('rgOtp');if(o)o.classList.remove('err');
+  const m=_rgEl('rgErr');if(m&&m.className==='rg-msg')m.textContent=''
+}
+function _rgFill(d,from){const bx=_rgBoxes();for(let k=0;k<6-from&&k<d.length;k++)bx[from+k].value=d[k];
+  bx[Math.min(5,from+d.length)].focus();_rgSync();if(_rgCode().length===6)roleVerify()}
+function _rgSetCode(c){const bx=_rgBoxes();String(c||'').split('').slice(0,6).forEach((d,i)=>{if(bx[i])bx[i].value=d});_rgSync()}
+function _rgClear(){_rgBoxes().forEach(b=>b.value='');_rgSync()}
+function _rgPick(r,instant){
+  if(ROLES.indexOf(r)<0)return;_rgRole=r;
+  const box=_rgEl('rgRoles'),b=box&&box.querySelector(`button[data-r="${r}"]`);if(!b)return;
+  _rgEl('rgSub').textContent=ROLE_NM[r];
+  const show=()=>{_rgEl('rgChip').textContent=r;_rgEl('rgWho').classList.add('on');box.classList.add('gone');if(!instant)_rgEl('rgName').focus()};
+  if(instant){show();return}
+  const bb=box.getBoundingClientRect(),br=b.getBoundingClientRect();
+  [...box.children].forEach(x=>{if(x!==b)x.classList.add('out')});
+  b.style.transform=`translateX(${bb.left+5-br.left}px)`;
+  setTimeout(show,300)
+}
+function _rgBack(){
+  _rgRole=null;_rgEl('rgWho').classList.remove('on');_rgEl('rgCodeBox').classList.remove('on');
+  _rgEl('rgOkb').classList.remove('done');_rgClear();_rgSay('');
+  const box=_rgEl('rgRoles');box.classList.remove('gone');[...box.children].forEach(x=>{x.classList.remove('out');x.style.transform=''});
+  _rgEl('rgSub').textContent='Албан тушаалаа сонгоно уу'
+}
+function _rgOk(noFocus){
+  const nm=_rgEl('rgName');if(!nm)return;
+  if(nm.value.trim().length<2){_rgSay('Овог нэрээ бичнэ үү');nm.focus();return}
+  _rgEl('rgOkb').classList.add('done');_rgSay('');_rgEl('rgCodeBox').classList.add('on');
+  if(!noFocus)setTimeout(()=>{const b=_rgBoxes()[0];if(b)b.focus()},250)
+}
+function _rgDrop(on){
+  const d=_rgEl('rgDrop'),sv=_rgEl('rgSaved');if(!d)return;
+  if(on===undefined)on=!d.classList.contains('on');
+  const st=_rgEl('rgStage'),c=d.parentElement;
+  if(st&&c)d.style.top=(st.getBoundingClientRect().bottom-c.getBoundingClientRect().top-6)+'px';
+  d.classList.toggle('on',on);_rgEl('rgShade').classList.toggle('on',on);if(sv)sv.setAttribute('aria-expanded',on)
+}
+async function _rgSuccess(t){
+  const st=_rgEl('rgStage');if(st){st.classList.remove('typing','err');st.classList.add('ok')}
+  const o=_rgEl('rgOtp');if(o)o.classList.add('okk');
+  _rgSay('✓ '+t,'good');hap(12);
+  await _sleep(1300);
+  _hideRoleGate();_afterLogin()
+}
+function _rgFail(t){
+  _rgSay(t);const o=_rgEl('rgOtp'),st=_rgEl('rgStage');
+  if(o)o.classList.add('err');
+  if(st){st.classList.remove('typing');void st.offsetWidth;st.classList.add('err')}
+  // Нүднүүдийг хоосолно, харин алдааны бичиг дахин бичиж эхлэх хүртэл үлдэнэ
+  setTimeout(()=>{if(!_rgEl('rgOtp'))return;_rgBoxes().forEach(b=>{b.value='';b.classList.remove('f')});
+    const st=_rgEl('rgStage');if(st){st.style.setProperty('--lvl',0);st.classList.remove('typing')}
+    const b=_rgBoxes()[0];if(b)b.focus()},650)
+}
 function _rgNetMsg(e){
   const c=(e&&e.code)||'';
   if(c==='auth/network-request-failed'||/хугацаа/.test(e&&e.message||''))return 'Интернэт холболтоо шалгана уу';
   if(c==='auth/operation-not-allowed'||c==='auth/admin-restricted-operation')return 'Firebase дээр бүртгэл үүсгэх хаалттай байна. Админд хэлнэ үү';
   return 'Алдаа: '+(c||(e&&e.message)||'тодорхойгүй')
 }
-// Энэ утсанд өмнө баталгаажсан хүнээр орох
+// Энэ утсанд 15 хоногийн дотор баталгаажсан хүнээр код асуулгүй орох
 async function roleUse(i){
   const s=_sectionCode,a=_devAccs(s)[i];if(!a)return;
-  document.querySelectorAll('.rg-acc,#rgOk').forEach(b=>b.disabled=true);
+  _rgDrop(false);
+  if(!_accLive(a)){_showRoleGate('expired',a);return}
   try{
     await _withTimeout(_mainTo(a),15000,'Нэвтрэлт');
-    _hideRoleGate();_afterLogin()
+    await _rgSuccess(a.role+' · '+a.name)
   }catch(e){
-    document.querySelectorAll('.rg-acc,#rgOk').forEach(b=>b.disabled=false);
-    _rgErr((e&&(e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'))
+    _rgSay((e&&(e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'))
       ?'Энэ бүртгэл хүчингүй болсон байна. Шинээр кодоор нэвтэрнэ үү':_rgNetMsg(e))
   }
 }
 async function roleVerify(){
-  const s=_sectionCode;if(!s||!fbAuth)return;
-  const role=(document.getElementById('rgRole')||{}).value;
-  const name=((document.getElementById('rgName')||{}).value||'').trim();
-  const code=_normCode((document.getElementById('rgCode')||{}).value);
-  if(ROLES.indexOf(role)<0){_rgErr('Албан тушаалаа сонгоно уу');return}
-  if(name.length<2){_rgErr('Овог нэрээ бичнэ үү');return}
-  if(!_codeOk(code)){_rgErr('Кодоо бүтэн оруулна уу');return}
+  const s=_sectionCode;if(!s||!fbAuth||_rgBusy)return;
+  const role=_rgRole,nmEl=_rgEl('rgName');
+  const name=((nmEl||{}).value||'').trim(),code=_normCode(_rgCode());
+  if(ROLES.indexOf(role)<0){_rgSay('Албан тушаалаа сонгоно уу');return}
+  if(name.length<2){_rgSay('Овог нэрээ бичнэ үү');return}
+  if(!_codeOk(code)){_rgSay('6 оронтой кодоо бүтэн оруулна уу');return}
   // Таах оролдлогоос сэргийлж 5 удаа буруу бол 5 минут түр хаана
   const lk='pu5_rgfail',f=JSON.parse(_lsGet(lk)||'{"n":0,"t":0}');
-  if(f.n>=5&&Date.now()-f.t<300000){_rgErr('Олон удаа буруу. '+Math.ceil((300000-(Date.now()-f.t))/60000)+' минутын дараа дахин оролдоно уу');return}
-  const b=document.getElementById('rgOk');if(b){b.disabled=true;b.textContent='Шалгаж байна…'}
+  if(f.n>=5&&Date.now()-f.t<300000){_rgFail('Олон удаа буруу. '+Math.ceil((300000-(Date.now()-f.t))/60000)+' минутын дараа дахин оролдоно уу');return}
+  _rgBusy=true;_rgSay('Шалгаж байна…','info');_rgBoxes().forEach(b=>b.blur());
+  const app2=_devApp(),a2=app2.auth(),d2=app2.firestore();
+  const memRef=uid=>d2.collection('sections').doc(s).collection('members').doc(uid);
+  let at=null;try{at=firebase.firestore.FieldValue.serverTimestamp()}catch(e){}
   try{
-    const app2=_devApp(),a2=app2.auth(),d2=app2.firestore();
-    const acc=await _withTimeout(_devCreate(s,a2),15000,'Бүртгэл');
-    let at=null;try{at=firebase.firestore.FieldValue.serverTimestamp()}catch(e){}
-    try{
-      await _withTimeout(d2.collection('sections').doc(s).collection('members').doc(acc.uid).set(
-        {role,name,code,dev:_devId(),dn:_devLabel(),at,revoked:false}),12000,'Баталгаажуулалт')
-    }finally{try{a2.signOut()}catch(e){}}
+    let acc=null;
+    // 15 хоног дууссан ижил хүн: шинэ бүртгэл үүсгэхгүй, өөрийнхөө баримтыг кодоор сэргээнэ
+    const old=_devAccs(s).find(x=>x.role===role&&x.name===name);
+    if(old){
+      let u=null;
+      try{u=(await _withTimeout(a2.signInWithEmailAndPassword(old.e,old.p),15000,'Нэвтрэлт')).user}
+      catch(e){if((e&&e.code)==='auth/network-request-failed'||/хугацаа/.test(e&&e.message||''))throw e}
+      if(u){
+        try{
+          await _withTimeout(memRef(u.uid).set({code,at,dev:_devId(),dn:_devLabel()},{merge:true}),12000,'Баталгаажуулалт');
+          acc=Object.assign({},old,{uid:u.uid})
+        }catch(e){
+          if((e&&e.code)!=='permission-denied')throw e;
+          let m=null;try{const d=await memRef(u.uid).get();m=d.exists?d.data():null}catch(_){}
+          if(m&&m.revoked){try{a2.signOut()}catch(_){}_devAccPatch(s,u.uid,{revoked:true});_rgBusy=false;_rgFail('Энэ хүний эрхийг замын мастер хассан');return}
+          if(m)throw e;             // баримт бий, код буруу
+        }
+      }
+    }
+    if(!acc){
+      const n=await _withTimeout(_devCreate(s,a2),15000,'Бүртгэл');
+      await _withTimeout(memRef(n.uid).set({role,name,code,dev:_devId(),dn:_devLabel(),at,revoked:false}),12000,'Баталгаажуулалт');
+      acc=n
+    }
+    try{a2.signOut()}catch(e){}
     _lsSet(lk,'{"n":0,"t":0}');
-    Object.assign(acc,{role,name});_devAccPut(s,acc);
+    Object.assign(acc,{role,name,vt:Date.now(),revoked:false});_devAccPut(s,acc);
     await _withTimeout(_mainTo(acc),15000,'Нэвтрэлт');
-    _hideRoleGate();
-    showToast('✓ '+role+' — '+name,2400);
-    _afterLogin()
+    _rgBusy=false;
+    await _rgSuccess(role+' · '+name+' — баталгаажлаа')
   }catch(e){
+    try{a2.signOut()}catch(_){}
+    _rgBusy=false;
     if((e&&e.code)==='permission-denied'){
       f.n=(f.t&&Date.now()-f.t>300000)?1:f.n+1;f.t=Date.now();_lsSet(lk,JSON.stringify(f));
-      _rgErr('Код буруу, эсвэл энэ албан тушаалд код тогтоогоогүй байна')
-    }else _rgErr(_rgNetMsg(e))
-  }finally{if(b){b.disabled=false;b.textContent='Нэвтрэх'}}
+      _rgFail('Код буруу байна')
+    }else _rgFail(_rgNetMsg(e))
+  }
 }
 
 /* ── Мэдэгдэл: албан тушаал, ажилтны код (ПД), баталгаажсан хүмүүс; админд ПД-ийн код ── */
@@ -16711,7 +16904,7 @@ function _roleBox(){
 }
 const _codeRow=(id,lbl,sub,val)=>`<div class="rl-it">
     <span class="rl-r"><b>${esc(lbl)}</b>${esc(sub)}</span>
-    <input class="rl-in num" id="${id}" value="${esc(val||'')}" maxlength="16" autocapitalize="characters" autocomplete="off" placeholder="Код бичих" aria-label="${esc(lbl)} код">
+    <input class="rl-in num" id="${id}" value="${esc(val||'')}" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="000000" aria-label="${esc(lbl)} код (6 оронтой)">
   </div>`;
 async function _roleLoad(){
   if(_isAdmin){
@@ -16719,7 +16912,7 @@ async function _roleLoad(){
     let c='';try{const d=await _withTimeout(fbDb.collection('adminCodes').doc(PD_CODE_DOC).get(),8000,'Код');c=(d.exists&&d.data().code)||''}catch(e){}
     el.innerHTML=_codeRow('rlPdIn','ПД','Бүх хэсгийн замын мастер',c)+
       `<button class="rl-btn" type="button" onclick="roleAdmSave()">Хадгалах</button>
-      <div class="rl-note">Өөрийн сонгосон кодыг бичнэ (6–16 үсэг, тоо). Код солиход өмнө нэвтэрсэн мастерууд хэвээр ажиллана, зөвхөн шинээр нэвтрэх нь шинэ код шаардана.</div>`;
+      <div class="rl-note">Өөрийн сонгосон 6 оронтой тоо бичнэ. Код солиход өмнө нэвтэрсэн мастерууд хэвээр ажиллана, зөвхөн шинээр нэвтрэх нь шинэ код шаардана.</div>`;
     return
   }
   if(_role!=='ПД')return;
@@ -16729,7 +16922,7 @@ async function _roleLoad(){
     const codes=(d.exists&&d.data())||{};
     if(cEl)cEl.innerHTML=ROLES.slice(1).map(r=>_codeRow('rlc_'+r,r,ROLE_NM[r],codes[r])).join('')+
       `<button class="rl-btn" type="button" onclick="roleCodesSave()">Кодуудыг хадгалах</button>
-      <div class="rl-note">Албан тушаал бүрт өөрийн сонгосон кодыг бичээд хадгална (6–16 үсэг, тоо). Хоосон үлдээвэл тэр албан тушаалаар нэвтрэх боломжгүй.</div>`
+      <div class="rl-note">Албан тушаал бүрт өөрийн сонгосон 6 оронтой тоо бичээд хадгална. Хоосон үлдээвэл тэр албан тушаалаар нэвтрэх боломжгүй.</div>`
   }catch(e){if(cEl)cEl.innerHTML='<div class="act-empty">Код татаж чадсангүй. Firebase-ийн дүрэм шинэчлэгдсэн эсэхийг шалгана уу.</div>'}
   try{
     const ss=await _withTimeout(_secRef(s).collection('members').get(),8000,'Хүмүүс');
@@ -16747,7 +16940,7 @@ async function roleCodesSave(){
   const o={};let bad='';
   ROLES.slice(1).forEach(r=>{const v=_normCode((document.getElementById('rlc_'+r)||{}).value);
     if(v&&!_codeOk(v))bad=r;o[r]=v});
-  if(bad){showToast(bad+': код 6–16 тэмдэгт байна',2600);return}
+  if(bad){showToast(bad+': код 6 оронтой тоо байна',2600);return}
   try{await _withTimeout(_secRef(_sectionCode).collection('auth').doc('codes').set(o,{merge:true}),8000,'Код');
     showToast('✓ Ажилтны код хадгалагдлаа',2200);_roleLoad()}
   catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
@@ -16768,7 +16961,7 @@ async function roleRevoke(uid,rev,role){
 async function roleAdmSave(){
   if(!_isAdmin)return;
   const c=_normCode((document.getElementById('rlPdIn')||{}).value);
-  if(!_codeOk(c)){showToast('Код 6–16 тэмдэгт байна',2600);return}
+  if(!_codeOk(c)){showToast('Код 6 оронтой тоо байна',2600);return}
   try{await _withTimeout(fbDb.collection('adminCodes').doc(PD_CODE_DOC).set({code:c}),8000,'Код');
     showToast('✓ ПД-ийн код: '+_fmtCode(c),3000);_roleLoad()}
   catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
@@ -17175,7 +17368,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.29·215';
+const APP_BUILD='2026.11.29·216';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
