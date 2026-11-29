@@ -248,10 +248,32 @@ ok('Хассан хүн жагсаалтаас орох гэвэл «хасса�
 r=await verify(page,'ПДБр','Д.Дорж','111222');
 ok('Хассан хүн хуучин кодоор дахин орж чадахгүй',/хассан|Код буруу/.test(r.err)&&!r.home,JSON.stringify(r));
 
-/* ── 12. Таах оролдлого ── */
-for(let i=0;i<5;i++)await verify(page,'ПДБст','Х.Хан','000000');
+/* ── 12. Таах оролдлого: 5 удаа буруу → 10 минут энэ утаснаас ямар ч хаягаар орохгүй ── */
+await page.evaluate(()=>localStorage.removeItem('pu5_rgfail'));
+for(let i=0;i<3;i++)await verify(page,'ПДБст','Х.Хан','000000');
 r=await verify(page,'ПДБст','Х.Хан','000000');
-ok('5 удаа буруу бол 6 дахь оролдлогыг түр хаана',/Олон удаа буруу/.test(r.err),r.err);
+ok('Хаагдахаас өмнө үлдсэн оролдлогыг хэлнэ',/1 оролдлого үлдлээ/.test(r.err),r.err);
+r=await verify(page,'ПДБст','Х.Хан','000000');
+ok('5 дахь буруу кодоор 10 минут хаагдана',/10 минут хаалттай/.test(r.err),r.err);
+r=await page.evaluate(()=>({locked:document.querySelector('#roleGate .rg-card').classList.contains('locked'),red:document.getElementById('rgStage').classList.contains('err')}));
+ok('Хаалттай үед оролт идэвхгүй, гэрэл улаан',r.locked&&r.red,JSON.stringify(r));
+r=await verify(page,'ПД','Б.Бат','135790');
+ok('Хаалттай үед зөв кодоор ч орохгүй',!r.home&&/хаалттай/.test(r.err),JSON.stringify(r));
+r=await page.evaluate(async()=>{const a=_devAccs('ПД-11');const i=a.findIndex(x=>_accLive(x));await roleUse(i);await new Promise(r=>setTimeout(r,400));
+  return {home:document.getElementById('homeView').classList.contains('active'),msg:document.getElementById('rgErr').textContent}});
+ok('Хаалттай үед жагсаалтаас (код асуулгүй) ч орохгүй',!r.home&&/хаалттай/.test(r.msg),JSON.stringify(r));
+await logout(page);
+await page.fill('#loginCode','ПД-12');await page.fill('#loginPass','test1234');await page.click('#loginBtn');await page.waitForTimeout(1200);
+r=await page.evaluate(()=>({err:(document.getElementById('loginErr')||{}).textContent||'',gate:document.getElementById('roleGate').classList.contains('open'),sc:_sectionCode}));
+ok('Хаалттай үед өөр хэсгийн хаягаар ч нэвтрэхгүй',/хаалттай/.test(r.err)&&!r.gate,JSON.stringify(r));
+// 10 минут өнгөрсний дараа нээгдэнэ
+await page.evaluate(()=>{const f=JSON.parse(localStorage.getItem('pu5_rgfail'));f.t=Date.now()-10*60000-1000;localStorage.setItem('pu5_rgfail',JSON.stringify(f))});
+await page.evaluate(()=>{const e=document.getElementById('loginErr');if(e)e.style.display='none'});
+await loginRaw(page,'ПД-11');
+g=await gate(page);
+ok('10 минутын дараа дахин нэвтэрч болно',g.open&&!/хаалттай/.test(g.txt),g.txt.slice(0,100));
+r=await verify(page,'ПДБст','Х.Хан','000000');
+ok('Хаалт дууссаны дараа тоолуур шинээр эхэлнэ',/^Код буруу байна$/.test(r.err),r.err);
 await page.evaluate(()=>localStorage.removeItem('pu5_rgfail'));
 
 /* ── 13. Хүснэгт бүтэн ── */
