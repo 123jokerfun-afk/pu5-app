@@ -242,6 +242,21 @@ r=await page.evaluate(async uid=>{window.appConfirm=async()=>true;
   await roleRevoke(uid,true,'ПДБр');await new Promise(r=>setTimeout(r,200));
   return {m:window.__fbStore['sections/ПД-11/members/'+uid],c:window.__fbStore['sections/ПД-11/auth/codes']}},br11);
 ok('ПД хасахад гишүүн хасагдаж, тэр албан тушаалын код хоосорно',r.m&&r.m.revoked===true&&r.c['ПДБр']==='',JSON.stringify(r));
+// «Баталгаажсан хүмүүс» товч: хаалттай эхэлнэ, дарахад нээгдэнэ, гадна дарахад хаагдана; хасагдсан хүн, «Сэргээх» алга
+r=await page.evaluate(async()=>{
+  openSyncSheet();await new Promise(r=>setTimeout(r,450));
+  const l=document.getElementById('rlMembers'),tog=document.getElementById('rlMemTog');
+  const closed0=!!tog&&!l.classList.contains('on')&&l.getBoundingClientRect().height<2;
+  tog.click();await new Promise(r=>setTimeout(r,400));
+  const open=l.classList.contains('on')&&l.getBoundingClientRect().height>20&&tog.getAttribute('aria-expanded')==='true';
+  const txt=l.textContent,n=document.getElementById('rlMemN').textContent;
+  const restore=[...l.querySelectorAll('button')].some(b=>/Сэргээх/.test(b.textContent));
+  document.querySelector('.act-hd').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+  await new Promise(r=>setTimeout(r,100));
+  return {closed0,open,txt,n,restore,closed1:!l.classList.contains('on')}});
+ok('«Баталгаажсан хүмүүс» товч — анх хаалттай, дарахад нээгдэнэ',r.closed0&&r.open,JSON.stringify(r).slice(0,160));
+ok('Хасагдсан хүн жагсаалтад харагдахгүй, «Сэргээх» товч алга',!/Д\.Дорж/.test(r.txt)&&!/хассан/.test(r.txt)&&!r.restore&&r.n==='1',JSON.stringify({txt:r.txt.replace(/\s+/g,' ').slice(0,80),n:r.n,restore:r.restore}));
+ok('Өөр газар дарахад жагсаалт нуугдана',r.closed1,JSON.stringify(r).slice(0,80));
 await logout(page);await loginRaw(page,'ПД-11');
 g=await useAcc(page,/Д\.Дорж/);
 ok('Хассан хүн жагсаалтаас орвол ар талын шалгалтаар «хассан» цонх бүтэн дэлгэцээр хаана',g.open&&/хассан/.test(g.txt)&&await page.evaluate(()=>_role===null),g.txt.slice(0,120));

@@ -1950,6 +1950,8 @@ body.deep-view #tabbar{transform:translateY(100%);pointer-events:none}
   #tabbar{padding-left:4px;padding-right:4px}.tab-b{padding-left:1px;padding-right:1px}}
 @media (max-width:300px){.tab-b span,#tabbar.tb7 .tab-b span{font-size:7.8px}}
 .tab-b.has-dot .tab-dot{display:block}
+/* Мэдэгдэл, профайл, админ — дотор зайтай; доод зайг inline-аар өгвөл доод таб сүүлийн мөрийг халхалдаг байв */
+.home-body.hb-pad{padding:14px 14px 40px}
 body.has-tabbar .home-body{padding-bottom:calc(112px + var(--sab))}
 body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 
@@ -2102,6 +2104,14 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .rl-mini.on{background:var(--g700,#0F6B3A);color:#fff;border-color:transparent}
 .rl-in{flex:0 1 130px;min-width:0;min-height:40px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--ink);padding:0 10px;font:800 17px ui-monospace,Menlo,monospace;letter-spacing:.22em;text-align:center}
 .rl-btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--border)}
+.rl-tog{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin-top:14px;padding:0 14px;border:1px solid var(--border);border-radius:14px;
+  background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:900;cursor:pointer;text-align:left}
+.rl-tog span:first-child{flex:1}
+.rl-tog .n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--g100,rgba(18,166,121,.15));color:var(--g800,#0b6152);display:grid;place-items:center;font-size:12px}
+.rl-tog svg{width:16px;height:16px;color:var(--ink3);transition:transform .25s}
+.rl-tog[aria-expanded="true"] svg{transform:rotate(180deg)}
+.rl-coll{max-height:0;opacity:0;overflow:hidden;margin-top:0;transition:max-height .32s ease,opacity .22s,margin .3s}
+.rl-coll.on{max-height:900px;opacity:1;margin-top:8px}
 .rl-note{font-size:11.5px;font-weight:600;color:var(--ink3);line-height:1.5;margin:6px 4px 0}
 /* Үйл ажиллагаа (v217): шүүлтүүр, календарь, шахагддаг таб, дэд товч */
 .act-box{position:relative}
@@ -2829,13 +2839,13 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
   <div class="pg-hdr"><div class="pg-hdr-row"><div style="flex:1;min-width:0">
     <div class="pg-title">Мэдэгдэл</div>
     <div class="pg-sub">Үүлтэй холбоо, илгээгээгүй өөрчлөлт</div></div></div></div>
-  <div class="home-body" style="padding:14px 14px 40px"><div id="syncBody"></div></div>
+  <div class="home-body hb-pad"><div id="syncBody"></div></div>
 </div>
 <div class="view" id="profView">
   <div class="pg-hdr"><div class="pg-hdr-row"><div style="flex:1;min-width:0">
     <div class="pg-title">Профайл</div>
     <div class="pg-sub">Хэсэг, тохиргоо, гарах</div></div></div></div>
-  <div class="home-body" style="padding:14px 14px 40px"><div id="profBody"></div></div>
+  <div class="home-body hb-pad"><div id="profBody"></div></div>
 </div>
 
 <!-- ХОГИЙН САВ: устгасан паспорт (дэр ба сум) 30 хоног хадгалагдана — СЭРГЭЭДЭГГҮЙ, зөвхөн Excel татна -->
@@ -2964,7 +2974,7 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
     </div>
     <button type="button" class="adm-season" id="admAutumn" onclick="admSetSeason('намар')">Намар</button>
   </div>
-  <div class="home-body" style="padding:14px 14px 40px" id="adminBody">
+  <div class="home-body hb-pad" id="adminBody">
     <div style="text-align:center;padding:40px;color:var(--ink4);font-size:13px">Уншиж байна...</div>
   </div>
 </div>
@@ -3204,7 +3214,7 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
       <button class="icon-btn" onclick="goDerHome()" style="flex-shrink:0">Дэр ПУ-5 →</button>
     </div>
   </div>
-  <div class="home-body" style="padding:14px 14px 40px">
+  <div class="home-body hb-pad">
     <div class="lp-hint" id="brSwipeHint">Зүүн тийш шудран Нүүр рүү шилжинэ →</div>
     <!-- Хоёр цонх: Зам ба Сум. Салбар замын бүх ажил ЭНД хийгдэнэ —
          өртөөний нүүр рүү үсрэхгүй. -->
@@ -17181,7 +17191,10 @@ function _roleBox(){
     <div class="act-hd">Мэдээлэл</div>
     <div class="rl-me"><b>${esc(_role)}</b> · ${esc(ROLE_NM[_role]||'')}${_roleName?' · '+esc(_roleName):''}</div>
     ${_role==='ПД'?`<div class="rl-sub">Ажилтны код</div><div id="rlCodes" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>
-      <div class="rl-sub">Баталгаажсан хүмүүс</div><div id="rlMembers" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>`:''}
+      <button type="button" class="rl-tog" id="rlMemTog" aria-expanded="false" aria-controls="rlMembers" onclick="rlMemToggle()">
+        <span>Баталгаажсан хүмүүс</span><span class="n" id="rlMemN"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="rlMembers" class="rl-list rl-coll"><div class="act-empty">Ачаалж байна…</div></div>`:''}
   </div>`
 }
 const _codeRow=(id,lbl,sub,val)=>`<div class="rl-it">
@@ -17208,12 +17221,15 @@ async function _roleLoad(){
   }catch(e){if(cEl)cEl.innerHTML='<div class="act-empty">Код татаж чадсангүй. Firebase-ийн дүрэм шинэчлэгдсэн эсэхийг шалгана уу.</div>'}
   try{
     const ss=await _withTimeout(_secRef(s).collection('members').get(),8000,'Хүмүүс');
-    const rows=[];ss.forEach(d=>rows.push(Object.assign({uid:d.id},d.data())));
+    // Хасагдсан хүн жагсаалтад харагдахгүй, сэргээх боломжгүй (хэрэглэгчийн
+    // шийдвэр). Баримт нь үүлэнд «revoked» хэвээр — тэр бүртгэлээр орж чадахгүй.
+    const rows=[];ss.forEach(d=>{const m=d.data()||{};if(!m.revoked)rows.push(Object.assign({uid:d.id},m))});
+    const nEl=document.getElementById('rlMemN');if(nEl)nEl.textContent=rows.length;
     rows.sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role)||String(a.name).localeCompare(String(b.name)));
     const me=fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.uid;
-    if(mEl)mEl.innerHTML=rows.length?rows.map(m=>`<div class="rl-it${m.revoked?' off':''}">
-        <span class="rl-r"><b>${esc(m.role||'')}</b>${esc(m.name||'')}<span class="act-dv">${esc(m.dn||'')}${m.uid===me?' · <b>та</b>':''}${m.revoked?' · хассан':''}</span></span>
-        ${m.uid===me?'':`<button type="button" class="rl-mini${m.revoked?'':' red'}" onclick="roleRevoke('${esc(m.uid)}',${m.revoked?'false':'true'},'${esc(m.role||'')}')">${m.revoked?'Сэргээх':'Хасах'}</button>`}
+    if(mEl)mEl.innerHTML=rows.length?rows.map(m=>`<div class="rl-it">
+        <span class="rl-r"><b>${esc(m.role||'')}</b>${esc(m.name||'')}<span class="act-dv">${esc(m.dn||'')}${m.uid===me?' · <b>та</b>':''}</span></span>
+        ${m.uid===me?'':`<button type="button" class="rl-mini red" onclick="roleRevoke('${esc(m.uid)}',true,'${esc(m.role||'')}')">Хасах</button>`}
       </div>`).join(''):'<div class="act-empty">Одоогоор баталгаажсан хүн алга</div>'
   }catch(e){if(mEl)mEl.innerHTML='<div class="act-empty">Жагсаалт татаж чадсангүй</div>'}
 }
@@ -17227,8 +17243,23 @@ async function roleCodesSave(){
     showToast('✓ Ажилтны код хадгалагдлаа',2200);_roleLoad()}
   catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
 }
+/* «Баталгаажсан хүмүүс» — товч дарахад нээгдэж, өөр газар дарахад нуугдана */
+function rlMemToggle(on){
+  const l=document.getElementById('rlMembers'),b=document.getElementById('rlMemTog');if(!l)return;
+  if(on===undefined)on=!l.classList.contains('on');
+  l.classList.toggle('on',on);if(b)b.setAttribute('aria-expanded',on);hap(6);
+  if(on)setTimeout(()=>document.addEventListener('pointerdown',_rlMemOutside,true),0);
+  else document.removeEventListener('pointerdown',_rlMemOutside,true)
+}
+function _rlMemOutside(e){
+  const l=document.getElementById('rlMembers');
+  if(!l){document.removeEventListener('pointerdown',_rlMemOutside,true);return}
+  if(l.contains(e.target)||(e.target.closest&&e.target.closest('#rlMemTog,#appConfirmModal')))return;
+  rlMemToggle(false)
+}
 async function roleRevoke(uid,rev,role){
   if(!_need('codes'))return;
+  rev=true;                 // сэргээх боломжгүй — зөвхөн хасна
   if(rev&&!await appConfirm('Энэ хүний эрхийг хасах уу? Тэр хүн кодоо мэддэг тул '+(role&&role!=='ПД'?role+' албан тушаалын код хоосорно — бусдад шинэ код бичиж өгнө үү.':'дахин нэвтрэхгүйн тулд админ ПД-ийн кодыг солих хэрэгтэй.'),'Хасах'))return;
   try{
     await _withTimeout(_secRef(_sectionCode).collection('members').doc(uid).set({revoked:!!rev},{merge:true}),8000,'Хүн');
@@ -17237,7 +17268,7 @@ async function roleRevoke(uid,rev,role){
     if(rev&&role&&role!=='ПД'){const o={};o[role]='';
       await _withTimeout(_secRef(_sectionCode).collection('auth').doc('codes').set(o,{merge:true}),8000,'Код');
       showToast(role+' код хоослогдлоо — шинэ код бичнэ үү',3600)}
-    _actLog('login',rev?'Хүний эрх хассан':'Хүний эрх сэргээсэн');_roleLoad()
+    _actLog('login','Хүний эрх хассан');_roleLoad()
   }catch(e){showToast('Өөрчилж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
 }
 async function roleAdmSave(){
@@ -17650,7 +17681,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.29·219';
+const APP_BUILD='2026.11.29·220';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
