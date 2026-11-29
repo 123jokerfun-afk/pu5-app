@@ -25,15 +25,15 @@ const S='ПД-11';
 const seed=async(on)=>{
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
-    await d.doc('adminCodes/ALL').set({code:'PDCODE22'});
-    await d.doc(`sections/${S}/auth/codes`).set({'ПДБр':'BRCODE33','ПДБк':'BKCODE44'});
+    await d.doc('adminCodes/ALL').set({code:'220022'});
+    await d.doc(`sections/${S}/auth/codes`).set({'ПДБр':'330033','ПДБк':'440044'});
     await d.doc(`sections/${S}/auth/config`).set({on:!!on});
     await d.doc(`sections/${S}/parts/p_a`).set({x:1});
     await d.doc(`sections/${S}/parts/meta`).set({nm:'x'});
     await d.doc(`sections/${S}`).set({archivedAt:1});
-    await d.doc(`sections/${S}/members/pd1`).set({role:'ПД',name:'Б',code:'PDCODE22',revoked:false});
-    await d.doc(`sections/${S}/members/br1`).set({role:'ПДБр',name:'Д',code:'BRCODE33',revoked:false});
-    await d.doc(`sections/${S}/members/old1`).set({role:'ПДБк',name:'Х',code:'BKCODE44',revoked:true});
+    await d.doc(`sections/${S}/members/pd1`).set({role:'ПД',name:'Б',code:'220022',revoked:false});
+    await d.doc(`sections/${S}/members/br1`).set({role:'ПДБр',name:'Д',code:'330033',revoked:false});
+    await d.doc(`sections/${S}/members/old1`).set({role:'ПДБк',name:'Х',code:'440044',revoked:true});
     await d.doc('sections/sw-specs').set({a:1});
   })};
 const db=(uid,email)=>env.authenticatedContext(uid,{email}).firestore();
@@ -60,19 +60,20 @@ await no('Нийтийн хаяг горимыг өөрчлөхгүй',shared().
 await yes('Нийтийн хаяг горимыг уншина (хаалт харуулахад)',shared().doc(`sections/${S}/auth/config`).get());
 
 console.log('— Кодоор баталгаажих');
-await no('Буруу кодоор ПД болохгүй',M_(dev('n1'),'n1').set(mem('ПД','WRONG111')));
-await no('Ажилтны кодоор ПД болохгүй',M_(dev('n1'),'n1').set(mem('ПД','BRCODE33')));
-await no('ПДБр-ийн кодоор ПДБк болохгүй',M_(dev('n1'),'n1').set(mem('ПДБк','BRCODE33')));
+await no('Буруу кодоор ПД болохгүй',M_(dev('n1'),'n1').set(mem('ПД','111111')));
+await no('Ажилтны кодоор ПД болохгүй',M_(dev('n1'),'n1').set(mem('ПД','330033')));
+await no('ПДБр-ийн кодоор ПДБк болохгүй',M_(dev('n1'),'n1').set(mem('ПДБк','330033')));
 await no('Код тогтоогоогүй албан тушаал (ПР-5) болохгүй',M_(dev('n1'),'n1').set(mem('ПР-5','')));
-await no('Өөр хүний uid-аар бүртгэхгүй',M_(dev('n1'),'n2').set(mem('ПДБр','BRCODE33')));
-await no('Илүү талбартай (эрх нэмэх оролдлого) болохгүй',M_(dev('n1'),'n1').set(mem('ПДБр','BRCODE33',{admin:true})));
-await no('Хассан төлөвтэй өөрийгөө бүртгэхгүй',M_(dev('n1'),'n1').set(mem('ПДБр','BRCODE33',{revoked:true})));
-await no('Байхгүй албан тушаал болохгүй',M_(dev('n1'),'n1').set(mem('ADMIN','BRCODE33')));
-await yes('Мастерын кодоор ПД баталгаажна',M_(dev('n3'),'n3').set(mem('ПД','PDCODE22')));
-await no('6-аас богино код болохгүй',M_(dev('n7'),'n7').set(mem('ПДБр','BRC')));
-await yes('Өөр хэсгийн ПД ч админы НЭГ кодоор баталгаажна',db('m12','pd-12.m12@railway.mn').doc('sections/ПД-12/members/m12').set(mem('ПД','PDCODE22')));
-await no('Өөр хэсгийн ажилтан ПД-11-ийн ажилтны кодоор болохгүй',db('m13','pd-12.m13@railway.mn').doc('sections/ПД-12/members/m13').set(mem('ПДБр','BRCODE33')));
-await yes('ПДБр кодоор ПДБр баталгаажна',M_(dev('n1'),'n1').set(mem('ПДБр','BRCODE33')));
+await no('Өөр хүний uid-аар бүртгэхгүй',M_(dev('n1'),'n2').set(mem('ПДБр','330033')));
+await no('Илүү талбартай (эрх нэмэх оролдлого) болохгүй',M_(dev('n1'),'n1').set(mem('ПДБр','330033',{admin:true})));
+await no('Хассан төлөвтэй өөрийгөө бүртгэхгүй',M_(dev('n1'),'n1').set(mem('ПДБр','330033',{revoked:true})));
+await no('Байхгүй албан тушаал болохгүй',M_(dev('n1'),'n1').set(mem('ADMIN','330033')));
+await yes('Мастерын кодоор ПД баталгаажна',M_(dev('n3'),'n3').set(mem('ПД','220022')));
+await no('Тоон бус код болохгүй',M_(dev('n8'),'n8').set(mem('ПДБр','33OO33')));
+await no('6-аас богино код болохгүй',M_(dev('n7'),'n7').set(mem('ПДБр','330')));
+await yes('Өөр хэсгийн ПД ч админы НЭГ кодоор баталгаажна',db('m12','pd-12.m12@railway.mn').doc('sections/ПД-12/members/m12').set(mem('ПД','220022')));
+await no('Өөр хэсгийн ажилтан ПД-11-ийн ажилтны кодоор болохгүй',db('m13','pd-12.m13@railway.mn').doc('sections/ПД-12/members/m13').set(mem('ПДБр','330033')));
+await yes('ПДБр кодоор ПДБр баталгаажна',M_(dev('n1'),'n1').set(mem('ПДБр','330033')));
 await yes('Баталгаажсан утас өөрийн баримтаа уншина',M_(dev('n1'),'n1').get());
 
 console.log('— Ажилтан (ПДБр)');
@@ -82,8 +83,12 @@ await yes('ПДБр паспорт засна (солилт)',P_(br,'p_a').set({
 await no('ПДБр шинэ паспорт үүсгэхгүй',P_(br,'p_c').set({x:1}));
 await no('ПДБр паспорт устгахгүй',P_(br,'p_a').delete());
 await no('ПДБр ажилтны код уншихгүй',br.doc(`sections/${S}/auth/codes`).get());
-await no('ПДБр код тогтоохгүй',br.doc(`sections/${S}/auth/codes`).set({'ПР-5':'AAAABBBB'}));
+await no('ПДБр код тогтоохгүй',br.doc(`sections/${S}/auth/codes`).set({'ПР-5':'777888'}));
 await no('ПДБр бусдын жагсаалт уншихгүй',br.collection(`sections/${S}/members`).get());
+await yes('ПДБр 15 хоногийн дараа өөрийгөө кодоор сэргээнэ',M_(br,'br1').set({code:'330033',at:null,dev:'d2',dn:'iPhone'},{merge:true}));
+await no('Буруу кодоор өөрийгөө сэргээхгүй',M_(br,'br1').set({code:'123123',dev:'d3'},{merge:true}));
+await no('Сэргээхдээ нэрээ өөрчлөхгүй',M_(br,'br1').set({code:'330033',name:'Өөр'},{merge:true}));
+await no('Бусдын баримтыг сэргээхгүй',M_(br,'pd1').set({code:'220022'},{merge:true}));
 await no('ПДБр өөрийн албан тушаалыг өөрчлөхгүй',M_(br,'br1').set({role:'ПД'},{merge:true}));
 await no('ПДБр өөр хэсэгт хандахгүй',br.doc('sections/ПД-6/parts/p_a').get());
 
@@ -92,7 +97,7 @@ const pd=dev('pd1');
 await yes('ПД шинэ паспорт үүсгэнэ',P_(pd,'p_d').set({x:1}));
 await yes('ПД паспорт устгана',P_(pd,'p_d').delete());
 await yes('ПД ажилтны код уншина',pd.doc(`sections/${S}/auth/codes`).get());
-await yes('ПД код тогтооно',pd.doc(`sections/${S}/auth/codes`).set({'ПР-5':'AAAABBBB'},{merge:true}));
+await yes('ПД код тогтооно',pd.doc(`sections/${S}/auth/codes`).set({'ПР-5':'777888'},{merge:true}));
 await yes('ПД баталгаажсан утсыг жагсаана',pd.collection(`sections/${S}/members`).get());
 await yes('ПД утас хасна',M_(pd,'br1').set({revoked:true},{merge:true}));
 await no('ПД мастерын кодыг уншихгүй',pd.doc('adminCodes/ALL').get());
@@ -101,7 +106,8 @@ await no('ПД тэмдэглэл устгахгүй',pd.doc(`sections/${S}/log/
 
 console.log('— Хассан утас');
 await no('Хассан утас (ПДБр) уншихгүй',P_(dev('br1'),'p_a').get());
-await no('Хассан утас дахин өөрийгөө бүртгэхгүй',M_(dev('br1'),'br1').set(mem('ПДБр','BRCODE33')));
+await no('Хассан хүн кодоор өөрийгөө сэргээхгүй',M_(dev('br1'),'br1').set({code:'330033'},{merge:true}));
+await no('Хассан утас дахин өөрийгөө бүртгэхгүй',M_(dev('br1'),'br1').set(mem('ПДБр','330033')));
 await no('Хуучин хассан утас (ПДБк) уншихгүй',P_(dev('old1'),'p_a').get());
 
 console.log('— Горим асаалттай');
@@ -114,10 +120,10 @@ await yes('Нийтийн хаяг горимыг уншина (хаалт ха�
 await yes('Баталгаажсан ПДБр уншина',P_(dev('br1'),'p_a').get());
 await yes('Баталгаажсан ПДБр тэмдэглэл бичнэ',dev('br1').doc(`sections/${S}/log/a3`).set({t:'rec'}));
 await no('Тэмдэглэл засахгүй',dev('br1').doc(`sections/${S}/log/a3`).set({t:'x'}));
-await yes('Горим асаалттай ч кодоор баталгаажиж болно',M_(dev('n5'),'n5').set(mem('ПДБк','BKCODE44')));
+await yes('Горим асаалттай ч кодоор баталгаажиж болно',M_(dev('n5'),'n5').set(mem('ПДБк','440044')));
 
 console.log('— Админ');
-await yes('Админ мастерын код тогтооно',admin().doc('adminCodes/ALL').set({code:'NEWCODE9'}));
+await yes('Админ мастерын код тогтооно',admin().doc('adminCodes/ALL').set({code:'909090'}));
 await yes('Админ горим асаана/унтраана',admin().doc(`sections/${S}/auth/config`).set({on:false}));
 await yes('Админ хэсэг бүрийг уншина',P_(admin(),'p_a').get());
 await yes('Админ тэмдэглэл устгана',admin().doc(`sections/${S}/log/a3`).delete());

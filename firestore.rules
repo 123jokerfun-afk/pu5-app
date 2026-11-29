@@ -45,6 +45,20 @@ service cloud.firestore {
     // Шинэ паспорт үүсгэх, паспорт бүр мөсөн устгах: зөвхөн ПД
     function canManage(s) { return isAdmin() || isPD(s) || (owns(s) && !roleOn(s)); }
 
+    // Албан тушаалын код зөв эсэх: 6 оронтой тоо; ПД — adminCodes/ALL,
+    // бусад — тухайн хэсгийн ПД-ийн бичсэн auth/codes
+    function codeOk(s, role, c) {
+      return c is string && c.matches('^[0-9]{6}$') && (
+        (role == 'ПД'
+          && exists(/databases/$(database)/documents/adminCodes/ALL)
+          && c == get(/databases/$(database)/documents/adminCodes/ALL).data.code)
+        ||
+        (role in ['ПДБк','ПДБр','ПДБст','ПР-5']
+          && exists(/databases/$(database)/documents/sections/$(s)/auth/codes)
+          && c == get(/databases/$(database)/documents/sections/$(s)/auth/codes).data.get(role, ''))
+      );
+    }
+
     // Мастерын (ПД) баталгаажуулах код — adminCodes/ALL, бүх хэсэгт нэг. Зөвхөн админ
     match /adminCodes/{s} {
       allow read, write: if isAdmin();
@@ -90,17 +104,13 @@ service cloud.firestore {
           && request.resource.data.revoked == false
           && request.resource.data.keys().hasOnly(['role','name','code','dev','dn','at','revoked'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 60
-          && request.resource.data.code is string
-          && request.resource.data.code.size() >= 6 && request.resource.data.code.size() <= 16
-          && (
-            (request.resource.data.role == 'ПД'
-              && exists(/databases/$(database)/documents/adminCodes/ALL)
-              && request.resource.data.code == get(/databases/$(database)/documents/adminCodes/ALL).data.code)
-            ||
-            (request.resource.data.role in ['ПДБк','ПДБр','ПДБст','ПР-5']
-              && exists(/databases/$(database)/documents/sections/$(sectionId)/auth/codes)
-              && request.resource.data.code == get(/databases/$(database)/documents/sections/$(sectionId)/auth/codes).data.get(request.resource.data.role, ''))
-          );
+          && codeOk(sectionId, request.resource.data.role, request.resource.data.code);
+        // 15 хоног тутам кодоо дахин оруулахад хүн өөрийн баримтыг сэргээнэ:
+        // зөвхөн код, цаг, төхөөрөмж өөрчлөгдөнө; албан тушаал, хасалтыг өөрчлөхгүй
+        allow update: if signedIn() && request.auth.uid == uid
+          && resource.data.revoked != true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['code','at','dev','dn'])
+          && codeOk(sectionId, resource.data.role, request.resource.data.code);
         // Хасах (revoked) — ПД ба админ. Өөрөө өөрийнхөө эрхийг өөрчлөхгүй.
         allow update, delete: if isAdmin() || isPD(sectionId);
       }
