@@ -406,7 +406,7 @@ const t11=await page.evaluate(()=>{
     plan:!!(u.folders||[]).some(f=>(f.tracks||[]).some(t=>
       (t.sections||[]).some(s=>s.plan&&Object.keys(s.plan).length)))}});
 ok('Үүлний хэсгүүд зөв сална',
-   t11.ids.includes('meta')&&t11.ids.includes('main')&&
+   t11.ids.includes('meta')&&t11.ids.some(x=>/^m_/.test(x))&&!t11.ids.includes('main')&&
    t11.ids.some(x=>/^p_/.test(x))&&t11.ids.some(x=>/^s_/.test(x)),
    JSON.stringify(t11.ids));
 ok('Задраад бүх дэр бүтэн',t11.sl,String(t11.sl));

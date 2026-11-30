@@ -15742,10 +15742,19 @@ function _hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt
   return h.toString(36)+':'+s.length}
 
 /* Шахсан DB → хэсгүүд */
+/* Гол зам км бүрээр тусдаа баримт (m_<км id>), v223. Өмнө нь хэсгийн
+   бүх гол зам ганц parts/main баримтад байсан тул солилтын бүртгэл
+   хуримтлагдаад 1 МиБ хязгаарт хүрэх байв (21 км ≈ дэрний 33%, 30 км ≈
+   20% солигдоход). Км нэг бүр ≈ 6 КБ, бүх дэр нь солигдсон ч ≈ 130 КБ.
+   Км-ийн дарааллыг meta.mo хадгална (индекс нь км-д байвал км нэмэхэд
+   бүх баримт дахин бичигдэнэ). id-гүй хуучин км л parts/main-д үлдэнэ. */
 function _splitDB(p){
-  const parts={};
-  parts.meta={location:p.location||'',v:p.v||3,rpt:p.rpt||{},sinc:p.sinc||[]};
-  parts.main={main:p.main||[]};
+  const parts={},main=p.main||[];
+  parts.meta={location:p.location||'',v:p.v||3,rpt:p.rpt||{},sinc:p.sinc||[],
+    mo:main.filter(u=>u&&u.id).map(u=>String(u.id))};
+  const noId=[];
+  main.forEach(u=>{if(u&&u.id)parts[_partId('m',u.id)]={mk:u};else if(u)noId.push(u)});
+  if(noId.length)parts.main={main:noId};
   (p.folders||[]).forEach(f=>{if(f&&f.id)parts[_partId('p',f.id)]={folder:f}});
   (p.sw||[]).forEach(f=>{if(f&&f.id)parts[_partId('s',f.id)]={sw:f}});
   return parts
@@ -15753,15 +15762,27 @@ function _splitDB(p){
 /* Хэсгүүд → шахсан DB (Шат 2-т унших, одоо шалгахад ашиглана) */
 function _joinParts(parts){
   const out={location:'',v:3,tracks:[],folders:[],main:[],sw:[],rpt:{},sinc:[]};
-  const fo=[],sw=[];
+  const fo=[],sw=[],km=[];let legacy=[],mo=[];
   Object.keys(parts).forEach(k=>{
     const d=parts[k]; if(!d)return;
     if(k==='meta'){out.location=d.location||'';out.v=d.v||3;out.rpt=d.rpt||{};
-      out.sinc=Array.isArray(d.sinc)?d.sinc:[]}
-    else if(k==='main')out.main=Array.isArray(d.main)?d.main:[];
+      out.sinc=Array.isArray(d.sinc)?d.sinc:[];mo=Array.isArray(d.mo)?d.mo:[]}
+    else if(k==='main')legacy=Array.isArray(d.main)?d.main:[];
+    else if(d.mk)km.push(d.mk);
     else if(d.folder)fo.push(d.folder);
     else if(d.sw)sw.push(d.sw);
   });
+  // Км-ийн баримт байвал хуучин parts/main-аас зөвхөн id-гүйг авна:
+  // шинэчлэгдээгүй утас тэнд бүх км-ийг бичиж болзошгүй, давхардуулахгүй.
+  // Км-ийн баримт огт байхгүй бол хуучин бүтэц — бүгдийг нь авна.
+  if(km.length){
+    const ix=new Map(mo.map((id,i)=>[String(id),i]));
+    // meta.mo-д байхгүй км (өөр утас зэрэг нэмсэн) — дугаараар нь сүүлд
+    km.sort((a,b)=>{const ia=ix.has(String(a.id))?ix.get(String(a.id)):1e9,
+      ib=ix.has(String(b.id))?ix.get(String(b.id)):1e9;
+      return ia-ib||(+a.num||0)-(+b.num||0)});
+    out.main=km.concat(legacy.filter(u=>u&&!u.id))
+  }else out.main=legacy;
   out.folders=fo; out.sw=sw; return out
 }
 /* Эрэмбэ хамаарахгүй харьцуулалт */
@@ -15882,13 +15903,27 @@ function _writeParts(packed){
   if(!simple.length&&!merged.length&&!dels.length)return Promise.resolve(0);
 
   const now={};
-  const simpleP=(simple.length||dels.length)?(()=>{
-    const batch=fbDb.batch();
-    simple.forEach(({id,data})=>{
-      let d=data;try{d=Object.assign({u:firebase.firestore.FieldValue.serverTimestamp()},d)}catch(e){}
-      batch.set(col.doc(id),d)});
-    dels.forEach(id=>batch.delete(col.doc(id)));
-    return batch.commit().then(()=>{simple.forEach(({id,h})=>{now[id]=h})})
+  /* Firestore-ын багц 500 үйлдлээс хэтрэхгүй — гол замыг км-ээр хуваасан
+     тул анхны шилжилтэд 100+ баримт нэг дор бичигдэнэ. Устгал хамгийн
+     сүүлийн багцад: хуучин parts/main шинэ км-үүдээс өмнө устаж, уншигч
+     хоосон гол зам харахаас сэргийлнэ. */
+  const simpleP=(simple.length||dels.length)?(async()=>{
+    // Хуучин нэгдсэн parts/main-ийг тусад нь, алдааг залгиж устгана:
+    // дүрэм шинэчлэгдээгүй бол ПД-ээс бусдад устгал хориотой, тэгвэл
+    // бүх багц унаж ажил хадгалагдахгүй болно. Үлдсэн ч _joinParts
+    // км-ийн баримт байхад түүнийг үл тоомсорлоно.
+    const legacyDel=dels.includes('main')&&Object.keys(parts).some(k=>k.startsWith('m_'));
+    const ops=simple.map(o=>({o})).concat(dels.filter(id=>!(legacyDel&&id==='main')).map(id=>({del:id})));
+    for(let i=0;i<ops.length;i+=400){
+      const batch=fbDb.batch();
+      ops.slice(i,i+400).forEach(x=>{
+        if(x.del){batch.delete(col.doc(x.del));return}
+        let d=x.o.data;try{d=Object.assign({u:firebase.firestore.FieldValue.serverTimestamp()},d)}catch(e){}
+        batch.set(col.doc(x.o.id),d)});
+      await batch.commit()
+    }
+    if(legacyDel){try{await col.doc('main').delete()}catch(e){}}
+    simple.forEach(({id,h})=>{now[id]=h})
   })():Promise.resolve();
 
   const unitHashes=_loadUnitHashes();
@@ -17700,7 +17735,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.29·222';
+const APP_BUILD='2026.11.30·223';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
