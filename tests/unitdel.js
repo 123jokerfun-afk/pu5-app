@@ -107,16 +107,19 @@ await page.evaluate(async()=>{
 await sortServer();
 await page.evaluate(()=>{
   // Нэвтрэлтийн адил: сервэрээс уншиж задлаад, hash кэшийг түүгээр дэвшүүлнэ
-  const k='sections/'+_sectionCode+'/parts/main';
-  const m=JSON.parse(JSON.stringify(__fbStore[k])).main;
+  // v223: км бүр тусдаа баримт (parts/m_<id>)
+  const pre='sections/'+_sectionCode+'/parts/m_';
+  const m=Object.keys(__fbStore).filter(k=>k.startsWith(pre)&&k.indexOf('/',pre.length)<0)
+    .map(k=>JSON.parse(JSON.stringify(__fbStore[k])).mk);
   const d=_unpackDB({folders:[],sw:DB.sw,main:m});
   DB.main=d.main;
   _syncUnitHashesFrom(DB);
   DB.main=DB.main.filter(t=>t.id!=='M1');
 });
 await push();
-let m=await srv('main');
-const mids=m&&m.main?m.main.map(t=>t.id):[];
+const mids=[];
+if(await srv('m_M1'))mids.push('M1');
+if(await srv('m_M2'))mids.push('M2');
 ok('Нэвтэрсний дараа устгасан гол замын M1 сервэрээс устав',!mids.includes('M1'),mids.join(','));
 ok('M2 хэвээр',mids.includes('M2'),mids.join(','));
 

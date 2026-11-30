@@ -29,7 +29,7 @@ const rt=await page.evaluate(()=>{
     dReplKept:JSON.stringify((((back.sw||[])[0]||{}).turnouts||[{}])[0].dRepl||{}),
     loc:back.location, rpt:JSON.stringify(back.rpt)}});
 ok('Хуваагаад нийлүүлэхэд ЯГ адилхан',rt.same);
-ok('Хэсгүүд зөв нэрлэгдэв',rt.ids.includes('meta')&&rt.ids.includes('main')
+ok('Хэсгүүд зөв нэрлэгдэв',rt.ids.includes('meta')&&rt.ids.includes('m_km-12')&&!rt.ids.includes('main')
   &&rt.ids.some(i=>i.startsWith('p_'))&&rt.ids.some(i=>i.startsWith('s_')),JSON.stringify(rt.ids));
 ok('Паспортууд бүрэн',rt.nFold>0,'дэр='+rt.nFold+' сум='+rt.nSw+' км='+rt.nMain);
 ok('Солилтын бүртгэл хэвээр',/2026-05-12/.test(rt.replKept)&&/"s":1/.test(rt.replKept),rt.replKept);

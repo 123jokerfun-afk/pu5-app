@@ -91,11 +91,19 @@ await no('Сэргээхдээ нэрээ өөрчлөхгүй',M_(br,'br1').set
 await no('Бусдын баримтыг сэргээхгүй',M_(br,'pd1').set({code:'220022'},{merge:true}));
 await no('ПДБр өөрийн албан тушаалыг өөрчлөхгүй',M_(br,'br1').set({role:'ПД'},{merge:true}));
 await no('ПДБр өөр хэсэгт хандахгүй',br.doc('sections/ПД-6/parts/p_a').get());
+// v223: гол зам км бүрээр тусдаа баримт — ажлын явцад хэн ч үүсгэнэ
+await yes('ПДБр гол замын км-ийн баримт үүсгэнэ (m_)',P_(br,'m_k1').set({mk:{id:'k1'}}));
+await yes('ПДБр хуучин нэгдсэн гол замыг (main) устгана — шилжүүлэлт',
+  (async()=>{await env.withSecurityRulesDisabled(c=>c.firestore().doc(`sections/${S}/parts/main`).set({main:[]}));
+    return P_(br,'main').delete()})());
+await no('ПДБр км-ийн баримт устгахгүй (зам устгах — ПД)',P_(br,'m_k1').delete());
+await no('ПДБр «m_» гэсэн хоосон нэртэй баримт үүсгэхгүй',P_(br,'m_').set({x:1}));
 
 console.log('— Мастер (ПД)');
 const pd=dev('pd1');
 await yes('ПД шинэ паспорт үүсгэнэ',P_(pd,'p_d').set({x:1}));
 await yes('ПД паспорт устгана',P_(pd,'p_d').delete());
+await yes('ПД км-ийн баримт устгана',P_(pd,'m_k1').delete());
 await yes('ПД ажилтны код уншина',pd.doc(`sections/${S}/auth/codes`).get());
 await yes('ПД код тогтооно',pd.doc(`sections/${S}/auth/codes`).set({'ПР-5':'777888'},{merge:true}));
 await yes('ПД баталгаажсан утсыг жагсаана',pd.collection(`sections/${S}/members`).get());

@@ -80,7 +80,8 @@ const r=await page.evaluate(async()=>{
 });
 
 ok('Паспорт бүр тусдаа баримттай',
-  JSON.stringify(r.keys)==='["main","meta","p_fA","p_fB"]',JSON.stringify(r.keys));
+  JSON.stringify(r.keys)==='["meta","p_fA","p_fB"]',   // гол зам хоосон — км-ийн баримт үүсэхгүй (v223)
+  JSON.stringify(r.keys));
 ok('Утас 1-ийн засвар үлдэв (Хавар)',r.a==='bad','a='+r.a);
 ok('Утас 2-ийн засвар үлдэв (Намар)',r.b==='tbd','b='+r.b);
 ok('Хоёулаа зэрэг хадгалагдав — дарж устгаагүй',r.a==='bad'&&r.b==='tbd');

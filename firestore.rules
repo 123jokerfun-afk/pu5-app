@@ -75,10 +75,15 @@ service cloud.firestore {
 
       match /parts/{partId} {
         allow read, update: if canUse(sectionId);
-        // meta, main нь эхний удаа автоматаар үүсдэг; паспорт (p_, s_) — ПД
+        // meta, main, гол замын км (m_, v223) нь ажлын явцад автоматаар
+        // үүсдэг — км нэмэх эрх ПДБк-д ч бий; паспорт (p_, s_) — ПД
         allow create: if canUse(sectionId)
-          && (partId == 'meta' || partId == 'main' || canManage(sectionId));
-        allow delete: if canManage(sectionId);
+          && (partId == 'meta' || partId == 'main' || partId.matches('m_.+')
+              || canManage(sectionId));
+        // Хуучин нэгдсэн гол зам (main) км-ээр хуваагдсаны дараа устна —
+        // шилжүүлэлт хэний ч утсанд явагдаж болно
+        allow delete: if canManage(sectionId)
+          || (partId == 'main' && canUse(sectionId));
       }
 
       // Үйл ажиллагааны тэмдэглэл: уншина, нэмнэ; засах/устгах — админ
