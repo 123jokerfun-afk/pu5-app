@@ -6,18 +6,38 @@
   const listeners = {};       // зам эсвэл бүлгийн зам -> дуудагчид
   function tsNow(){const d=Date.now();return {toMillis:()=>d,toDate:()=>new Date(d)}}
   function clone(v){return JSON.parse(JSON.stringify(v))}
+  // Жинхэнэ Firestore-ын адил data() бүр ШИНЭ хуулбар буцаана. Өмнө нь
+  // хадгалсан объектыг өөрийг нь буцаадаг байсан тул апп хүлээн авсан
+  // өгөгдлийг _unpackDB-ээр байранд нь задлахад «сервэр» утасны DB-тэй
+  // нэг объект болж, илгээгдээгүй бүртгэл сервэрт аль хэдийн харагддаг
+  // байв — илгээлт, хүлээн авалтын алдааг тестээс нууж байв
+  // (tests/holdremote.js 5). Timestamp-ийг (toMillis) хэвээр нь өгнө.
+  function cloneOut(v){
+    if(Array.isArray(v))return v.map(cloneOut);
+    if(v&&typeof v==='object'){
+      if(typeof v.toMillis==='function')return v;
+      const o={};for(const k in v)o[k]=cloneOut(v[k]);return o}
+    return v
+  }
+  // Жинхэнэ Firestore-ын адил буцаасан функц нь сонсогчийг ҮНЭХЭЭР хасна.
+  // Өмнө нь хоосон функц байсан тул гарсны дараа (эсвэл дахин нэвтэрсний
+  // дараа) хуучин сонсогч ажилласаар, аппын _unpackDB хадгалсан өгөгдлийг
+  // байранд нь задалж эвдэх боломжтой байв (tests/kmconc.js илрүүлэв).
+  function listen(k,a,b){const f=typeof a==='function'?a:b;
+    (listeners[k]=listeners[k]||[]).push(f);
+    return function(){const l=listeners[k]||[],i=l.indexOf(f);if(i>=0)l.splice(i,1)}}
 
   function colSnap(path){
     const pre=path+'/';
     const ids=Object.keys(store).filter(k=>k.indexOf(pre)===0
       && k.slice(pre.length).indexOf('/')<0);
-    const docs=ids.map(k=>({id:k.slice(pre.length),data:()=>store[k]}));
+    const docs=ids.map(k=>({id:k.slice(pre.length),data:()=>cloneOut(store[k])}));
     return {empty:docs.length===0,size:docs.length,docs:docs,
       metadata:{hasPendingWrites:false},
       forEach(f){docs.forEach(f)}};
   }
   function fireCol(path){
-    (listeners['col:'+path]||[]).forEach(f=>{try{f(colSnap(path))}catch(e){}});
+    (listeners['col:'+path]||[]).slice().forEach(f=>{try{f(colSnap(path))}catch(e){}});
   }
   // Дүрмийн дуурайлт (заавал биш): тест window.__fbRule(op,path,data,user)
   // тавьбал false буцаасан үйлдэл permission-denied-ээр татгалзагдана
@@ -29,22 +49,23 @@
   function docRef(path,ctx){
     return {
       get(){const d=deny('get',path,null,ctx);if(d)return d;return Promise.resolve({exists:!!store[path],id:path.split('/').pop(),
-        data:()=>store[path],metadata:{hasPendingWrites:false}})},
+        data:()=>cloneOut(store[path]),metadata:{hasPendingWrites:false}})},
       set(v,opt){
         const dn=deny(store[path]?'update':'create',path,v,ctx);if(dn)return dn;
         const cur=(opt&&opt.merge&&store[path])?store[path]:{};
         store[path]=Object.assign({},cur,clone(v));
         store[path].updatedAt=tsNow();
         if(v&&v.u!==undefined)store[path].u=tsNow();
-        (listeners[path]||[]).forEach(f=>{try{f({exists:true,data:()=>store[path],
+        (listeners[path]||[]).slice().forEach(f=>{try{f({exists:true,data:()=>cloneOut(store[path]),
           metadata:{hasPendingWrites:false}})}catch(e){}});
         fireCol(path.split('/').slice(0,-1).join('/'));
         return Promise.resolve()},
       delete(){const dn=deny('delete',path,null,ctx);if(dn)return dn;delete store[path];
         fireCol(path.split('/').slice(0,-1).join('/'));return Promise.resolve()},
-      onSnapshot(a,b){listeners[path]=listeners[path]||[];
-        listeners[path].push(typeof a==='function'?a:b);return function(){}},
-      collection(c){return colRef(path+'/'+c,ctx)}
+      onSnapshot(a,b){return listen(path,a,b)},
+      collection(c){return colRef(path+'/'+c,ctx)},
+      // Багцын урьдчилсан шалгалтад (дүрэм татгалзах эсэх) — доорх batch()
+      __deny(op,v){return deny(op==='delete'?'delete':(store[path]?'update':'create'),path,v,ctx)}
     }
   }
   function colRef(path,ctx){
@@ -68,19 +89,23 @@
       orderBy(f,d){return q(f,d,0)},
       limit(n){return q(null,null,n)},
       get(){const d=deny('list',path,null,ctx);if(d)return d;return Promise.resolve(colSnap(path))},
-      onSnapshot(a,b){const k='col:'+path;listeners[k]=listeners[k]||[];
-        listeners[k].push(typeof a==='function'?a:b);return function(){}}
+      onSnapshot(a,b){return listen('col:'+path,a,b)}
     }
   }
   const mkFs=function(ctx){return {
     settings(){},
     enablePersistence(){return Promise.resolve()},
     collection(c){return colRef(c,ctx)},
+    // Жинхэнэ Firestore-ын адил АТОМИК: нэг үйлдлийг дүрэм татгалзвал
+    // аль нь ч бичигдэхгүй. Өмнө нь бусад нь бичигдээд зөвхөн татгалзсан
+    // нь алгасагддаг байсан тул «багц бүхэлдээ унах» алдааг тест харахгүй байв.
     batch(){
       const ops=[];
-      return {set(ref,v){ops.push(()=>ref.set(v));return this},
-              delete(ref){ops.push(()=>ref.delete());return this},
-              commit(){return Promise.all(ops.map(f=>f()))}}
+      return {set(ref,v){ops.push({ref,op:'set',v});return this},
+              delete(ref){ops.push({ref,op:'delete'});return this},
+              commit(){
+                for(const o of ops){const d=o.ref.__deny&&o.ref.__deny(o.op,o.v);if(d)return d}
+                return Promise.all(ops.map(o=>o.op==='set'?o.ref.set(o.v):o.ref.delete()))}}
     },
     // Жинхэнэ Firestore-ын адил атомик биш (нэг мөрөнд ажилладаг тул
     // шаардлагагүй) — зөвхөн get/set/delete API-ийг дэмжинэ, апп

@@ -11,6 +11,8 @@ const RUNS=[
   ['fuzz',['3','150']],
   ['fuzz',['4','150']],
   ['fuzz',['5','150']],
+  ['rolefuzz',['1','220']],
+  ['rolefuzz',['2','220']],
 ];
 for(const [f,args] of RUNS){
   let out='';

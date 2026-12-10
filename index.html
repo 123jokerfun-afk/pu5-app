@@ -4401,6 +4401,16 @@ function _unpackDB(db){
 }
 let _currentUser=null,_sectionCode=null,_isAdmin=false;
 let _syncUnsub=null,_saveTimer=null,_localWriting=false;
+// saveDB бүрд нэмэгдэнэ. Илгээлт дуусахад энэ тоо илгээлт эхэлснээс хойш
+// өөрчлөгдөөгүй бол л «илгээгдээгүй» тэмдгийг арилгана. Өмнө нь 4G дээр
+// илгээж байх зуур хийсэн бүртгэлийн тэмдгийг өмнөх илгээлт арилгадаг
+// байв: апп тэр мөчид хаагдвал (утас унтраах, iOS апп хаах) бүртгэл
+// зөвхөн утсанд үлдэж, дараагийн нэвтрэлтэд үүлнийхээр дарагдаж алга болно.
+let _editGen=0;
+// Үүлэнд бодитоор бичих бүрд (_writeParts) нэмэгдэнэ. Барьсан шинэчлэлт
+// (_heldRemote) барьснаас хойш энэ утас бичсэн бол хуучирсан гэсэн үг —
+// _flushHeld-ийн тайлбарыг үз.
+let _pushGen=0;
 
 function _codeToEmail(code){
   // "ПД-6" → "pd-6@railway.mn", "ADMIN" → "admin@railway.mn"
@@ -4825,6 +4835,7 @@ function saveDB(){
   if(activeFolderId){const f=DB.folders.find(x=>x.id===activeFolderId);if(f)f.tracks=DB.tracks}
   const packed=_packDB(DB);
   _lsWrite(packed);
+  _editGen++;
   if(!fbDb||!_sectionCode)return;
   // Утсанд бичигдсэн ч үүлэнд хараахан очоогүй гэж тэмдэглэнэ.
   // Амжилттай бичигдэхэд л арилна — ингэснээр алдагдсан өөрчлөлт мэдэгдэнэ.
@@ -4839,9 +4850,9 @@ function saveDB(){
     const _lim=_lastPartMax;   // хязгаар хэсэг тус бүрд хамаарна
     if(_lim>DOC_LIMIT){_tooBig(_lim);return}
     _localWriting=true;
-    const sc=_sectionCode;
+    const sc=_sectionCode,g=_editGen,t0=Date.now();
     _pushCloud(_p)
-      .then(()=>{_dirtyClear(sc);_lastSaveErr='';
+      .then(()=>{_pushDone(sc,g,t0);_lastSaveErr='';
         setTimeout(()=>{_localWriting=false},600)})
       .catch(e=>{console.error('Save err:',e);
         _lastSaveErr=(e&&e.message)||String(e);_localWriting=false;
@@ -5200,7 +5211,7 @@ function goHome(){
   // Салбар замаас орж ирсэн бол өртөөний нүүр рүү биш, тийшээ буцна
   if(_brMode){_brMode=false;showView('brHomeView',true);renderBrHome();return}
   _hubTo(false);
-  _navBack=true;showView('homeView');
+  showView('homeView');
   const ts=document.getElementById('tracksSection');
   if(ts)ts.style.display=activeFolderId?'block':'none';
   renderHome()
@@ -5212,7 +5223,6 @@ function backFromTrack(){
 }
 function goTrack(){_fromConsec=false;
   _revLeave();                         // үеэс гарлаа — дугаар эргэнэ
-  _navBack=true;
   showView('trackView');renderTrackView();
   // Сая гарсан үе рүү гүйлгэнэ — 50 үетэй замд дахин хайх нь ажил удаашруулна
   _scrollToSec(activeSectionId)
@@ -5787,6 +5797,10 @@ async function applyKmBulk(){
 // УДААН ДАРЖ УСТГАХ (өртөөний зам / гол замын км)
 // ══════════════════════════════════════════════
 async function confirmDeleteTrack(tid){
+  // Удаан дарах нь дотоод «Устгах» товчийн (deleteTrack) товчлол — эрх
+  // нь адил (зөвхөн ПД). Өмнө нь шалгаагүй тул ямар ч албан тушаалтан
+  // замын карт, км-ийн мөр дээр удаан дарж устгаж чаддаг байв.
+  if(!_need('del'))return;
   const t=getTrack(tid);if(!t)return;
   const n=(isMainTrack(t)?analyzeMainTrack(t):analyzeTrack(t)).total;
   const msg=`${trackLabelAcc(t)} устгах уу?`+(n?` ${n} дэрийн бүртгэл устана.`:'');
@@ -6242,6 +6256,9 @@ function openPlanModal(){
   closeModal('editSleeperModal');openModal('planModal')
 }
 function savePlan(m){
+  // Нээгч (openPlanModal, openSwSlPlan) шалгадаг ч цонх нээлттэй үлдсэн
+  // үед (албан тушаал солигдох гэх мэт) мөн хамгаална — ПД, ПДБк
+  if(!_need('plan'))return;
   if(_planMode==='swsl')return saveSwSlPlan(m);
   const sec=activeSec();if(!sec||editIdx<0)return;
   const idx=editIdx;
@@ -6250,6 +6267,7 @@ function savePlan(m){
   showToast(`#${idx+1} → ${matLabel(m)} дэрээр солихоор төлөвлөв`,2600)
 }
 function clearPlan(){
+  if(!_need('plan'))return;
   if(_planMode==='swsl')return clearSwSlPlan();
   const sec=activeSec();if(!sec||editIdx<0)return;
   const idx=editIdx;clearPlanAt(sec,idx);
@@ -6342,9 +6360,13 @@ function derInc(){if(!Array.isArray(DB.sinc))DB.sinc=[];return DB.sinc}
 function derIncN(){return derInc().reduce((s,r)=>s+(+r.n||0),0)}
 // f=null → Гол замын нийтлэг сан. f өгвөл тухайн паспортын ӨӨРИЙНХ нь
 // орлого (нийтлэг Гол замынхыг ХАМРАХГҮЙ — тэрийг derIncCombinedN нэмнэ).
-function derIncFor(f){
+// mk — нэмэх гэж байгаа бол (push) хоосон жагсаалтыг паспортад холбоно.
+// Уншихад (дэлгэц зурах) паспортыг ӨӨРЧЛӨХГҮЙ: өмнө нь зурах бүрд
+// sinc-гүй паспортад [] нэмж, хүлээн авсан паспортыг «өөрчлөгдсөн» болгож
+// дараагийн хадгалалтад бүтнээр нь дахин илгээдэг байв (tests/kmconc.js).
+function derIncFor(f,mk){
   if(!f)return derInc();
-  if(!Array.isArray(f.sinc))f.sinc=[];
+  if(!Array.isArray(f.sinc)){if(!mk)return [];f.sinc=[]}
   return f.sinc
 }
 function derIncNFor(f){return derIncFor(f).reduce((s,r)=>s+(+r.n||0),0)}
@@ -6490,7 +6512,7 @@ function saveDerInc(){
   if(isNaN(n)||n<=0){showToast('Дэрийн тоогоо оруулна уу',2400);return}
   const p=x=>(x<10?'0':'')+x;
   const f=_derTargetFolder();
-  derIncFor(f).push({id:'d-'+uid(),d:_derY+'-'+p(_derM)+'-'+p(_derD),n});
+  derIncFor(f,true).push({id:'d-'+uid(),d:_derY+'-'+p(_derM)+'-'+p(_derD),n});
   saveDB();closeModal('derIncAddModal');renderDerInc();renderDerWrap();renderDerWrapFolder();
   if(isBrFolder())renderBrHome();
   showToast(`✓ ${n} дэр орлогод авлаа · үлдэгдэл ${derStockFor(f)}`,3000)
@@ -7204,6 +7226,25 @@ function _revLeave(quiet){
   const n=(sec.sleepers||[]).length;
   if(n>1&&!quiet)showToast(`${sec.label}: дугаар эргэлээ (#1 ↔ #${n})`,2400)
 }
+/* Өөр утасны шинэчлэлтийг хүлээн авахад (_applyRemote) DB бүхэлдээ шинэ
+   объект болно. Ухарч бүртгэж буй үе нээлттэй бол түүнийг шинэ объект дээр
+   ЯВАХ дараалалд нь буцааж эргүүлнэ. Өмнө нь _migrateDB rw-тэй үеийг (апп
+   унасны дараах сэргээлт) жинхэнэ дараалалд оруулчихдаг байсан тул дэлгэц
+   явах дарааллаар, өгөгдөл жинхэнэ дарааллаар үлдэж, дараагийн дэр БУРУУ
+   төгсгөлд нэмэгддэг байв. _revOpen хуучин объект руу заасаар байсан тул
+   үеэс гарахад ч юу ч эргэхгүй. Хоёр утас нэг хэсэгт зэрэг ажиллахад
+   (ПД, ПДБк) байнга тохиолдоно (tests/revremote.js).
+   Хадгалахгүй: сервэрт энэ утасны илгээсэн ухарсан хувилбар аль хэдийн бий;
+   hash-ийг (_syncPartHashesFrom) үүний ДАРАА тооцдог тул таарна. */
+function _revRelink(){
+  const old=_revOpen;if(!old)return;
+  _revOpen=null;
+  if((document.querySelector('.view.active')||{}).id!=='recordView')return;
+  let sec=null;try{sec=activeSec()}catch(e){}
+  if(!sec||sec.id!==old.id||!isRevTrack())return;
+  if(!sec.rw){_revSwap(sec);sec.rw=1}
+  _revOpen=sec
+}
 /* Утас унтраад АСАХАД (эсвэл bfcache-ээс буцахад) ЯВАХ дарааллыг
    сэргээнэ. Унтрахад _revLeave үеийг жинхэнэ дараалалд оруулж
    хадгалдаг — апп арын дэвсгэрт алагдсан ч паспорт зөв үлдэнэ. Гэвч
@@ -7421,7 +7462,9 @@ async function deleteSection(tid,sid){
 // OVERRIDE
 // ══════════════════════════════════════════════
 let _ovSecId=null;
+// Үеийн дэрийн тоог гараар засах нь бүртгэл — «бүртгэх» эрхтэйд л (ПД, ПДБк)
 function openOverrideModal(secId){
+  if(!_need('rec'))return;
   const t=activeTrack();if(!t)return;
   const sec=t.sections.find(s=>s.id===secId);if(!sec)return;
   _ovSecId=secId;
@@ -7446,6 +7489,7 @@ function updateOvPct(){
   document.getElementById('ovTotalVal').textContent=total;
 }
 function saveOverride(){
+  if(!_need('rec'))return;
   const t=activeTrack();if(!t||!_ovSecId)return;
   const sec=t.sections.find(s=>s.id===_ovSecId);if(!sec)return;
   const wood=parseInt(document.getElementById('ovWood').value)||0;
@@ -7459,6 +7503,7 @@ function saveOverride(){
   showToast(`✓ "${sec.label}" → ${pct.toFixed(1)}% хадгалагдлаа`)
 }
 async function clearOverride(){
+  if(!_need('rec'))return;
   const t=activeTrack();if(!t||!_ovSecId)return;
   const sec=t.sections.find(s=>s.id===_ovSecId);if(!sec)return;
   if(!await appConfirm('Гараар оруулсан өгөгдлийг арилгаад бүртгэлийн тооцоог ашиглах уу?'))return;
@@ -8075,7 +8120,9 @@ function pickSecFast(f){
   document.querySelectorAll('#stFastGrid .fast-btn').forEach(b=>
     b.classList.toggle('selected',b.dataset.f===f))
 }
+// Курсороос хойших дэрийн төрлийг солих нь бүртгэл (openTypeModal-тай адил)
 function openSecType(){
+  if(!_need('rec'))return;
   const sec=activeSec(),t=activeTrack();if(!sec)return;
   // Одоо таарсан байрлал дээрх төрлийг харуулна
   const cur=drumCursor();
@@ -8088,6 +8135,7 @@ function openSecType(){
   openModal('secTypeModal')
 }
 async function saveSecType(){
+  if(!_need('rec'))return;
   const sec=activeSec(),t=activeTrack();if(!sec)return;
   // Одоо таарсан байрлалаас ХОЙШ шинэ төрөл үйлчилнэ.
   // Түүнээс өмнөх дэрүүд бүртгэсэн төрлөө хэвээр хадгална.
@@ -8943,7 +8991,6 @@ function renderTrackSummaryHTML(t){
     </div></div>`
 }
 function backFromSummary(){
-  _navBack=true;
   if(summaryBack==='track'){showView('trackView');renderTrackView()}
   else if(summaryBack==='record')showView('recordView')
   else goHome()
@@ -11074,6 +11121,16 @@ async function cloudReload(silent){
       _unsentBanner(_cms);return
     }
     DB=_unpackDB(raw);_migrateDB();
+    // Доор нээлттэй паспортыг хаадаг (activeFolderId=null) тул ухарсан үе
+    // (_revOpen) хуучин объект руу заасаар үлдэж, дараа нь _revLeave дэмий
+    // эргүүлж хадгалахгүй. _migrateDB шинэ DB-д жинхэнэ дарааллыг сэргээсэн.
+    _revOpen=null;
+    // Хүлээн авсан төлөвөөр hash-ийг шинэчилнэ (нэвтрэлт, _applyRemote-той
+    // адил). Өмнө нь энд нэгжийн hash шинэчлэгддэггүй байсан тул дараагийн
+    // илгээлт хуучин суурьтай харьцуулж, хооронд нь өөр утасны засварласан
+    // замыг хүлээн авсан (хуучирсан) хувилбараар дарж бичих боломжтой байв.
+    if(doc.__srv)_syncPartHashesFrom(DB,doc.__srv);
+    {const _cDB=DB;setTimeout(()=>_syncUnitHashesFrom(_cDB),0)}
     if(!DB.folders)DB.folders=[];
     _cloudLoaded=true;_cloudHadData=_dbHasData(DB);
     activeFolderId=null;DB.tracks=[];
@@ -11117,6 +11174,7 @@ async function _afterLoginInner(){
   let _locDB=null;
   try{const _d=_lsRead();if(_d)_locDB=_unpackDB(_d)}catch(e){}
   const _dt=_dirtyAt(),_hasLoc=!!(_dt&&_locDB&&_dbHasData(_locDB));
+  let _adSrv=null,_adDB=null;   // үүлнийхийг бүтнээр хүлээн авсан бол
   try{
     const doc=await _readCloud(3);
     if(doc.exists&&doc.data()&&doc.data().db){
@@ -11152,6 +11210,7 @@ async function _afterLoginInner(){
         // гүйцэтгэнэ (_writeParts хоосон кэштэй ч гэсэн аюулгүй эхэлдэг).
         const _cloudDB=DB;
         setTimeout(()=>_syncUnitHashesFrom(_cloudDB),0);
+        _adSrv=doc.__srv||null;_adDB=DB;
         // ★ Үүлэн дэх нь ХООСОН атлаа утсанд өгөгдөл байвал утсан дахийг
         //   сэргээж, үүлэн рүү буцааж илгээнэ. Хоосноор дарж бичихгүй.
         if(!_cloudHadData&&_locDB&&_dbHasData(_locDB)){
@@ -11184,6 +11243,9 @@ async function _afterLoginInner(){
   const _eb=document.getElementById('errBanner');
   if(_eb&&_eb.textContent.indexOf('татаж байна')>=0)_eb.remove();
   _migrateDB();
+  // Үүлнийхийг хүлээн авсан бол хэсгийн hash-ийг түүгээр сольно —
+  // утсан дахийг сэргээсэн (DB=_locDB) бол ҮГҮЙ: тэр ажлыг илгээх ёстой
+  if(_adSrv&&DB===_adDB)_syncPartHashesFrom(DB,_adSrv);
   if(!DB.folders)DB.folders=[];
   _purgeOldTrash();          // 30 хоногоос хуучин трэшийг бүр мөсөн устгана
   const ts=document.getElementById('tracksSection');if(ts)ts.style.display='none';
@@ -11201,6 +11263,10 @@ async function _afterLoginInner(){
 }
 
 async function _checkLocalImport(){
+  // Импорт паспорт үүсгэдэг — зөвхөн «шинэ паспорт» эрхтэйд (ПД) санал
+  // болгоно. Бусдад дүрэм паспорт үүсгэхийг татгалзаж, илгээлт бүхэлдээ
+  // унаж утас «илгээгдээгүй» төлөвт гацна.
+  if(!_can('newPass'))return;
   try{
     // Энэ хаяг руу нэг удаа импортлосон бол дахин асуухгүй
     if(localStorage.getItem('sg_der_imported_'+(_sectionCode||''))){
@@ -11231,6 +11297,7 @@ async function _checkLocalImport(){
 }
 
 async function manualLocalImport(){
+  if(!_need('newPass'))return;
   try{
     let s=localStorage.getItem('sg_der_v3');
     if(!s)s=localStorage.getItem('sg_der_v3_'+_sectionCode);
@@ -11392,6 +11459,7 @@ async function doLogout(){
 function _doLogoutCore(){
   _autoTry=99;clearTimeout(_autoTimer);
   if(_syncUnsub){_syncUnsub();_syncUnsub=null}
+  _dropHeld();                            // барьсан шинэчлэлт дараагийн хэсэгт орохгүй
   // Гарахын өмнө амжиж илгээнэ. Нэвтрэлтээс ӨМНӨ нь гарвал бичилт эрхгүй
   // болж татгалзагддаг байсан тул илгээлт дуусталх (8 сек хүртэл) хүлээнэ.
   // Хооронд нь дахин нэвтэрсэн бол (ижил хэсгээр ч) тэр шинэ сессийг гаргахгүй —
@@ -11399,7 +11467,7 @@ function _doLogoutCore(){
   const _fl=_dirtyAt()?flushSave(true):false;
   const _g=++_logoutGen;
   const _out=()=>{try{if(fbAuth&&_logoutGen===_g)fbAuth.signOut().catch(()=>{})}catch(e){}};
-  if(_fl&&typeof _fl.then==='function')Promise.race([_fl,new Promise(r=>setTimeout(r,8000))]).then(_out,_out);
+  if(_fl&&typeof _fl.then==='function')Promise.race([_fl,new Promise(r=>{setTimeout(r,8000)})]).then(_out,_out);
   else _out();
   shAutoStop();                           // гарсны дараа цаг үлдэж болохгүй
   _revLeave();_revTrk={};_revAsked={};_hubReset();_brMode=false;
@@ -11419,15 +11487,41 @@ function _doLogoutCore(){
 function startRealtimeSync(){
   if(!fbDb||!_sectionCode||_isAdmin)return;
   if(_syncUnsub)_syncUnsub();
+  _dropHeld();
   const ref=fbDb.collection('sections').doc(_sectionCode);
   // Паспорт бүр тусдаа баримт тул дэд бүлгийг сонсоно.
   _syncUnsub=ref.collection(PARTS_COL).onSnapshot(snap=>{
     if(_localWriting)return;
     if(snap.metadata&&snap.metadata.hasPendingWrites)return;
     const p=_partsFromSnap(snap);
-    if(p)_applyRemote(p.db,p.ms);
+    if(p){p.sc=_sectionCode;p.pg=_pushGen;_heldRemote=p;_flushHeld()}
   },err=>console.error('Sync err:',err))
 }
+/* Баталгаажуулах цонх (appConfirm) нээлттэй байхад ирсэн шинэчлэлтийг
+   цонх хаагдтал барина. «Өөрчлөх үү?», «Устгах уу?» гэх мэт асуудаг 17
+   функц бүгд үе, замыг асуухаас ӨМНӨ барьж аваад хариултын ДАРАА өөрчилдөг.
+   Хооронд нь _applyRemote DB-г шинэ объектоор сольчихвол өөрчлөлт хуучин
+   (салангид) объектод орж, saveDB шинэ DB-г хадгалдаг тул чимээгүй алга
+   болдог байв — дэлгэц дээр харагдсаар (tests/holdremote.js). Барьсан
+   шинэчлэлт нь бүтэн төлөв тул зөвхөн сүүлийнхийг хадгална; цонх хаагдсаны
+   дараа ердийн шалгуураар (_canOverwriteLocal) орно. Хэсэг солигдвол хаяна.
+   Барьж байх зуур энэ утас үүлэнд бичсэн бол (цонх нээгдэхээс өмнөх
+   бүртгэлийн хойшлуулсан илгээлт) барьсан төлөв ХУУЧИРСАН — тэр бүртгэл
+   дотор нь алга. Илгээлт амжилттай болж тэмдэг арилсны дараа хэрэглэвэл
+   _canOverwriteLocal зөвшөөрч, бүртгэл утаснаас алга болж, дараагийн
+   засвар үүлнийхийг ч дарах байв. Иймд хаяна — бичиж байх зуур ирсэн
+   шинэчлэлтийг (сонсогч _localWriting үед) хаядагтай адил. */
+let _heldRemote=null,_heldT=null;
+const _confirmOpen=()=>{const m=document.getElementById('appConfirmModal');return !!(m&&m.classList.contains('open'))};
+function _flushHeld(){
+  clearTimeout(_heldT);_heldT=null;
+  const p=_heldRemote;if(!p)return;
+  if(p.sc!==_sectionCode||p.pg!==_pushGen){_heldRemote=null;return}
+  if(_confirmOpen()||_localWriting){_heldT=setTimeout(_flushHeld,400);return}
+  _heldRemote=null;
+  _applyRemote(p.db,p.ms,p.srv)
+}
+function _dropHeld(){_heldRemote=null;clearTimeout(_heldT);_heldT=null}
 /* Алсаас (өөр утаснаас) ирсэн шахсан өгөгдлийг хэрэглэх.
    Илгээгдээгүй өөрийн тэмдэг байгаа эсэхийг ЗӨВХӨН шалгаад биш —
    cloudReload()-ийн адил _canOverwriteLocal()-оор ЖИНХЭНЭ ялгаа/цаг
@@ -11435,14 +11529,30 @@ function startRealtimeSync(){
    шалгадаг байсан тул сүлжээ сул үед богино зуур л илгээгдээгүй
    тэмдэг идэвхтэй байсан ч өөр утасны ЖИНХЭНЭ шинэ өөрчлөлтийг бүр
    мөсөн, ямар ч мэдэгдэлгүйгээр орхигдуулдаг байв. */
-function _applyRemote(remote,cloudMs){
+function _applyRemote(remote,cloudMs,srv){
       const _r=_unpackDB(remote);
       if(_cloudHadData&&!_dbHasData(_r))return;   // хоосон шинэчлэлт үл тоомсорлоно
       const _ok=_canOverwriteLocal(cloudMs);
       if(_ok===false){flushSave(true);return}         // утсан дахь нь шинэ — илгээнэ
       if(_ok===null){_unsentBanner(cloudMs);return}   // хоёулаа шинэ — хэрэглэгчээс асууна
+      // Бүртгэлийн дэлгэц дээрх курсор: өмнөх дэр дээр байсан бол тэндээ
+      // үлдэнэ (_renderCurrentView-ийн тайлбар). Зөвхөн тэр дэлгэц дээр, алдааг
+      // залгина — бусад үед DB.tracks байхгүй ч байж болох бөгөөд курсорын
+      // төлөө шинэчлэлтийг бүхэлд нь тасалж болохгүй (tests/auto.js).
+      let _keep;
+      try{if((document.querySelector('.view.active')||{}).id==='recordView'&&!_verifMode){
+        const _s0=activeSec(),_c0=drumCursor();
+        if(_s0&&_c0<(_s0.sleepers||[]).length)_keep=_c0}}catch(e){}
       DB=_r;
       _migrateDB();   // өөр төхөөрөмжөөс паспорт дотор ирсэн км-ийг гол зам руу гаргана
+      if(!DB.folders)DB.folders=[];
+      if(activeFolderId){
+        const f=DB.folders.find(x=>x.id===activeFolderId);
+        if(f)DB.tracks=f.tracks;else DB.tracks=[]
+      }
+      _revRelink();   // DB.tracks холбогдсоны дараа — activeSec() шинэ объектыг олно
+      // Хэсгийн hash = хүлээн авсан төлөв (_syncPartHashesFrom-ийн тайлбар)
+      _syncPartHashesFrom(DB,srv);
       // Нэгжийн (зам/км/сум) hash кэшийг шинэчилнэ — эс тэгвэл дараагийн
       // илгээлт хуучин суурьтай харьцуулж, энэ шинэчлэлтийг алдана
       // (_writeParts-ын толгой хэсгийн тайлбарыг үз). Доорх render-ийг
@@ -11451,21 +11561,22 @@ function _applyRemote(remote,cloudMs){
       setTimeout(()=>_syncUnitHashesFrom(_rDB),0);
       if(_dbHasData(DB)){_cloudHadData=true;_cloudLoaded=true;_autoTry=0;clearTimeout(_autoTimer);
         const _eb2=document.getElementById('errBanner');if(_eb2)_eb2.remove()}
-      if(!DB.folders)DB.folders=[];
-      if(activeFolderId){
-        const f=DB.folders.find(x=>x.id===activeFolderId);
-        if(f)DB.tracks=f.tracks;else DB.tracks=[]
-      }
-      _renderCurrentView()
+      _renderCurrentView(_keep)
 }
 
-function _renderCurrentView(){
+/* keep — бүртгэлийн дэлгэц дээр курсорыг тэр дэр дээр нь үлдээх индекс.
+   Өмнө нь өөр утасны шинэчлэлт ирэх бүрд курсор төгсгөл (шинэ дэрийн
+   хайрцаг) рүү үсэрдэг байв: ажилтан өмнөх дэрийг засахаар курсороо
+   буцаасан байхад дараагийн товшилт нь засварын оронд ШИНЭ дэр нэмдэг.
+   Төгсгөлд байсан бол (undefined) шинэ төгсгөлд таарна. */
+function _renderCurrentView(keep){
   const av=document.querySelector('.view.active');if(!av)return;
   switch(av.id){
     case 'homeView':renderHome();break;
     case 'brHomeView':renderBrHome();break;
     case 'trackView':renderTrackView();break;
-    case 'recordView':renderRecordView();break;
+    case 'recordView':{const s=activeSec();
+      renderRecordView(s&&keep!==undefined?Math.min(keep,(s.sleepers||[]).length):undefined);break}
   }
 }
 
@@ -13574,6 +13685,7 @@ function armedDel(e,fn){
 }
 // Жагсаалтаас сум устгах — удаан дарж гарсан товчоор
 async function confirmDelSwTurnout(id){
+  if(!_need('del'))return;               // delSwTurnout-той адил — зөвхөн ПД
   const f=swFolder();if(!f)return;
   const t=(f.turnouts||[]).find(x=>x.id===id);if(!t)return;
   const a=swTally(t),n=(t.it||'').length;
@@ -13599,12 +13711,16 @@ function openSwRec(id){
   _fromPlan=false;
   swTurnoutId=id;const t=swTurnout();if(!t)return;
   if(t.head===null||t.head===undefined){   // эхлэхийн өмнө рам замын дэрийн тоог асууна
+    // Рам замын дэрийн тоо бол бүртгэлийн эхлэл — бүртгэх эрхгүй хүн
+    // (ПДБр, ПДБст, ПР-5) эхлүүлж чадахгүй, сольж тэмдэглэх зүйл ч алга
+    if(!_can('rec')){hap(18);showToast(`Сум ${t.num}-ийн бүртгэл эхлээгүй байна`,2600);return}
     document.getElementById('swHeadN').value='';
     openModal('swHeadModal');return
   }
   showView('swRecView');renderSwRec()
 }
 function saveSwHead(){
+  if(!_need('rec'))return;
   const t=swTurnout();if(!t)return;
   const n=parseInt(document.getElementById('swHeadN').value,10);
   if(isNaN(n)||n<0){showToast('Дэрийн тоог оруулна уу');return}
@@ -13621,6 +13737,7 @@ function saveSwHead(){
 //    (Схем: ... ⚙ товчоор) өөрчилж болно ──
 let _swSchemeAuto=false;
 function openSwSchemeModal(auto){
+  if(!_need('rec'))return;               // схем солих нь бүртгэл (ПД, ПДБк)
   const t=swTurnout();if(!t)return;
   _swSchemeAuto=!!auto;
   const cur=swSlFast(t);
@@ -13629,6 +13746,7 @@ function openSwSchemeModal(auto){
   openModal('swSchemeModal')
 }
 function pickSwScheme(fast){
+  if(!_need('rec'))return;
   const t=swTurnout();if(!t)return;
   t.slFast=fast;saveDB();closeModal('swSchemeModal');
   showToast(`Схем: ТБД ${fast}`,2200);
@@ -14298,6 +14416,7 @@ function _swPlanWheel(){
   }
 }
 function saveSwDzPlan(){
+  if(!_need('plan'))return;              // savePlan-ын тайлбарыг үз
   const t=swTurnout();if(!t||_swDzIdx<0)return;
   if(_swHasInc()&&(_swPlanFree()[_swPlL]||0)<=0){
     showToast(`Агуулахад ${swLen(_swPlL)} м дүнз сул үлдээгүй`,2800);return}
@@ -14308,6 +14427,7 @@ function saveSwDzPlan(){
   showToast(`#${i-(t.head||0)+1} дүнз → ${swLen(_swPlL)} м-ээр солихоор төлөвлөв`,2800)
 }
 function clearSwDzPlan(){
+  if(!_need('plan'))return;
   const t=swTurnout();if(!t||_swDzIdx<0)return;
   if(t.dPlan)delete t.dPlan[_swDzIdx];
   const i=_swDzIdx;
@@ -15195,7 +15315,9 @@ const _swEmpty=t=>`<div style="text-align:center;padding:20px;color:var(--ink4);
    урт агуулахаас гарна (`swReplRows(t).real`). Ингэснээр тоо хоёр
    газраас гарахгүй: солилт бол ганц эх сурвалж.
    ══════════════════════════════════════════════ */
-function swInc(f){f=f||swFolder();if(!f)return [];if(!Array.isArray(f.inc))f.inc=[];return f.inc}
+// mk — нэмэх үед л хоосон жагсаалтыг холбоно; зурахад паспортыг өөрчлөхгүй
+// (derIncFor-ийн тайлбарыг үз)
+function swInc(f,mk){f=f||swFolder();if(!f)return [];if(!Array.isArray(f.inc)){if(!mk)return [];f.inc=[]}return f.inc}
 // Урт тус бүрийн ОРЛОГО
 function swIncBy(f){
   const o={};
@@ -15349,7 +15471,7 @@ function saveSwInc(){
   const items=_incRows.map(r=>({L:+r.L,n:+r.n||0})).filter(x=>x.L&&x.n>0);
   if(!items.length){showToast('Урт ба ширхэгээ оруулна уу',2600);return}
   const p=n=>(n<10?'0':'')+n;
-  swInc(f).push({id:'i-'+uid(),d:_incY+'-'+p(_incM)+'-'+p(_incD),items});
+  swInc(f,true).push({id:'i-'+uid(),d:_incY+'-'+p(_incM)+'-'+p(_incD),items});
   saveDB();closeModal('swIncAddModal');renderSwInc();renderSwIncCards();
   const t=_incTot();
   showToast(`✓ ${t.n} ш · ${swM(t.m)} пог/м орлогод авлаа`,3000)
@@ -15719,9 +15841,6 @@ function _tooBig(n){
    ══════════════════════════════════════════════════════════════ */
 const PARTS_COL='parts';
 let _partsErr='',_partsAt=0,_partsWrote=0,_partsBytes=0;
-// Сервэрээс ЖИНХЭНЭ сүүлд уншсан хэсгүүдийн ID (устгал илрүүлэлтэд
-// ашиглана — _writeParts-ын дээрх тайлбарыг үз)
-let _knownPartIds=null;
 
 /* Firestore-ын баримтын нэр. Өмнө нь буруу тэмдэгтийг ЧИМЭЭГҮЙ хасдаг
    байсан тул "ф-1" ба "х-1" хоёр ижил нэр рүү буурч, нэг нь нөгөөгөө
@@ -15803,14 +15922,16 @@ function _cmpKey(o){
 
 /* Зөвхөн ӨӨРЧЛӨГДСӨН хэсгийг бичнэ. Алга болсныг устгана.
 
-   Устгалыг илрүүлэхдээ ЗӨВХӨН localStorage-ийн _loadPartHashes()
-   (энэ ТӨХӨӨРӨМЖ өөрөө өмнө нь юу бичсэн бэ) дээр тулгуурладаг байсан
-   нь буруу байв: өөр төхөөрөмж (эсвэл кэш цэвэрлэгдсэн ижил төхөөрөмж)
-   үүсгэсэн паспортыг устгахад, устгагч төхөөрөмжийн кэшид тэр ID огт
-   байдаггүй тул batch.delete() ХЭЗЭЭ Ч дуудагдахгүй — Firestore дээр
-   мөнхөд үлдэж, дараагийн НЭВТРЭЛТ бүрд дахин уншигдаж "сэргэдэг" байв.
-   Иймд _knownPartIds (сервэрээс ЖИНХЭНЭ сүүлд уншсан ID-нууд,
-   _partsFromSnap-д шинэчлэгддэг) -ийг ХАМТ нь "өмнө байсан" гэж үзнэ. */
+   «Өмнө нь юу байсан» гэдгийн ГАНЦ эх сурвалж нь хэсгийн hash
+   (_loadPartHashes): энэ утас сүүлд юу бичсэн, эсвэл үүлнээс БҮТНЭЭР нь
+   юу хүлээн авсан (_syncPartHashesFrom). Хүлээн авах бүрд сервэрийн бүх
+   ID ордог тул өөр утасны үүсгэсэн паспорт/км-ийг ч устгаж чадна.
+   Өмнө нь «харсан» ID-г (_knownPartIds) мөн нэмдэг байсан нь буруу байв:
+   сүлжээгүй ажилласан утас үүлний шинэчлэлтийг ХАРААД (өөрийн ажил нь
+   шинэ тул хүлээж аваагүй) илгээхдээ өөр хүний шинээр нэмсэн км,
+   паспортыг устгадаг байв. ПД биш утсанд дүрэм км устгахыг хориглодог
+   тул бүх багц унаж, ажил нь огт илгээгдэхгүй гацдаг байв
+   (tests/kmconc.js). */
 /* ══════════════════════════════════════════════════════════════
    ЗЭРЭГ ЗАСВАР — НЭГЖИЙН ТҮВШИНД НЭГТГЭХ
 
@@ -15827,9 +15948,10 @@ function _cmpKey(o){
    сервэрийнхээр нь хэвээр үлдээнэ. "Би өөрчилсөн эсэх"-ийг мэдэхийн тулд
    нэгж тус бүрийн "сүүлд мэдэгдэж байсан" hash-ийг тусдаа кэшлэнэ —
    БОДИТ агуулгыг биш, зөвхөн hash-ийг хадгалдаг тул хэмжээ багатай.
-   Энэ кэш 2 газар шинэчлэгдэнэ: амжилттай илгээлтийн дараа (доор),
-   бодит цагийн шинэчлэлт хүлээн авах үед (_applyRemote) — эс тэгвэл
-   дараагийн илгээлт хуучин суурьтай харьцуулж буруу дүгнэлт хийнэ.
+   Энэ кэш 2 газар шинэчлэгдэнэ: амжилттай илгээлтийн дараа (доор —
+   утсан дахь нэгжүүдээр, нэгтгэсэн үр дүнгээр биш), бүтнээр нь хүлээн
+   авах үед (_applyRemote, нэвтрэлт, cloudReload) — эс тэгвэл дараагийн
+   илгээлт хуучин суурьтай харьцуулж буруу дүгнэлт хийнэ.
 
    ЗАНГИДАХГҮЙ: яг ижил нэгж (жишээ нь нэг ЗАМ) дээр хоёул зэрэг
    бичвэл хуучны адил сүүлийнхээрээ дарагдана — зөвхөн ӨӨР нэгжийн
@@ -15881,13 +16003,40 @@ function _syncUnitHashesFrom(db){
     h[_partId('s',f.id)]=o});
   _saveUnitHashes(h)
 }
+/* Үүлний төлөвийг БҮТНЭЭР нь хүлээн авах бүрд (нэвтрэлт, cloudReload,
+   бодит цагийн шинэчлэлт) хэсгийн hash-ийг тэр төлөвөөр сольно.
+   Өмнө нь hash нь энэ утасны СҮҮЛД БИЧСЭНийг заасаар үлддэг байсан тул
+   хүлээн авсан (өөрчлөөгүй) км, паспортыг дараагийн хадгалалт бүрд
+   дахин илгээдэг байв — 4G-ийн дэмий зарцуулалт. Км (m_) энгийн багцаар
+   бичигддэг тул (v223) хооронд нь өөр утасны тэр км дээр хийсэн бүртгэлийг
+   хуучин хуулбараар дарж УСТГАДАГ байв (tests/kmconc.js).
+   srv — _partsFromSnap-ийн буцаасан сервэрийн мэдээлэл. Зөвхөн сервэрт
+   байгаа ID орно: байхгүй нь шинэ тул бичигдэнэ; сервэрт байгаа ч
+   утсанд үгүй нь null — дараагийн бичилтэд устна (хуучин parts/main).
+   meta-гийн км дараалал (mo) эсвэл хуучин parts/main сервэрийнхээс
+   зөрвөл null — дараагийн бичилтэд засагдана.
+   _migrateDB-ийн ДАРАА дуудна (_syncUnitHashesFrom-той адил): шилжилтийн
+   өөрчлөлтийг хүлээн авах бүрд дахин илгээхгүй. Синхрон: ар талд
+   хойшлуулбал хооронд нь хийсэн бүртгэлийг «сервэрт бий» гэж бодох эрсдэлтэй.
+   ЗӨВХӨН бүтнээр нь хүлээн авсан үед дуудна — илгээгдээгүй ажилтай үед
+   дуудвал утас хүлээж аваагүй хэсгийг «устгасан» гэж үзнэ. */
+function _syncPartHashesFrom(db,srv){
+  if(!db||!srv||!Array.isArray(srv.ids))return;
+  let sp;try{sp=_splitDB(_packDB(db))}catch(e){return}
+  const h={};
+  srv.ids.forEach(id=>{
+    if(!(id in sp)){h[id]=null;return}
+    if(id==='meta'&&JSON.stringify(srv.mo||null)!==JSON.stringify(sp.meta.mo)){h[id]=null;return}
+    if(id==='main'&&srv.mainN!==sp.main.main.length){h[id]=null;return}
+    h[id]=_hash(JSON.stringify(sp[id]))});
+  _savePartHashes(h)
+}
 function _writeParts(packed){
   if(!fbDb||!_sectionCode)return Promise.resolve(0);
   const sc=_sectionCode;
   let parts;
   try{parts=_splitDB(packed)}catch(e){return Promise.resolve(0)}
   const prev=Object.assign({},_loadPartHashes());
-  if(_knownPartIds)_knownPartIds.forEach(id=>{if(!(id in prev))prev[id]=null});
   const col=fbDb.collection('sections').doc(_sectionCode).collection(PARTS_COL);
   const canMerge=typeof fbDb.runTransaction==='function';
   const simple=[],merged=[];let bytes=0;
@@ -15898,9 +16047,17 @@ function _writeParts(packed){
     const uk=canMerge?_partUnits(parts[id]):null;
     if(uk)merged.push({id,part:parts[id],uk,h});else simple.push({id,data:parts[id],h})
   });
+  // Паспорт, км-ийн баримтыг устгах эрх зөвхөн ПД-д (дүрэм: canManage).
+  // ПД биш утсанд устгал (хогийн сав 30 хоногоор цэвэрлэх, давхардсан
+  // паспорт нэгтгэх зэрэг автомат) орвол дүрэм БҮХ багцыг татгалзаж, тэр
+  // утасны гол замын бүртгэл ч үүлэнд огт хүрэхгүй гацдаг байв. Устгалыг
+  // алгасна — баримт үүлэнд үлдэж, дараагийн хүлээн авалтаар буцаж ирнэ.
+  // Хуучин parts/main-ийг хэн ч устгаж болно (шилжилт).
+  const mayDel=_can('del');
   const dels=[];
-  Object.keys(prev).forEach(id=>{if(!(id in parts))dels.push(id)});
+  Object.keys(prev).forEach(id=>{if(!(id in parts)&&(mayDel||id==='main'))dels.push(id)});
   if(!simple.length&&!merged.length&&!dels.length)return Promise.resolve(0);
+  _pushGen++;                   // барьсан шинэчлэлт хуучирлаа (_flushHeld)
 
   const now={};
   /* Firestore-ын багц 500 үйлдлээс хэтрэхгүй — гол замыг км-ээр хуваасан
@@ -15930,38 +16087,57 @@ function _writeParts(packed){
   const mergedP=Promise.all(merged.map(({id,part,uk,h})=>
     fbDb.runTransaction(async tx=>{
       const snap=await tx.get(col.doc(id));
-      const serverPart=snap.exists?snap.data():null;
-      const serverArr=(serverPart&&_partUnits(serverPart)||{arr:[]}).arr;
-      const serverMap=new Map(serverArr.map(u=>[u.id,u]));
-      const myMap=new Map(uk.arr.map(u=>[u.id,u]));
-      const lastH=unitHashes[id]||{};
-      const mergedMap=new Map(serverMap);
-      myMap.forEach((u,uid)=>{
-        if(lastH[uid]!==_uHash(u))mergedMap.set(uid,u)});
-      // Устгасан нэгж: сүүлд мэдэж байсан ч одоо миний жагсаалтад алга —
-      // ЗӨВХӨН өөр хэн ч үүнийг надаас хойш өөрчлөөгүй бол устгана
-      Object.keys(lastH).forEach(uid=>{
-        if(myMap.has(uid))return;
-        const sv=serverMap.get(uid);
-        const svH=sv?_uHash(sv):null;
-        if(svH===null||svH===lastH[uid])mergedMap.delete(uid)});
-      const mergedArr=[...mergedMap.values()];
+      // Сервэрт баримт алга (энэ утас өмнө нь устгаад ижил ID-аар сэргээсэн —
+      // нөөцөөс импорт гм, эсвэл өөр утас устгасан) — нэгтгэх зүйлгүй тул
+      // бүх нэгжээ бичнэ. Өмнө нь хуучин суурь «өөрчлөөгүй» гэж үзсэн
+      // нэгжийг алгасаж ХООСОН паспорт бичдэг байв; дараа нь хүлээн авахад
+      // утсан дахь замууд ч алга болно (tests/xls.js «Админы нэгтгэл»).
+      let mergedArr=uk.arr;
+      if(snap.exists){
+        const serverPart=snap.data();
+        const serverArr=(serverPart&&_partUnits(serverPart)||{arr:[]}).arr;
+        const serverMap=new Map(serverArr.map(u=>[u.id,u]));
+        const myMap=new Map(uk.arr.map(u=>[u.id,u]));
+        const lastH=unitHashes[id]||{};
+        const mergedMap=new Map(serverMap);
+        myMap.forEach((u,uid)=>{
+          if(lastH[uid]!==_uHash(u))mergedMap.set(uid,u)});
+        // Устгасан нэгж: сүүлд мэдэж байсан ч одоо миний жагсаалтад алга —
+        // ЗӨВХӨН өөр хэн ч үүнийг надаас хойш өөрчлөөгүй бол устгана
+        Object.keys(lastH).forEach(uid=>{
+          if(myMap.has(uid))return;
+          const sv=serverMap.get(uid);
+          const svH=sv?_uHash(sv):null;
+          if(svH===null||svH===lastH[uid])mergedMap.delete(uid)});
+        mergedArr=[...mergedMap.values()];
+      }
       const newPart=Object.assign({},part,uk.put(mergedArr));
       let d=newPart;try{d=Object.assign({u:firebase.firestore.FieldValue.serverTimestamp()},d)}catch(e){}
       tx.set(col.doc(id),d);
       return mergedArr
-    }).then(mergedArr=>{
-      const uh={};mergedArr.forEach(u=>{if(u&&u.id)uh[u.id]=_uHash(u)});
+    }).then(()=>{
+      // Суурь = утсан дахь МИНИЙ нэгжүүд, нэгтгэсэн үр дүн БИШ. Сервэрээс
+      // авсан нэгж (өөр утасны засвар, шинэ зам) утсанд ороогүй — утас
+      // хуучин хуулбараа хадгалсаар. Өмнө нь суурийг нэгтгэсэн үр дүнгээр
+      // бичдэг байсан тул дараагийн илгээлтэд хуучин хуулбар «би өөрчилсөн»
+      // болж өөр утасны засварыг дарж, утсанд байхгүй шинэ замыг «би
+      // устгасан» гэж үзэн сервэрээс УСТГАДАГ байв. Илгээгдээгүй ажилтай
+      // утас өөр утасны шинэчлэлтийг хүлээж авалгүй илгээдэг (_applyRemote →
+      // flushSave) тул идэвхтэй бүртгэх үед байнга тохиолдоно
+      // (tests/mergebase.js). Бүтнээр нь хүлээн авахад суурь сервэрийнх
+      // болно (_syncUnitHashesFrom).
+      const uh={};uk.arr.forEach(u=>{if(u&&u.id)uh[u.id]=_uHash(u)});
       unitHashes[id]=uh;
       now[id]=h   // МИНИЙ ӨӨРИЙН агуулгын hash — дараагийн "өөрчлөгдсөн үү" шалгуурт
     })
   ));
 
   return Promise.all([simpleP,mergedP]).then(()=>{
-    if(merged.length)_saveUnitHashes(unitHashes,sc);
+    // Устгасан хэсгийн суурийг мөн хаяна — ижил ID-аар сэргээхэд хуучин
+    // суурь үлдвэл дээрх шиг «өөрчлөөгүй» гэж үзэх эрсдэлтэй
+    if(merged.length||dels.length){dels.forEach(id=>{delete unitHashes[id]});_saveUnitHashes(unitHashes,sc)}
     Object.keys(parts).forEach(id=>{if(!(id in now))now[id]=prev[id]});
     _savePartHashes(now,sc);
-    if(_sectionCode===sc)_knownPartIds=Object.keys(parts);
     _partsErr='';_partsAt=Date.now();
     _partsWrote=simple.length+merged.length+dels.length;_partsBytes=bytes;
     return _partsWrote
@@ -15998,18 +16174,18 @@ function _partsFromSnap(snap){
     parts[d.id]=v; n++;
     try{const u=v.u; if(u&&u.toMillis)ms=Math.max(ms,u.toMillis())}catch(e){}
   });
-  // Сервэрээс ЖИНХЭНЭ уншсан ID-нуудыг тэмдэглэнэ — бүрэн бус ч гэсэн
-  // одоо ЯГ ЮУ байгааг үнэн зөв мэдэх нь устгал илрүүлэлтэд чухал
-  _knownPartIds=Object.keys(parts);
   if(!n||!parts.meta)return null;            // бүрэн бус
-  return {db:_joinParts(parts),ms:ms,n:n};
+  // Сервэрт ЯГ юу байгааг хүлээн авах үед hash-д тусгана (_syncPartHashesFrom)
+  const lm=parts.main&&Array.isArray(parts.main.main)?parts.main.main.length:-1;
+  const srv={ids:Object.keys(parts),mo:Array.isArray(parts.meta.mo)?parts.meta.mo.map(String):null,mainN:lm};
+  return {db:_joinParts(parts),ms:ms,n:n,srv:srv};
 }
 async function _readParts(){
   const col=fbDb.collection('sections').doc(_sectionCode).collection(PARTS_COL);
   const snap=await _withTimeout(col.get(),12000,'Хэсгүүдийг унших');
   const p=_partsFromSnap(snap);
   if(!p)return null;
-  return {exists:true,__parts:true,__n:p.n,
+  return {exists:true,__parts:true,__n:p.n,__srv:p.srv,
     data:()=>({db:p.db,updatedAt:p.ms?{toMillis:()=>p.ms}:null})};
 }
 
@@ -16020,6 +16196,10 @@ function _pushCloud(packed){return _writeParts(packed).then(function(){})}
 function _migrateToParts(packedDb){
   try{
     _clearPartHashes();
+    // Хуулбараар бичнэ: дуудагч (_afterLoginInner) яг энэ объектыг
+    // _unpackDB-ээр байранд нь задалдаг тул транзакц (await-ийн дараа)
+    // задалсан (дэр бүр объект — 20 дахин том) өгөгдөл илгээх байв
+    packedDb=JSON.parse(JSON.stringify(packedDb));
     _writeParts(packedDb).then(n=>{
       if(n)console.log('Хэсгүүд рүү шилжив:',n)
     }).catch(e=>{_partsErr=(e&&e.message)||String(e)})
@@ -16985,7 +17165,7 @@ async function _roleGate(){
         if(!m||m.revoked){
           _devAccPatch(s,uid,{revoked:!!(m&&m.revoked)});_role=null;_roleName='';
           // Апп цонхны ард идэвхтэй үлдэхгүй: синк зогсож, нэвтрэх дэлгэц рүү
-          try{if(_syncUnsub){_syncUnsub();_syncUnsub=null}}catch(e){}
+          try{if(_syncUnsub){_syncUnsub();_syncUnsub=null}_dropHeld()}catch(e){}
           try{showView('loginView')}catch(e){}
           _showRoleGate(m&&m.revoked?'revoked':'pick');return}
         if(m.role&&m.role!==_role){_role=m.role;_roleName=m.name||'';_devAccPatch(s,uid,{role:_role,name:_roleName})}
@@ -17010,7 +17190,7 @@ async function _roleGate(){
    Цоожны гэрэл: цэнхэр (хүлээж буй) → ногоон (зөв) / улаан (буруу).
    Баруун доод булангийн ногоон цоож — 15 хоног нь дуусаагүй хүмүүс. */
 let _rgRole=null,_rgBusy=false;
-const _sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const _sleep=ms=>new Promise(r=>{setTimeout(r,ms)});
 const _rgEl=id=>document.getElementById(id);
 // Таах оролдлогын хаалт — УТАС бүрд (хэсэг, хаягаас үл хамаарна): 5 удаа
 // буруу код → 10 минут энэ утаснаас ямар ч хаягаар нэвтрэхгүй
@@ -17406,6 +17586,9 @@ function trashDaysLeft(trashedAt){
 }
 // 30 хоногоос хуучин трэшийг ЖИНХЭНЭ устгана — нэвтэрсэн болгонд шалгана
 function _purgeOldTrash(){
+  // Бүр мөсөн устгах эрх зөвхөн ПД-д — бусад утсанд хогийн сав хэвээр
+  // үлдэнэ, ПД-ийн утас нэвтрэхдээ цэвэрлэнэ (_writeParts-ын тайлбар)
+  if(!_can('del'))return;
   const cutoff=Date.now()-TRASH_DAYS*86400000;
   const old=f=>f.trashedAt&&Date.parse(f.trashedAt)<cutoff;
   const before=(DB.folders||[]).length+(DB.sw||[]).length;
@@ -17597,6 +17780,15 @@ function _dirtyClear(sc){
   try{localStorage.removeItem(_dirtyKey(sc))}catch(e){}
   _renderSaveBadge()
 }
+// Илгээлт дуусахад (_editGen-ийн тайлбар) хооронд нь шинэ бүртгэл хийгдсэн
+// бол тэмдгийг арилгахгүй, харин цагийг нь илгээлт ЭХЭЛСЭН мөч болгоно:
+// түүнээс өмнөх бүх зүйл илгээгдсэн. Хуучин цагаараа үлдвэл өөр утасны
+// шинэчлэлт ирэхэд «хоёулаа шинэ» гэсэн хуурамч сонголт (_unsentBanner) гарна.
+function _pushDone(sc,g,t0){
+  if(_editGen===g||_sectionCode!==sc){_dirtyClear(sc);return}
+  try{if(localStorage.getItem(_dirtyKey(sc)))localStorage.setItem(_dirtyKey(sc),String(t0))}catch(e){}
+  _renderSaveBadge()
+}
 // Илгээгдээгүй байдлыг доод буланд харуулна — дарвал шууд илгээнэ
 function _renderSaveBadge(){
   let el=document.getElementById('saveBadge');
@@ -17630,9 +17822,9 @@ function flushSave(force){
     const _lim=_lastPartMax;   // хязгаар хэсэг тус бүрд хамаарна
     if(_lim>DOC_LIMIT){_tooBig(_lim);return false}
     _localWriting=true;
-    const sc=_sectionCode;
+    const sc=_sectionCode,g=_editGen,t0=Date.now();
     return _pushCloud(_p)
-      .then(()=>{_dirtyClear(sc);if(_sectionCode===sc)_cloudLoaded=true;_lastSaveErr='';
+      .then(()=>{_pushDone(sc,g,t0);if(_sectionCode===sc)_cloudLoaded=true;_lastSaveErr='';
         setTimeout(()=>{_localWriting=false},600);return true})
       .catch(e=>{console.error('Flush err:',e);
         _lastSaveErr=(e&&e.message)||String(e);_localWriting=false;
@@ -17735,7 +17927,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.11.30·223';
+const APP_BUILD='2026.12.10·224';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
@@ -17937,8 +18129,25 @@ function _swClear(){
     d.querySelector('#updLaterBtn').onclick=()=>d.remove()
   }
 
-  async function check(startup){
-    if(!startup&&Date.now()-lastCheck<20000)return;
+  // Удаан (15+ мин) ар талд байсан апп руу буцахад шинэ хувилбар гарсан бол
+  // аюулгүй үед шууд сэргээнэ: илгээгдээгүй ажил алга, цонх нээлттэй биш,
+  // бүртгэлийн дэлгэц биш. Өмнө нь мэдэгдлийг хаавал утсанд удаан нээлттэй
+  // үлдсэн апп хоног, долоо хоногоор хуучин кодоор ажилладаг байв — v222
+  // км-ийн баримтыг (v223) мэдэхгүй тул ПД-ийн утаснаас бүгдийг нь устгах
+  // эрсдэлтэй байсан (firestore.rules → kmDropped).
+  const LONG_AWAY=15*60000;
+  let hiddenAt=0;
+  function safeToReload(){
+    try{
+      if(_dirtyAt())return false;
+      if(document.querySelector('.overlay.open,#roleGate.open'))return false;
+      const av=document.querySelector('.view.active');
+      return !!av&&/^(homeView|swHomeView|brHomeView|pu5View|syncView|profView|loginView)$/.test(av.id)
+    }catch(e){return false}
+  }
+
+  async function check(startup,resume){
+    if(!startup&&!resume&&Date.now()-lastCheck<20000)return;
     lastCheck=Date.now();
     let remote;
     try{
@@ -17967,7 +18176,10 @@ function _swClear(){
       }
       sSet(TRY_KEY,remote);
       hardReload(remote)
-    } else if(!notified){
+    } else if(resume&&sGet(TRY_KEY)!==remote&&safeToReload()){
+      sSet(TRY_KEY,remote);
+      hardReload(remote)
+    } else if(!notified||resume){
       notified=true;
       showUpdBanner(remote)
     }
@@ -17975,7 +18187,10 @@ function _swClear(){
 
   check(true);
   // Апп руу буцаж орох бүрд шалгана (20 секундэд нэгээс олонгүй)
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)check(false)});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){if(!hiddenAt)hiddenAt=Date.now();return}
+    const away=hiddenAt&&Date.now()-hiddenAt>=LONG_AWAY;hiddenAt=0;
+    check(false,!!away)});
   // Нээлттэй байхад ч 2 минут тутамд шалгана — аппаа хаалгүй ажилладаг
   // хэрэглэгч шинэчлэлтийг удаан мэддэггүй байв
   setInterval(function(){if(!document.hidden)check(false)},120000);

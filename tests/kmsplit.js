@@ -27,7 +27,7 @@ await page.evaluate(()=>{
 const mig=await page.evaluate(async()=>{
   const pre='sections/'+_sectionCode+'/parts/';
   Object.keys(__fbStore).filter(k=>k.startsWith(pre)).forEach(k=>delete __fbStore[k]);
-  _clearPartHashes();_knownPartIds=null;
+  _clearPartHashes();
   const old={location:'ПД-6',v:3,folders:[],sw:[],rpt:{},
     main:[__mkKm('K3',3,4,10),__mkKm('K1',1,4,0),__mkKm('K2',2,4,5)]};
   const packed=_packDB(old);
@@ -38,6 +38,9 @@ const mig=await page.evaluate(async()=>{
   const db=rd.data().db;
   const readOrder=db.main.map(k=>k.id).join(',');
   const readSame=JSON.stringify(_canon(db.main))===JSON.stringify(_canon(packed.main));
+  // Нэвтрэлт/cloudReload-ийн адил хүлээн авна (v224): хэсгийн hash-д сервэрийн
+  // ID (meta, main) орж, утсанд байхгүй parts/main нь устгагдахаар тэмдэглэгдэнэ
+  _syncPartHashesFrom(_unpackDB(JSON.parse(JSON.stringify(db))),rd.__srv);
   await _writeParts(db);
   const ids=__ids();
   // Хуурамч Firestore баримтыг лавлагаагаар буцаадаг тул сонсогчийн
@@ -100,7 +103,7 @@ ok('Шинэ бүтцэд хамгийн том баримт 100 КБ-аас б�
 const big=await page.evaluate(async()=>{
   const pre='sections/'+_sectionCode+'/parts/';
   Object.keys(__fbStore).filter(k=>k.startsWith(pre)).forEach(k=>delete __fbStore[k]);
-  _clearPartHashes();_knownPartIds=null;
+  _clearPartHashes();
   let maxOps=0;const ob=fbDb.batch.bind(fbDb);
   fbDb.batch=()=>{const b=ob();let n=0;const s=b.set.bind(b),d=b.delete.bind(b),c=b.commit.bind(b);
     b.set=(...a)=>{n++;return s(...a)};b.delete=(...a)=>{n++;return d(...a)};
