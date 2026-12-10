@@ -200,6 +200,43 @@ ok('ПДБр ПД-ийн бүртгэлийг харна (3 дэр)',r.n0===3,JS
 ok('ПДБр бүртгэж чадахгүй, шалтгааныг хэлнэ',r.n1===3&&/ПДБр.*«бүртгэх» эрх алга/.test(r.toast),JSON.stringify(r));
 ok('ПДБр солилт оруулна; төрөл өөрчлөх, паспорт үүсгэх хаалттай',r.rp&&!r.ty&&!r.af,JSON.stringify(r));
 ok('ПДБр-ийн эрх яг хүснэгтээр: зөвхөн солилт',JSON.stringify(r.can)==='["repl"]',JSON.stringify(r.can));
+/* v224: товч нуух биш, функц өөрөө шалгана. Удаан дарах, гараар тоо
+   засах, төрөл солих, сумын бүртгэл эхлүүлэх/схем солих, импорт нь v223
+   хүртэл ямар ч албан тушаалд нээлттэй байв (tests/rolefuzz.js олсон). */
+r=await page.evaluate(async()=>{
+  let asked=0;window.appConfirm=async()=>{asked++;return true};
+  const tr=()=>DB.folders.find(f=>f.id==='f11').tracks.length,t0=tr();
+  const toast=()=>(document.getElementById('toast')||{}).textContent||'';
+  const open=id=>document.getElementById(id).classList.contains('open');
+  openTrack('f11t');openOverrideModal('f11u1');const ov=open('overrideModal');
+  openSection('f11u1');await new Promise(r=>setTimeout(r,200));
+  openSecType();const stp=open('secTypeModal');
+  ['overrideModal','secTypeModal'].forEach(id=>{try{closeModal(id)}catch(e){}});
+  // Төлөвлөгөөний цонх нээлттэй үлдсэн мэт (албан тушаал солигдох гэх мэт)
+  editIdx=0;_planMode='sec';savePlan('wood');const pl=planAt(activeSec(),0)||null;
+  goHome();await confirmDeleteTrack('f11t');const tDel=toast(),a1=asked;
+  // Сумын шалгалтад түр паспорт (хадгалахгүй — ПДБр сумын паспорт үүсгэх эрхгүй)
+  DB.sw=(DB.sw||[]).concat([{id:'W11',name:'Хавар сум',season:'хавар',year:'2026',date:'2026-04-10',sc:'ПД-11',
+    turnouts:[{id:'w11a',num:1,mak:'Р-65',mark:'1/9',head:null,it:''},
+              {id:'w11b',num:2,mak:'Р-65',mark:'1/11',head:2,it:'nnnbn',slFast:'APC'}]}]);
+  const W=()=>DB.sw.find(f=>f.id==='W11');swFolderId='W11';
+  const tu=id=>(W().turnouts||[]).find(x=>x.id===id)||{};
+  openSwRec('w11a');const hm=open('swHeadModal'),tSw=toast();
+  document.getElementById('swHeadN').value='2';saveSwHead();
+  swTurnoutId='w11b';showView('swRecView');renderSwRec();
+  openSwSchemeModal(false);const sch=open('swSchemeModal');pickSwScheme('CZ');
+  await confirmDelSwTurnout('w11b');
+  const out={t0,t1:tr(),tDel,a1,ov,stp,pl,hm,tSw,head:tu('w11a').head,fast:tu('w11b').slFast,nT:W().turnouts.length};
+  asked=0;await manualLocalImport();const tImp=toast();await _checkLocalImport();out.imp=asked;out.tImp=tImp;
+  ['overrideModal','secTypeModal','swHeadModal','swSchemeModal'].forEach(id=>{try{closeModal(id)}catch(e){}});
+  DB.sw=DB.sw.filter(f=>f.id!=='W11');swFolderId=null;goHome();
+  return out});
+ok('ПДБр удаан дарж зам устгахгүй — асуухгүй, шалтгааныг хэлнэ',r.t1===r.t0&&r.t0>0&&r.a1===0&&/ПДБр.*«устгах» эрх алга/.test(r.tDel),JSON.stringify(r));
+ok('ПДБр дэрийн тоог гараар засах, курсороос хойш төрөл солих цонх нээхгүй',!r.ov&&!r.stp,JSON.stringify(r));
+ok('ПДБр солих дэр төлөвлөхгүй (цонх нээлттэй үлдсэн ч хадгалах функц шалгана)',!r.pl,JSON.stringify(r));
+ok('ПДБр сумын бүртгэл эхлүүлэхгүй (рам замын дэрийн тоо), шалтгааныг хэлнэ',!r.hm&&r.head===null&&/бүртгэл эхлээгүй/.test(r.tSw),JSON.stringify(r));
+ok('ПДБр сумын схем солихгүй, сум устгахгүй',!r.sch&&r.fast==='APC'&&r.nT===2,JSON.stringify(r));
+ok('ПДБр-д хуучин өгөгдөл импортлох санал гарахгүй (паспорт үүсгэдэг)',r.imp===0&&/«шинэ паспорт үүсгэх» эрх алга/.test(r.tImp),JSON.stringify(r));
 const br11=await page.evaluate(()=>fbAuth.currentUser.uid);
 
 /* ── 8. Нэг утсанд өөр хэсэг (ПД-12) ── */

@@ -8,9 +8,13 @@
    байдаггүй тул batch.delete() ХЭЗЭЭ Ч дуудагдахгүй — Firestore дээр
    мөнхөд үлдэж, дараагийн НЭВТРЭЛТ бүрд дахин уншигдаж "сэргэдэг" байв.
 
-   Одоо _knownPartIds — сервэрээс ЖИНХЭНЭ сүүлд уншсан ID (нэвтрэх/
-   cloudReload бүрд _partsFromSnap-аар шинэчлэгдэнэ) — мөн "өмнө байсан"
-   гэдгийн эх сурвалж болж, аль ч төхөөрөмж дээр зөв устгана.
+   Одоо үүлнийхийг БҮТНЭЭР нь хүлээн авах бүрд (нэвтрэлт, cloudReload,
+   бодит цагийн шинэчлэлт) хэсгийн hash сервэрийн БҮХ ID-г агуулна
+   (_syncPartHashesFrom) — аль ч төхөөрөмж дээр зөв устгана.
+   v224: зөвхөн «харсан» (хүлээж аваагүй) ID-г устгалын суурь болгохоо
+   больсон — сүлжээгүй ажилласан утас өөр хүний нэмсэн хэсгийг устгадаг
+   байсан (tests/kmconc.js). Тиймээс энд уншаад ЗӨВХӨН ХҮЛЭЭН АВСНЫ
+   дараа устгана — бодит урсгалтай адил.
    ══════════════════════════════════════════════════════════════ */
 const B=require('./base');
 const R=[];const ok=(n,c,d)=>{R.push(!!c);console.log((c?'  ✓ ':'  ✗ ')+n+(d!==undefined?'  — '+d:''))};
@@ -61,10 +65,13 @@ await B.login(pageB.page,'ПД-6');
 await pageB.page.evaluate(stubScript);
 await pageB.page.evaluate((sv)=>{__c.parts=sv},serverAfterA);
 const step2=await pageB.page.evaluate(async()=>{
-  const doc=await _readCloud(1);          // жинхэнэ унших — _knownPartIds шинэчлэгдэнэ
+  localStorage.removeItem(_dirtyKey());
+  // Нэвтрэлтийн адил үүлнийхийг хүлээн авна — хэсгийн hash шинэчлэгдэнэ
+  const got=await cloudReload(true);
+  const had=(DB.folders||[]).some(f=>f.id==='keepme');
   DB.folders=(DB.folders||[]).filter(f=>f.id!=='keepme');   // deleteFolder()-той адил
   await _pushCloud(_packDB(DB));
-  return {docExists:doc.exists,partsAfter:Object.keys(__c.parts).sort()}});
+  return {docExists:got===true&&had,partsAfter:Object.keys(__c.parts).sort()}});
 ok('Төхөөрөмж B (шинэ сесс) паспортыг зөв уншив',step2.docExists===true,JSON.stringify(step2));
 ok('Төхөөрөмж B устгасны дараа p_keepme Firestore-оос ЖИНХЭНЭ арилна',
    !step2.partsAfter.includes('p_keepme'),JSON.stringify(step2.partsAfter));

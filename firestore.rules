@@ -45,6 +45,20 @@ service cloud.firestore {
     // Шинэ паспорт үүсгэх, паспорт бүр мөсөн устгах: зөвхөн ПД
     function canManage(s) { return isAdmin() || isPD(s) || (owns(s) && !roleOn(s)); }
 
+    // Гол замын км-ийн баримтыг (m_) устгахад тэр км meta.mo (км-ийн
+    // дараалал)-оос мөн хасагдсан байх ёстой — апп км устгахдаа meta-г
+    // нэг багцад бичдэг. v222 ба түүнээс өмнөх апп (шинэчлэгдээгүй, утсанд
+    // удаан нээлттэй үлдсэн) км-ийн баримтыг мэддэггүй тул бүгдийг нь
+    // «байхгүй болсон» гэж устгах байсан; тэр апп mo бичдэггүй тул энд
+    // зогсоно (v224). Байхгүй баримтыг устгах (өөр утас түрүүлж устгасан)
+    // ба км-гүй гажуудсан баримтыг устгахыг хориглохгүй — эс тэгвэл
+    // бүх багц унаж апп гацна.
+    function kmDropped(s) {
+      let m = getAfter(/databases/$(database)/documents/sections/$(s)/parts/meta);
+      return resource == null || !('mk' in resource.data) || !('id' in resource.data.mk)
+        || (m != null && ('mo' in m.data) && !(string(resource.data.mk.id) in m.data.mo));
+    }
+
     // Албан тушаалын код зөв эсэх: 6 оронтой тоо; ПД — adminCodes/ALL,
     // бусад — тухайн хэсгийн ПД-ийн бичсэн auth/codes
     function codeOk(s, role, c) {
@@ -81,8 +95,9 @@ service cloud.firestore {
           && (partId == 'meta' || partId == 'main' || partId.matches('m_.+')
               || canManage(sectionId));
         // Хуучин нэгдсэн гол зам (main) км-ээр хуваагдсаны дараа устна —
-        // шилжүүлэлт хэний ч утсанд явагдаж болно
-        allow delete: if canManage(sectionId)
+        // шилжүүлэлт хэний ч утсанд явагдаж болно. Км (m_) — kmDropped.
+        allow delete: if (canManage(sectionId)
+            && (!partId.matches('m_.+') || kmDropped(sectionId)))
           || (partId == 'main' && canUse(sectionId));
       }
 

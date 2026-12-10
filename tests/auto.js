@@ -139,8 +139,12 @@ const conflict=await page.evaluate(()=>{
 ok('Жинхэнэ зөрчилтэй үед хэрэглэгчид МЭДЭГДЭНЭ (өмнө нь чимээгүй орхигддог байсан алдаа)',
    conflict.loc==='УТАСНЫХ2'&&conflict.bannerShown,JSON.stringify(conflict));
 
-const wire=await page.evaluate(()=>startRealtimeSync.toString().includes('_applyRemote(p.db,p.ms)'));
-ok('startRealtimeSync() нь цаг тэмдгийг (p.ms) _applyRemote рүү дамжуулдаг',wire,String(wire));
+// v224: сервэрийн мэдээлэл (p.srv) мөн дамжина — хүлээн авахад хэсгийн
+// hash-ийг шинэчилдэг (tests/kmconc.js). Баталгаажуулах цонх нээлттэй үед
+// _flushHeld шинэчлэлтийг барьж, хаагдсаны дараа дамжуулна (tests/holdremote.js)
+const wire=await page.evaluate(()=>startRealtimeSync.toString().includes('_flushHeld()')
+  &&_flushHeld.toString().includes('_applyRemote(p.db,p.ms,p.srv)'));
+ok('startRealtimeSync() нь цаг тэмдэг (p.ms), сервэрийн мэдээллийг (p.srv) _applyRemote рүү дамжуулдаг',wire,String(wire));
 
 console.log('\nERRORS:',JSON.stringify(errs.filter(e=>!/ERR_REQUEST_RANGE/.test(e)).slice(0,3)));
 console.log('SUMMARY '+R.filter(Boolean).length+'/'+R.length);

@@ -97,13 +97,34 @@ await yes('ПДБр хуучин нэгдсэн гол замыг (main) уст�
   (async()=>{await env.withSecurityRulesDisabled(c=>c.firestore().doc(`sections/${S}/parts/main`).set({main:[]}));
     return P_(br,'main').delete()})());
 await no('ПДБр км-ийн баримт устгахгүй (зам устгах — ПД)',P_(br,'m_k1').delete());
+await no('ПДБр км-ийг meta.mo-оос хассан ч устгахгүй',
+  (()=>{const b=br.batch();b.set(P_(br,'meta'),{mo:[]});b.delete(P_(br,'m_k1'));return b.commit()})());
 await no('ПДБр «m_» гэсэн хоосон нэртэй баримт үүсгэхгүй',P_(br,'m_').set({x:1}));
 
 console.log('— Мастер (ПД)');
 const pd=dev('pd1');
 await yes('ПД шинэ паспорт үүсгэнэ',P_(pd,'p_d').set({x:1}));
 await yes('ПД паспорт устгана',P_(pd,'p_d').delete());
-await yes('ПД км-ийн баримт устгана',P_(pd,'m_k1').delete());
+// v224: км устгахад meta.mo-оос мөн хасна (нэг багцад). Хуучин апп (v222)
+// км-ийн баримтыг мэддэггүй тул бүгдийг нь устгах байсныг дүрэм зогсооно.
+const asRoot=f=>env.withSecurityRulesDisabled(c=>f(c.firestore()));
+await asRoot(d=>d.doc(`sections/${S}/parts/meta`).set({nm:'x',mo:['k1','k2']}));
+await no('ПД км-ийг meta.mo-оос хасалгүй устгахгүй (шинэчлэгдээгүй апп)',P_(pd,'m_k1').delete());
+await no('ПД mo-гүй meta бичээд км устгахгүй (v222 meta-г mo-гүй бичдэг)',
+  (()=>{const b=pd.batch();b.set(P_(pd,'meta'),{nm:'x'});b.delete(P_(pd,'m_k1'));return b.commit()})());
+await yes('ПД км устгана — meta.mo-оос нэг багцад хасна',
+  (()=>{const b=pd.batch();b.set(P_(pd,'meta'),{nm:'x',mo:['k2']});b.delete(P_(pd,'m_k1'));return b.commit()})());
+await yes('ПД өмнө нь mo-оос хасагдсан км-ийг устгана',
+  (async()=>{await asRoot(d=>d.doc(`sections/${S}/parts/m_k3`).set({mk:{id:'k3'}}));return P_(pd,'m_k3').delete()})());
+await yes('ПД байхгүй км-ийн баримтыг устгахад саадгүй (өөр утас түрүүлж устгасан)',P_(pd,'m_zz').delete());
+await yes('ПД км-гүй гажуудсан m_ баримтыг устгана',
+  (async()=>{await asRoot(d=>d.doc(`sections/${S}/parts/m_bad`).set({x:1}));return P_(pd,'m_bad').delete()})());
+await yes('ПД 30 км-ийг нэг багцад устгана (дүрмийн хандалтын хязгаарт багтана)',
+  (async()=>{await asRoot(async d=>{const b=d.batch();
+      for(let i=0;i<30;i++)b.set(d.doc(`sections/${S}/parts/m_z${i}`),{mk:{id:'z'+i}});
+      b.set(d.doc(`sections/${S}/parts/meta`),{nm:'x',mo:Array.from({length:30},(_,i)=>'z'+i)});await b.commit()});
+    const b=pd.batch();b.set(P_(pd,'meta'),{nm:'x',mo:[]});
+    for(let i=0;i<30;i++)b.delete(P_(pd,'m_z'+i));return b.commit()})());
 await yes('ПД ажилтны код уншина',pd.doc(`sections/${S}/auth/codes`).get());
 await yes('ПД код тогтооно',pd.doc(`sections/${S}/auth/codes`).set({'ПР-5':'777888'},{merge:true}));
 await yes('ПД баталгаажсан утсыг жагсаана',pd.collection(`sections/${S}/members`).get());

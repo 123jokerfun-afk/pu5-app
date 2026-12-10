@@ -82,7 +82,9 @@ const zero=await page.evaluate(()=>{
     home:document.getElementById('hsTotal').textContent}});
 ok('Хоосон үед нүүр гацахгүй',zero.e1===null,zero.e1||'ok');
 ok('Хоосон үед СШ гацахгүй',zero.e2===null,zero.e2||'ok');
-ok('Хоосон үед ч meta+main үүснэ',JSON.stringify(zero.parts)==='["main","meta"]',JSON.stringify(zero.parts));
+// v223-аас хойш гол зам км бүр тусдаа (m_<id>) — км байхгүй бол parts/main
+// огт үүсэхгүй, meta (км-ийн дараалал mo-той) үргэлж бий
+ok('Хоосон үед ч meta үүснэ (parts/main үүсэхгүй)',JSON.stringify(zero.parts)==='["meta"]',JSON.stringify(zero.parts));
 
 // ── 6. Маш том тоо ──
 const big=await page.evaluate(()=>{
