@@ -11063,13 +11063,17 @@ async function doLogin(){
     lpSetVerdict(true);      // хаалга нээгдэнэ
     await _afterLogin();
   }catch(err){
-    let msg='Нэвтрэх нэр эсвэл нууц үг буруу';
-    if(err.code==='auth/user-not-found')msg='"'+code+'" хэрэглэгч Firebase-д бүртгэлгүй байна';
-    else if(err.code==='auth/wrong-password')msg='Нууц үг буруу байна';
-    else if(err.code==='auth/too-many-requests')msg='Хэт олон оролдлого — 5 минут хүлээнэ үү';
-    else if(err.code==='auth/network-request-failed')msg='Интернет холболт алдаатай байна';
-    else if(err.code==='auth/invalid-email')msg='Email формат буруу: '+email;
-    else msg=(err.code||'')+' '+(err.message||'');
+    // Firebase-ийн шинэ хувилбар буруу нэр/нууц үгийг ялгалгүй
+    // invalid-login-credentials (invalid-credential) гэж буцаадаг тул
+    // англи түүхий алдаа дэлгэцэнд гарч байв. Аль нь буруу болохыг
+    // ялгаж хэлэхгүй — хэсгийн хаяг байгаа эсэхийг таах боломж өгөхгүй.
+    const BAD=['auth/invalid-login-credentials','auth/invalid-credential',
+      'auth/wrong-password','auth/user-not-found','auth/invalid-email','auth/missing-password'];
+    const c=(err&&err.code)||'';
+    const msg=BAD.includes(c)?'Нэвтрэх нэр эсвэл нууц үг буруу байна'
+      :c==='auth/too-many-requests'?'Хэт олон оролдлого — хэдэн минут хүлээгээд дахин оролдоно уу'
+      :c==='auth/network-request-failed'?'Интернет холболт алдаатай байна'
+      :'Нэвтэрч чадсангүй, дахин оролдоно уу'+(c?' ('+c+')':'');
     showErr(msg);
   }
 }
@@ -17417,7 +17421,7 @@ async function roleUse(i){
     await _withTimeout(_mainTo(a),15000,'Нэвтрэлт');
     await _rgSuccess(a.role+' · '+a.name)
   }catch(e){
-    _rgSay((e&&(e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'))
+    _rgSay((e&&(e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'||e.code==='auth/invalid-login-credentials'))
       ?'Энэ бүртгэл хүчингүй болсон байна. Шинээр кодоор нэвтэрнэ үү':_rgNetMsg(e))
   }
 }
@@ -18084,7 +18088,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.11·226';
+const APP_BUILD='2026.12.11·227';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){

@@ -105,6 +105,17 @@ const rejEnd=await page.evaluate(()=>({
 ok('Татгалзсаны дараа homeView рүү ОРООГҮЙ, loginView хэвээр',
    rejEnd.loginActive&&!rejEnd.homeActive,JSON.stringify(rejEnd));
 ok('Товч дахин идэвхжиж, ахин оролдож болно',!rejEnd.btnDisabled);
+// Firebase-ийн шинэ хувилбарын кодууд англи түүхий алдаагаар биш монголоор гарна (v227)
+for(const [code,want] of [['auth/invalid-login-credentials','Нэвтрэх нэр эсвэл нууц үг буруу байна'],
+    ['auth/invalid-credential','Нэвтрэх нэр эсвэл нууц үг буруу байна'],
+    ['auth/user-not-found','Нэвтрэх нэр эсвэл нууц үг буруу байна'],
+    ['auth/network-request-failed','Интернет холболт алдаатай байна']]){
+  await page.evaluate(c=>{fbAuth.signInWithEmailAndPassword=()=>Promise.reject({code:c,message:'Firebase: Error ('+c+').'})},code);
+  await page.click('#loginBtn');
+  await page.waitForFunction(()=>!document.getElementById('loginBtn').classList.contains('playing'),{timeout:15000});
+  const t=await page.evaluate(()=>document.getElementById('loginErr').textContent.trim());
+  ok(code+' → «'+want+'»',t===want&&!/Firebase|auth\//.test(t),t);
+}
 await page.evaluate(()=>{fbAuth.signInWithEmailAndPassword=window.__origSignIn});
 
 // ── 5. prefers-reduced-motion: reduce үед үзэгдэл бүрэн алгасагдана ──
