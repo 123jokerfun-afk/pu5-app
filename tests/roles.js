@@ -199,7 +199,7 @@ r=await page.evaluate(async()=>{
 ok('ПДБр ПД-ийн бүртгэлийг харна (3 дэр)',r.n0===3,JSON.stringify(r));
 ok('ПДБр бүртгэж чадахгүй, шалтгааныг хэлнэ',r.n1===3&&/ПДБр.*«бүртгэх» эрх алга/.test(r.toast),JSON.stringify(r));
 ok('ПДБр солилт оруулна; төрөл өөрчлөх, паспорт үүсгэх хаалттай',r.rp&&!r.ty&&!r.af,JSON.stringify(r));
-ok('ПДБр-ийн эрх яг хүснэгтээр: зөвхөн солилт',JSON.stringify(r.can)==='["repl"]',JSON.stringify(r.can));
+ok('ПДБр-ийн эрх яг хүснэгтээр: солилт ба Excel',JSON.stringify(r.can)==='["repl","export"]',JSON.stringify(r.can));
 /* v224: товч нуух биш, функц өөрөө шалгана. Удаан дарах, гараар тоо
    засах, төрөл солих, сумын бүртгэл эхлүүлэх/схем солих, импорт нь v223
    хүртэл ямар ч албан тушаалд нээлттэй байв (tests/rolefuzz.js олсон). */
@@ -346,9 +346,9 @@ await page.evaluate(()=>localStorage.removeItem('pu5_rgfail'));
 /* ── 13. Хүснэгт бүтэн ── */
 r=await page.evaluate(()=>{const o={},sv=_role;
   ROLES.forEach(x=>{_role=x;o[x]=Object.keys(ROLE_CAN).filter(_can).join(',')});_role=null;o.none=Object.keys(ROLE_CAN).filter(_can).join(',');_role=sv;return o});
-ok('ПД — бүх эрх',r['ПД']==='rec,repl,store,plan,addTrk,newPass,del,codes',r['ПД']);
-ok('ПДБк — бүртгэл, солилт, төлөвлөх, зам нэмэх (орлого, паспорт, устгах, код үгүй)',r['ПДБк']==='rec,repl,plan,addTrk',r['ПДБк']);
-ok('ПДБр, ПДБст, ПР-5 — зөвхөн солилт',r['ПДБр']==='repl'&&r['ПДБст']==='repl'&&r['ПР-5']==='repl',JSON.stringify(r));
+ok('ПД — бүх эрх',r['ПД']==='rec,repl,store,plan,addTrk,newPass,del,codes,export',r['ПД']);
+ok('ПДБк — бүртгэл, солилт, төлөвлөх, зам нэмэх (орлого, паспорт, устгах, код үгүй)',r['ПДБк']==='rec,repl,plan,addTrk,export',r['ПДБк']);
+ok('ПДБр, ПДБст, ПР-5 — солилт ба Excel (v225: Excel-ийг админ тохируулна)',r['ПДБр']==='repl,export'&&r['ПДБст']==='repl,export'&&r['ПР-5']==='repl,export',JSON.stringify(r));
 ok('Баталгаажаагүй — ямар ч эрхгүй',r.none==='',r.none);
 
 /* ── 14. ПДБк ба профайл ── */

@@ -42,8 +42,18 @@ service cloud.firestore {
     // Өгөгдөл унших, засах: админ, баталгаажсан утас, эсвэл горим
     // унтраалттай үед хэсгийн нийтийн хаяг
     function canUse(s)  { return isAdmin() || isMem(s) || (owns(s) && !roleOn(s)); }
-    // Шинэ паспорт үүсгэх, паспорт бүр мөсөн устгах: зөвхөн ПД
+    // Шинэ паспорт үүсгэх, паспорт бүр мөсөн устгах: анхдагчаар зөвхөн ПД
     function canManage(s) { return isAdmin() || isPD(s) || (owns(s) && !roleOn(s)); }
+    // Админы эрхийн хүснэгт (roleCfg/ALL, v225) тухайн албан тушаалд
+    // үйлдлийг зөвшөөрсөн эсэх — бүх хэсэгт нэг тохиргоо. Апп ч яг
+    // үүгээр ажилладаг тул апп зөвшөөрөөд дүрэм татгалзаж гацахгүй.
+    function cfgCan(s, act) {
+      return isMem(s)
+        && exists(/databases/$(database)/documents/roleCfg/ALL)
+        && roleOf(s) in get(/databases/$(database)/documents/roleCfg/ALL).data.get('can', {}).get(act, []);
+    }
+    function canNew(s) { return canManage(s) || cfgCan(s, 'newPass'); }
+    function canDel(s) { return canManage(s) || cfgCan(s, 'del'); }
 
     // Гол замын км-ийн баримтыг (m_) устгахад тэр км meta.mo (км-ийн
     // дараалал)-оос мөн хасагдсан байх ёстой — апп км устгахдаа meta-г
@@ -78,6 +88,16 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Албан тушаалын эрхийн хүснэгт (v225) — нэвтэрсэн бүх утас уншина,
+    // зөвхөн админ бичнэ. Ажилтны код (codes) энд байхгүй: үргэлж зөвхөн ПД.
+    match /roleCfg/{d} {
+      allow read: if signedIn();
+      allow write: if isAdmin() && d == 'ALL'
+        && request.resource.data.keys().hasOnly(['can','at'])
+        && request.resource.data.can is map
+        && !('codes' in request.resource.data.can);
+    }
+
     // Сумын дүнзний загвар — БҮГД уншина, зөвхөн ПД-6 бичнэ
     match /sections/sw-specs {
       allow read:  if signedIn();
@@ -93,10 +113,10 @@ service cloud.firestore {
         // үүсдэг — км нэмэх эрх ПДБк-д ч бий; паспорт (p_, s_) — ПД
         allow create: if canUse(sectionId)
           && (partId == 'meta' || partId == 'main' || partId.matches('m_.+')
-              || canManage(sectionId));
+              || canNew(sectionId));
         // Хуучин нэгдсэн гол зам (main) км-ээр хуваагдсаны дараа устна —
         // шилжүүлэлт хэний ч утсанд явагдаж болно. Км (m_) — kmDropped.
-        allow delete: if (canManage(sectionId)
+        allow delete: if (canDel(sectionId)
             && (!partId.matches('m_.+') || kmDropped(sectionId)))
           || (partId == 'main' && canUse(sectionId));
       }
