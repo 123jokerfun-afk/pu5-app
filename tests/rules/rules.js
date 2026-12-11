@@ -157,6 +157,33 @@ await yes('Админ горим асаана/унтраана',admin().doc(`sec
 await yes('Админ хэсэг бүрийг уншина',P_(admin(),'p_a').get());
 await yes('Админ тэмдэглэл устгана',admin().doc(`sections/${S}/log/a3`).delete());
 
+// v225: админы эрхийн хүснэгт (roleCfg/ALL) — бүх хэсэгт нэг
+console.log('— Админы эрхийн хүснэгт');
+await seed(false);
+const CAN={export:['ПД'],rec:['ПД','ПДБк'],repl:['ПД'],plan:['ПД'],addTrk:['ПД'],store:['ПД'],newPass:['ПД','ПДБр'],del:['ПД','ПДБр']};
+await yes('Нэвтэрсэн утас эрхийн хүснэгт уншина',dev('br1').doc('roleCfg/ALL').get());
+await no('Нэвтрээгүй хүн эрхийн хүснэгт уншихгүй',env.unauthenticatedContext().firestore().doc('roleCfg/ALL').get());
+await no('ПД эрхийн хүснэгт бичихгүй',dev('pd1').doc('roleCfg/ALL').set({can:CAN}));
+await no('Нийтийн хаяг эрхийн хүснэгт бичихгүй',shared().doc('roleCfg/ALL').set({can:CAN}));
+await no('Админ ч ажилтны кодын эрхийг хүснэгтээр өгөхгүй (codes)',admin().doc('roleCfg/ALL').set({can:Object.assign({codes:['ПД','ПДБр']},CAN)}));
+await no('Админ илүү талбар бичихгүй',admin().doc('roleCfg/ALL').set({can:CAN,x:1}));
+await no('Админ өөр нэртэй баримт бичихгүй',admin().doc('roleCfg/X').set({can:CAN}));
+await no('Хүснэгтгүй үед ПДБр шинэ паспорт үүсгэхгүй',P_(dev('br1'),'p_e').set({x:1}));
+await yes('Админ эрхийн хүснэгт хадгална',admin().doc('roleCfg/ALL').set({can:CAN,at:1}));
+await yes('Хүснэгтээр зөвшөөрсөн ПДБр шинэ паспорт үүсгэнэ',P_(dev('br1'),'p_e').set({x:1}));
+await yes('Хүснэгтээр зөвшөөрсөн ПДБр паспорт устгана',P_(dev('br1'),'p_e').delete());
+await no('Хүснэгтээр зөвшөөрсөн ч км-ийг meta.mo-оос хасалгүй устгахгүй',
+  (async()=>{await asRoot(async d=>{await d.doc(`sections/${S}/parts/meta`).set({nm:'x',mo:['k9']});await d.doc(`sections/${S}/parts/m_k9`).set({mk:{id:'k9'}})});
+    return P_(dev('br1'),'m_k9').delete()})());
+await no('Хүснэгтээр зөвшөөрөөгүй ПДБк паспорт үүсгэхгүй',
+  (async()=>{await asRoot(d=>d.doc(`sections/${S}/members/bk1`).set({role:'ПДБк',name:'Ц',code:'440044',revoked:false}));
+    return P_(dev('bk1'),'p_f').set({x:1})})());
+await no('Хүснэгтээр зөвшөөрсөн ч ПДБр ажилтны код уншихгүй',dev('br1').doc(`sections/${S}/auth/codes`).get());
+await no('Хассан ПДБр хүснэгтийн эрхээр паспорт үүсгэхгүй',
+  (async()=>{await asRoot(d=>d.doc(`sections/${S}/members/br1`).set({revoked:true},{merge:true}));
+    return P_(dev('br1'),'p_g').set({x:1})})());
+await yes('ПД хүснэгтээс үл хамааран паспорт үүсгэнэ',P_(dev('pd1'),'p_h').set({x:1}));
+
 console.log('— Сумын загвар');
 await yes('Бүх хэсэг сумын загвар уншина',shared().doc('sections/sw-specs').get());
 await no('ПД-11 сумын загвар бичихгүй',shared().doc('sections/sw-specs').set({a:2}));

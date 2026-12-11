@@ -21,7 +21,7 @@ Chromium-ыг гараар зааж өгөх: `PU5_CHROME=/зам/chrome node al
 
 ```bash
 node allA.js     # boot zero theme flow1 flow2 flow4 flow5 flow6 flow7
-node allB.js     # flow8 flow9 overlap notch swhome herohome dashboard hometab tabnav pu5view actlog roles actfilter v217
+node allB.js     # flow8 flow9 overlap notch swhome herohome dashboard hometab tabnav pu5view actlog roles rolecfg actfilter v217
 node allC.js     # үүлний бүтэц: sizeguard docid parts kmsplit kmconc mergebase revremote holdremote auto deletesync unitdel multi offlinelogout
 node allD.js     # экспорт ба интерфэйс: ui2 raw tap swipe perf pack swrec swhead admin pwa dbl edge exp xls sheet branch branchtr branch2 hub walk revhide inv plan warehouse2 yearfilter swpu5 replxls seasonguard swpair drumscale robust swlogic upd uzlook hdrtap  (удаан)
 node allE.js     # гүнзгий: e2e deep live fuzz×5 rolefuzz×2  (хамгийн удаан)
@@ -70,7 +70,7 @@ node sweepC.js   # 7 утас ХЭВТЭЭ + 3 утас ГЭРЭЛТЭЙ заг�
 | `roles.js` | Албан тушаалын эрх (v216): нэвтэрмэгц цоожтой цонх, 6 оронтой код (админы нэг ПД код, ПД-ийн бичсэн ажилтны код), буруу код ба 5 удаа буруу → 10 минут утсыг бүхэлд нь хаах, ногоон цоожны жагсаалт, 15 хоногийн хугацаа ба өөрийгөө сэргээх, нэг утсанд олон хэсэг/албан тушаал холилдохгүй, хассан хүн орохгүй, эрхийн хүснэгт; ПДБр удаан дарж устгах, гараар тоо засах, төрөл/схем солих, сумын бүртгэл эхлүүлэх, импортлох, төлөвлөгөө хадгалах боломжгүй (v224). Дүрмийг stub дотор дуурайна |
 | `actfilter.js` | Мэдэгдлийн шүүлтүүр (v217): таб шахалт, «Бүртгэл хийсэн»/«Сольсон дэр», сольсон дэрийн тэмдэглэл, календарь — нэг өдөр, Эхлэх–Дуусах, зөвхөн Эхлэх, цуцлах, гадна дарж хураах |
 | `v217.js` | Орлого зөвхөн ПД, шудрахад авто үе эрхтэйд л, замаас гарахад хоосон үе устах (эрхгүйд үгүй), сум хооронд шудрах, ПУ-5 товойлт шилжих (v218) |
-| `rules/rules.js` | `firestore.rules`-ийг жинхэнэ Firestore эмулятор дээр (81 шалгалт). Java 11+; заавар файлын толгойд |
+| `rules/rules.js` | `firestore.rules`-ийг жинхэнэ Firestore эмулятор дээр (97 шалгалт). Java 11+; заавар файлын толгойд |
 | `perf.js` | Service worker, офлайн, ExcelJS-ийн хойшлуулсан ачаалалт, гарах товч |
 | `pack.js` | `_packDB` гаралт хуучинтай ижил эсэх (тоо бүртгэлийн бичиг баримтын эх өгөгдөл) |
 | `swrec.js` | Дүнз бүртгэх нь дэртэй ижил зарчимтай эсэх |
@@ -101,6 +101,7 @@ node sweepC.js   # 7 утас ХЭВТЭЭ + 3 утас ГЭРЭЛТЭЙ заг�
 | `deep.js` | Дэлгэц, цонх бүрийн товчийг ҮНЭХЭЭР дарж үзнэ — 200+ товч |
 | `live.js` | Амьдралын мөчлөг — дахин ачаалалт, унасан үеийн засвар, бүх экспорт, офлайн |
 | `fuzz.js` | Санамсаргүй үйлдлийн дараалал + тогтмолуудын шалгалт (`node fuzz.js <үр> <алхам>`) |
+| `rolecfg.js` | Админы эрхийн хүснэгт (v225): админ албан тушаал бүрийн эрхийг нэмж/хасаж хадгалахад (`roleCfg/ALL`) бүх хэсэгт үйлчилнэ; хадгалахаас өмнө өөрчлөлтийг жагсааж асууна; ПД бүх эрхтэй, ажилтны код зөвхөн ПД; «Excel татах» эрх бүх экспортыг зогсооно; офлайн үед сүүлд авсан тохиргоо, баримт устгавал анхны хүснэгт |
 | `rolefuzz.js` | Эрх хязгаартай албан тушаалаар (ПДБр — зөвхөн солилт; ПДБк — устгах/агуулах/шинэ паспортгүй) товч, картыг санамсаргүй ҮНЭХЭЭР дарж, удаан дарж, алхам бүрд паспортын эрх шаардах хэсэг (бүтэц, дэрийн тоо/төрөл, төлөвлөгөө, гараар оруулсан тоо, сумын эхлэл/схем, агуулах, хогийн сав) зөвшөөрөлгүй өөрчлөгдөөгүйг тулгана (`node rolefuzz.js <үр> <алхам>`, v224) |
 | `sheet.js` | Google Sheets руу явах 18 албан маягтын мөр, автомат шинэчлэлт — Excel-тэй тоо тулгана |
 | `loginanim.js` | Нэвтрэх товчны үзэгдэл — зөөгч, хаалга руу алхалт, амжилт/татгалзал, reduced-motion |

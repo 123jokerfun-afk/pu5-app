@@ -2116,6 +2116,27 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
 .rl-coll{max-height:0;opacity:0;overflow:hidden;margin-top:0;transition:max-height .32s ease,opacity .22s,margin .3s}
 .rl-coll.on{max-height:2400px;opacity:1;margin-top:8px}
 .rl-note{font-size:11.5px;font-weight:600;color:var(--ink3);line-height:1.5;margin:6px 4px 0}
+/* Админы эрхийн хүснэгт (v225) — үйлдэл × албан тушаал */
+.rc-wrap{overflow-x:auto;margin:0 -4px;padding:2px 4px}
+.rc-tb{width:100%;border-collapse:separate;border-spacing:0 6px}
+.rc-tb th{font-size:12px;font-weight:900;color:var(--ink3);text-align:center;padding:0 2px;vertical-align:bottom}
+.rc-tb th small{display:block;font-size:10.5px;font-weight:700;color:var(--ink4)}
+.rc-tb th:first-child{text-align:left}
+.rc-tb td{background:var(--card);padding:5px 2px;text-align:center;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.rc-tb td:first-child{border-left:1px solid var(--border);border-radius:13px 0 0 13px;padding-left:10px;text-align:left;font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.25}
+.rc-tb td:last-child{border-right:1px solid var(--border);border-radius:0 13px 13px 0;padding-right:6px}
+.rc-tb td small{display:block;font-size:11px;font-weight:600;color:var(--ink4)}
+.rc-tb tr.rc-g td{background:none;border:0;padding:8px 2px 0;font-size:11.5px;font-weight:900;color:var(--ink4)}
+.rc-t{width:40px;height:40px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--ink4);display:inline-grid;place-items:center;font:inherit;cursor:pointer}
+.rc-t svg{width:19px;height:19px}
+.rc-t[aria-pressed="true"]{background:var(--g100);color:var(--g700);border-color:transparent}
+.rc-t.chg{outline:2px solid var(--gold-deep);outline-offset:1px}
+.rc-t[disabled]{cursor:default;opacity:.55;background:transparent;border-color:transparent}
+.rc-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rc-bar .rl-btn{flex:1 1 140px;margin-top:0}
+.rc-cf{margin-top:10px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--border);font-size:13px;font-weight:700}
+.rc-cf ul{margin:6px 0 8px;padding-left:18px;font-weight:600}
+.rc-cf li.a{color:var(--g700)}.rc-cf li.r{color:var(--red)}
 /* Үйл ажиллагаа (v217): шүүлтүүр, календарь, шахагддаг таб, дэд товч */
 .act-box{position:relative}
 .act-hd{display:flex;align-items:center;justify-content:space-between}
@@ -2723,6 +2744,14 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
     <div class="sheet-title">Хэсгүүдийн эрхийн горим</div>
     <div id="roleAdmBody"></div>
     <div class="modal-btns"><button class="btn-cancel" onclick="closeModal('roleAdmModal')">Хаах</button></div>
+  </div></div>
+</div>
+<div class="overlay" id="roleCanModal">
+  <div class="sheet"><div class="sheet-handle"></div><div class="sheet-inner">
+    <div class="sheet-title">Албан тушаалын эрх</div>
+    <div class="rl-note" style="margin:0 2px 10px">Хадгалмагц бүх хэсэгт үйлчилнэ. Ажилтны утас дараагийн нээлтээр шинэ эрхээ авна.</div>
+    <div id="roleCanBody"></div>
+    <div class="modal-btns"><button class="btn-cancel" onclick="closeModal('roleCanModal')">Хаах</button></div>
   </div></div>
 </div>
 <div class="overlay" id="logoutModal" style="z-index:600;align-items:center;justify-content:center">
@@ -6739,6 +6768,7 @@ function _formHdrDate(d){
   const t=mnToday();return`${t.d}/${t.m}/${t.y}`
 }
 async function exportCarveForm(){
+  if(!_need('export'))return;            // Excel татах эрх — админ тохируулна (v225)
   if(!collectCarveForm().length){showToast('Сийрэгжилт бүртгэгдээгүй байна',2600);return}
   if(!await ensureExcel()){showToast('Excel сан татагдсангүй — сүлжээгээ шалгана уу',3200);return}
   const wb=new ExcelJS.Workbook();wb.creator='ПУ-5 Дэр бүртгэл';wb.created=new Date();
@@ -9001,6 +9031,9 @@ function backFromSummary(){
 // ══════════════════════════════════════════════
 function isIOS(){return/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream}
 async function dlBlob(blob,name){
+  // Бүх экспорт энд нийлдэг — товч бүр шалгадаг ч шинэ товч мартагдвал
+  // эндээс зогсооно (Excel татах эрх, v225)
+  if(!_need('export'))return;
   // Товч дарсан тэр дор л үзэгдэл (runDlFly) эхэлдэг — энд зөвхөн
   // ХҮЛЭЭНЭ, өөрөө эхлүүлэхгүй. Өмнө нь энд эхлүүлдэг байсан — Excel
   // бэлдэх хугацаанд (ensureExcel, их өгөгдөлтэй тайлан) үзэгдэл
@@ -9181,6 +9214,7 @@ function _formHdr(){
   }
 }
 async function exportColoredExcel(){
+  if(!_need('export'))return;            // Excel татах эрх — админ тохируулна (v225)
   // Excel сан ирэхгүй бол CSV-гээр гаргана — хоосон гараас дээр
   if(!await ensureExcel()){showToast('Excel сан татагдсангүй — CSV-гээр гаргалаа',3200);
     exportAllCSV();return}
@@ -9416,6 +9450,7 @@ async function exportColoredExcel(){
 // scope: 'main' = гол замын км, эсвэл паспортын id = тухайн паспортын өртөө зам
 // ══════════════════════════════════════════════
 async function exportPu5Book(scope,btn){
+  if(!_need('export'))return;            // Excel татах эрх — админ тохируулна (v225)
   if(!await appConfirm('ПУ-5 дэвтэр загварыг татах уу?','Татах'))return;
   await runDlFly(()=>_exportPu5BookCore(scope),btn)
 }
@@ -11158,6 +11193,7 @@ async function _afterLoginInner(){
   // орох мэдрэмж дундуур нь тасалдахгүй, апп шууд "үсэрч" гарч ирэхгүй
   if(signInAnim){try{await signInAnim}catch(e){}signInAnim=null}
   if(_isAdmin){showView('adminView');await loadAdminView();return}
+  _roleCfgLoad();             // админы эрхийн хүснэгт — ар талд, хүлээхгүй
   // Албан тушаалын хаалт: эрхийн горим асаалттай бол баталгаажаагүй утас
   // ЭНДЭЭС цааш (өгөгдөл унших, харах) огт явахгүй
   let _gateOk=false;
@@ -14665,6 +14701,7 @@ function _plSign(ws,rn,col){
   c.alignment={horizontal:'center',vertical:'middle'}
 }
 async function exportPlanForm(){
+  if(!_need('export'))return;            // Excel татах эрх — админ тохируулна (v225)
   const nD=planTotalCount(),nZ=swPlanTotal();
   if(!nD&&!nZ){showToast('Төлөвлөсөн дэр, дүнз алга байна',2800);return}
   if(!await ensureExcel()){showToast('Excel сан татагдсангүй — сүлжээгээ шалгана уу',3200);return}
@@ -14734,6 +14771,7 @@ function buildReplSheet(wb){
   return no
 }
 async function exportReplForm(){
+  if(!_need('export'))return;            // Excel татах эрх — админ тохируулна (v225)
   const n=replTotalCount();
   if(!n){showToast('Солигдсон дэр алга байна',2800);return}
   if(!await ensureExcel()){showToast('Excel сан татагдсангүй — сүлжээгээ шалгана уу',3200);return}
@@ -14790,6 +14828,7 @@ function buildSwReplSheet(wb){
   return no
 }
 async function exportSwReplForm(){
+  if(!_need('export'))return;            // Excel татах эрх — админ тохируулна (v225)
   const ts=swAllTurnouts();
   const n=ts.reduce((s,t)=>s+swReplRows(t).length,0);
   if(!n){showToast('Солигдсон дүнз алга байна',2800);return}
@@ -14860,6 +14899,7 @@ function swRunBuckets(to){
 // жишээ нь хогийн сангаас архивлаж татахад ашиглана), үгүй бол
 // идэвхтэй паспортоор.
 async function exportSwPu5Book(btn,fid){
+  if(!_need('export'))return;            // Excel татах эрх — админ тохируулна (v225)
   const f=fid?(DB.sw||[]).find(x=>x.id===fid):swFolder();
   if(!f){showToast('Паспорт нээгээгүй байна',2600);return}
   const ts=swAllTurnouts(f).filter(t=>(t.it||'').length);
@@ -15081,6 +15121,7 @@ async function _exportSwPu5BookCore(fOverride){
 }
 
 async function exportSwForms(btn){
+  if(!_need('export'))return;            // Excel татах эрх — админ тохируулна (v225)
   const ts=swAllTurnouts().filter(t=>(t.it||'').length);
   if(!ts.length){showToast('Бүртгэл хийгдсэн сум алга байна',2800);return}
   if(!await appConfirm('Дүнзний маягт татах уу?','Татах'))return;
@@ -17048,17 +17089,56 @@ const ROLE_CAN={
   addTrk:['ПД','ПДБк'],                   // зам, үе, км, сум нэмэх
   newPass:['ПД'],                         // шинэ паспорт
   del:['ПД'],                             // зам, үе, паспорт устгах
-  codes:['ПД']                            // ажилтны код, утас хасах
+  codes:['ПД'],                           // ажилтны код, утас хасах
+  export:['ПД','ПДБк','ПДБр','ПДБст','ПР-5'] // Excel, ПУ-5 маягт татах (v225)
 };
 const ROLE_ACT_NM={rec:'бүртгэх',repl:'солилт оруулах',store:'орлого',plan:'төлөвлөх',
-  addTrk:'зам, үе нэмэх',newPass:'шинэ паспорт үүсгэх',del:'устгах',codes:'ажилтны код'};
+  addTrk:'зам, үе нэмэх',newPass:'шинэ паспорт үүсгэх',del:'устгах',codes:'ажилтны код',
+  export:'Excel татах'};
+/* Админы тохируулдаг эрхийн хүснэгт (v225, хэрэглэгч баталсан): админ
+   албан тушаал бүрийн эрхийг нэмж, хасна — roleCfg/ALL, БҮХ хэсэгт нэг.
+   Эрх албан тушаалаар л тодорхойлогдсоор (хүн бүрд тусгай эрх, код/PIN-ээр
+   нээх боломжгүй). ROLE_CAN нь анхны утга: тохиргоо байхгүй, уншиж
+   чадаагүй бол түүгээр ажиллана. Тогтмол: ПД бүх эрхтэй, ажилтны кодыг
+   зөвхөн ПД удирдана — админ ч солихгүй (дүрэм мөн шалгана).
+   Утсанд сүүлд авсныг (pu5_rolecan) хадгалж, офлайн нээхэд түүгээр явна. */
+const ROLE_CFG_DOC='ALL';
+const ROLE_CFG_ACTS=['export','rec','repl','plan','addTrk','store','newPass','del'];
+let _roleCfg=null;
+try{const v=JSON.parse(localStorage.getItem('pu5_rolecan')||'null');if(v&&typeof v==='object')_roleCfg=v}catch(e){}
+// Тохиргооны жагсаалтаас зөвхөн мэдэгдэх албан тушаалыг авна; ПД үргэлж
+function _roleCfgNorm(can){
+  const o={};
+  ROLE_CFG_ACTS.forEach(a=>{
+    const l=can&&Array.isArray(can[a])?can[a]:ROLE_CAN[a];
+    o[a]=['ПД'].concat(ROLES.slice(1).filter(r=>l.indexOf(r)>=0))});
+  return o
+}
+function _roleList(a){
+  if(a==='codes')return ['ПД'];
+  if(_roleCfg&&ROLE_CFG_ACTS.indexOf(a)>=0)return _roleCfgNorm(_roleCfg)[a];
+  return ROLE_CAN[a]||[]
+}
+// Нэвтэрсний дараа үүлнээс уншина. Өөрчлөгдсөн бол дэлгэцийг дахин зурна
+// (товч нээгдэх/хаагдах). Алдааг залгина — сүүлд авсан эсвэл анхны утга үлдэнэ.
+async function _roleCfgLoad(){
+  if(!fbDb)return;
+  try{
+    const d=await _withTimeout(fbDb.collection('roleCfg').doc(ROLE_CFG_DOC).get(),8000,'Эрх');
+    const v=d.exists?_roleCfgNorm((d.data()||{}).can):null;
+    const ch=JSON.stringify(v)!==JSON.stringify(_roleCfg);
+    _roleCfg=v;
+    try{if(v)localStorage.setItem('pu5_rolecan',JSON.stringify(v));else localStorage.removeItem('pu5_rolecan')}catch(e){}
+    if(ch)try{_renderCurrentView();if(typeof _syncTabs==='function')_syncTabs()}catch(e){}
+  }catch(e){}
+}
 const CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // андуурагдах 0/O, 1/I/L алга
 const PD_CODE_DOC='ALL';                             // adminCodes/ALL — бүх ПД-д нэг код
 let _role=null,_roleName='',_roleOn=false,_roleGateKind='';
 function _can(a){
   if(_isAdmin)return true;
   if(!_role)return false;               // баталгаажаагүй бол ямар ч эрхгүй
-  return (ROLE_CAN[a]||[]).indexOf(_role)>=0
+  return _roleList(a).indexOf(_role)>=0
 }
 function _need(a){
   if(_can(a))return true;
@@ -17408,6 +17488,7 @@ function _roleBox(){
     <div id="rlInfo" class="rl-coll">
     <div class="rl-sub">Замын мастерын (ПД) код — бүх хэсэгт нэг</div>
     <div id="rlPd" class="rl-list"><div class="act-empty">Ачаалж байна…</div></div>
+    <button class="rl-btn" type="button" id="rlCanBtn" onclick="openRoleCan()">Албан тушаалын эрх (бүх хэсэгт)</button>
     <button class="rl-btn ghost" type="button" onclick="openRoleAdm()">Хэсгүүдийн эрхийн горим (үүлэн хамгаалалт)</button>
     </div>
   </div>`;
@@ -17512,6 +17593,82 @@ async function roleAdmSave(){
   try{await _withTimeout(fbDb.collection('adminCodes').doc(PD_CODE_DOC).set({code:c}),8000,'Код');
     showToast('✓ ПД-ийн код: '+_fmtCode(c),3000);_roleLoad()}
   catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
+}
+
+/* ── Админ: албан тушаалын эрхийн хүснэгт (v225) ──
+   Админ ПДБк, ПДБр, ПДБст, ПР-5-ын эрхийг нэмж, хасаад хадгалахад бүх
+   хэсэгт үйлчилнэ (roleCfg/ALL). Тогтмол мөр (харах, ажилтны код) ба ПД-ийн
+   багана солигдохгүй. Хадгалахын өмнө өөрчлөлт бүрийг жагсааж асууна. */
+const ROLE_CFG_ROWS=[
+  {g:'Тогтмол'},{t:'Харах, Мэдэгдэл',lock:1},
+  {g:'Тохируулж болно'},
+  {k:'export',t:'Excel, ПУ-5 маягт татах'},
+  {k:'rec',t:'Дэр, дүнз бүртгэх',s:'засах, ухрах, гол/салбар зам'},
+  {k:'repl',t:'Сольсон бүртгэл',s:'дэр, дүнз'},
+  {k:'plan',t:'Солих дэр төлөвлөх'},
+  {k:'addTrk',t:'Зам, үе нэмэх'},
+  {k:'store',t:'Материал, агуулахын орлого'},
+  {k:'newPass',t:'Шинэ паспорт үүсгэх',s:'Firestore-ын дүрэм мөн шалгана'},
+  {k:'del',t:'Зам, үе, паспорт устгах',s:'Firestore-ын дүрэм мөн шалгана'},
+  {g:'Зөвхөн ПД'},{t:'Ажилтны код, утас хасах',lock:0}
+];
+const _RC_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const _RC_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 12h10"/></svg>';
+const _RC_SUB={'ПДБк':'шалгалт','ПДБр':'ажлын','ПДБст':'зам сум','ПР-5':'ахлах'};
+let _rcSaved=null,_rcCur=null;
+async function openRoleCan(){
+  if(!_isAdmin)return;
+  openModal('roleCanModal');
+  const b=document.getElementById('roleCanBody');if(!b)return;
+  b.innerHTML='<div class="act-empty">Ачаалж байна…</div>';
+  let can=null;
+  try{const d=await _withTimeout(fbDb.collection('roleCfg').doc(ROLE_CFG_DOC).get(),8000,'Эрх');if(d.exists)can=(d.data()||{}).can||null}
+  catch(e){b.innerHTML='<div class="act-empty">Эрхийн хүснэгт татаж чадсангүй. Firebase-ийн дүрэм шинэчлэгдсэн эсэхийг шалгана уу.</div>';return}
+  _rcSaved=_roleCfgNorm(can);_rcCur=JSON.parse(JSON.stringify(_rcSaved));
+  _rcDraw()
+}
+function _rcDiff(){const o=[];ROLE_CFG_ACTS.forEach(a=>ROLES.slice(1).forEach(r=>{
+  const x=_rcSaved[a].indexOf(r)>=0,y=_rcCur[a].indexOf(r)>=0;if(x!==y)o.push({a,r,on:y})}));return o}
+function _rcDraw(){
+  const b=document.getElementById('roleCanBody');if(!b||!_rcCur)return;
+  const rs=ROLES.slice(1),n=_rcDiff().length;
+  const cell=(row,r)=>{
+    if(row.k===undefined){const on=!!row.lock;return `<td><button class="rc-t" type="button" disabled aria-pressed="${on}" aria-label="${esc(row.t)} — ${esc(r)}, тогтмол">${on?_RC_OK:_RC_NO}</button></td>`}
+    const on=_rcCur[row.k].indexOf(r)>=0,c=on!==(_rcSaved[row.k].indexOf(r)>=0);
+    return `<td><button class="rc-t${c?' chg':''}" type="button" data-k="${row.k}" data-r="${esc(r)}" aria-pressed="${on}" aria-label="${esc(row.t)} — ${esc(r)}" onclick="rcTog(this)">${on?_RC_OK:_RC_NO}</button></td>`};
+  b.innerHTML=`<div class="rc-wrap"><table class="rc-tb"><thead><tr><th>Үйлдэл</th><th>ПД<small>мастер</small></th>${rs.map(r=>`<th>${esc(r)}<small>${esc(_RC_SUB[r]||'')}</small></th>`).join('')}</tr></thead><tbody>`+
+    ROLE_CFG_ROWS.map(row=>row.g?`<tr class="rc-g"><td colspan="${rs.length+2}">${esc(row.g)}</td></tr>`:
+      `<tr><td>${row.k===undefined?'🔒 ':''}${esc(row.t)}${row.s?`<small>${esc(row.s)}</small>`:''}</td><td><span class="rc-t" style="border-color:transparent;background:transparent;color:var(--g700)">${_RC_OK}</span></td>${rs.map(r=>cell(row,r)).join('')}</tr>`).join('')+
+    `</tbody></table></div>
+    <div class="rc-bar"><button class="rl-btn" type="button" id="rcSave" onclick="rcSave()"${n?'':' disabled style="opacity:.45"'}>Хадгалах${n?' ('+n+')':''}</button>
+      <button class="rl-btn ghost" type="button" onclick="rcDefault()">Анхны тохиргоо</button></div>
+    <div id="rcCf"></div>
+    <div class="rl-note">ПД бүх эрхтэй хэвээр. Ажилтны кодыг зөвхөн ПД удирдана. Бүртгэх, солилт гэх мэт эрхийг апп хамгаална; паспорт үүсгэх, устгахыг Firestore-ын дүрэм мөн шалгана.</div>`
+}
+function rcTog(btn){
+  if(!_isAdmin||!_rcCur)return;
+  const k=btn.dataset.k,r=btn.dataset.r,l=_rcCur[k];if(!l)return;
+  const i=l.indexOf(r);if(i>=0)l.splice(i,1);else l.push(r);hap(6);
+  _rcDraw();
+  const nb=document.querySelector(`#roleCanBody .rc-t[data-k="${k}"][data-r="${r}"]`);if(nb)nb.focus()
+}
+function rcDefault(){if(!_isAdmin||!_rcCur)return;_rcCur=_roleCfgNorm(null);_rcDraw()}
+function rcSave(){
+  if(!_isAdmin||!_rcCur)return;
+  const d=_rcDiff(),cf=document.getElementById('rcCf');if(!d.length||!cf)return;
+  const nm=a=>(ROLE_CFG_ROWS.find(x=>x.k===a)||{}).t||a;
+  cf.innerHTML=`<div class="rc-cf">Бүх хэсэгт дараах өөрчлөлт орно:<ul>${d.map(x=>`<li class="${x.on?'a':'r'}">${esc(x.r)}: «${esc(nm(x.a))}» ${x.on?'нээгдэнэ':'хаагдана'}</li>`).join('')}</ul>
+    <div class="rc-bar"><button class="rl-btn" type="button" id="rcYes" onclick="rcSaveGo()">Тийм, хадгалах</button><button class="rl-btn ghost" type="button" onclick="document.getElementById('rcCf').innerHTML=''">Болих</button></div></div>`
+}
+async function rcSaveGo(){
+  if(!_isAdmin||!_rcCur)return;
+  const can=_roleCfgNorm(_rcCur);
+  try{
+    await _withTimeout(fbDb.collection('roleCfg').doc(ROLE_CFG_DOC).set({can,at:Date.now()}),8000,'Эрх');
+    _rcSaved=JSON.parse(JSON.stringify(can));_rcCur=JSON.parse(JSON.stringify(can));
+    _roleCfg=can;try{localStorage.setItem('pu5_rolecan',JSON.stringify(can))}catch(e){}
+    _rcDraw();showToast('✓ Албан тушаалын эрх хадгалагдлаа — бүх хэсэгт',2800)
+  }catch(e){showToast('Хадгалж чадсангүй: '+((e&&e.code)||'сүлжээ'),3000)}
 }
 
 /* ── Админ: хэсэг бүрийн эрхийн горим (үүлэн хамгаалалт) ──
@@ -17927,7 +18084,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.10·224';
+const APP_BUILD='2026.12.11·225';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
