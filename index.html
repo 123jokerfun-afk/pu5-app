@@ -16932,6 +16932,10 @@ let _actSub='',_actRange=null;
 const _DAY=864e5;
 const _dayStart=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()};
 let _cal=null;   // {y,m,sel,start,end,arm}
+// Үйл ажиллагааны тэмдэглэл v213 (2026-11-29)-аас эхэлж бичигдсэн — түүнээс
+// өмнөх өдөр, сар, он хоосон тул календарь тийш явахгүй
+const ACT_LOG_START=new Date(2026,10,29).getTime();
+const _calMinK=()=>{const d=new Date(ACT_LOG_START);return d.getFullYear()*12+d.getMonth()};
 function _calInit(){
   if(_cal)return _cal;
   const t=_dayStart(Date.now()),d=new Date(t);
@@ -16998,30 +17002,30 @@ function _calDraw(){
   for(let d=1;d<=days;d++){
     const ms=new Date(c.y,c.m,d).getTime(),cls=[];
     if(ms===today)cls.push('td');
-    if(ms>today)cls.push('fu');
+    if(ms>today||ms<ACT_LOG_START)cls.push('fu');
     if(lo!=null&&ms>=Math.min(lo,hi)&&ms<=Math.max(lo,hi))cls.push('in');
     if(ms===c.start||ms===c.end)cls.push('edge');
     if(c.start==null&&c.end==null&&ms===c.sel)cls.push('sel');
-    cells+=`<button type="button" class="${cls.join(' ')}" data-d="${ms}" ${ms>today?'disabled':''}>${d}</button>`
+    cells+=`<button type="button" class="${cls.join(' ')}" data-d="${ms}" ${ms>today||ms<ACT_LOG_START?'disabled':''}>${d}</button>`
   }
   const btn=(k,lbl,v)=>`<button type="button" class="cal-se${v!=null?' set':''}${c.arm===k?' arm':''}" onclick="calArm('${k}')" aria-pressed="${v!=null}">${lbl}${v!=null?' · '+_fmtDay(v):''}</button>`;
   const now=new Date(),ny=now.getFullYear(),nm=now.getMonth();
   let hd,body;
   if(c.v==='y'){
     // Он сонгох: 12 оны хуудас, сүүлийнх нь энэ он (ирээдүйн он байхгүй)
-    const top=ny-c.yp*12,ys=[];for(let y=top-11;y<=top;y++)ys.push(y);
-    hd=`<button type="button" aria-label="Өмнөх онууд" onclick="calMove(-1)">‹</button>
-      <b><button type="button" class="cal-pk on" onclick="calView('d')">${ys[0]} – ${top}</button></b>
+    const y0=Math.floor(_calMinK()/12),top=ny-c.yp*12,ys=[];for(let y=Math.max(y0,top-11);y<=top;y++)ys.push(y);
+    hd=`<button type="button" aria-label="Өмнөх онууд" onclick="calMove(-1)" ${ys[0]<=y0?'disabled':''}>‹</button>
+      <b><button type="button" class="cal-pk on" onclick="calView('d')">${ys.length>1?ys[0]+' – '+top:top+' он'}</button></b>
       <button type="button" aria-label="Дараагийн онууд" onclick="calMove(1)" ${c.yp<=0?'disabled':''}>›</button>`;
     body=`<div class="cal-yg" id="calYG">${ys.map(y=>`<button type="button" data-y="${y}" class="${y===c.y?'sel':''}${y===ny?' td':''}">${y}</button>`).join('')}</div>`
   }else if(c.v==='m'){
-    hd=`<button type="button" aria-label="Өмнөх он" onclick="calMove(-1)">‹</button>
+    hd=`<button type="button" aria-label="Өмнөх он" onclick="calMove(-1)" ${c.y*12<=_calMinK()-_calMinK()%12?'disabled':''}>‹</button>
       <b><button type="button" class="cal-pk" onclick="calView('y')">${c.y} он</button><button type="button" class="cal-pk on" onclick="calView('d')">Сар</button></b>
       <button type="button" aria-label="Дараагийн он" onclick="calMove(1)" ${c.y>=ny?'disabled':''}>›</button>`;
     body=`<div class="cal-yg" id="calMG">${_MN.map((n,i)=>{const fu=c.y*12+i>ny*12+nm;
-      return `<button type="button" data-m="${i}" class="${i===c.m?'sel':''}${c.y===ny&&i===nm?' td':''}" ${fu?'disabled':''}>${n}-р сар</button>`}).join('')}</div>`
+      return `<button type="button" data-m="${i}" class="${i===c.m?'sel':''}${c.y===ny&&i===nm?' td':''}" ${fu||c.y*12+i<_calMinK()?'disabled':''}>${n}-р сар</button>`}).join('')}</div>`
   }else{
-    hd=`<button type="button" aria-label="Өмнөх сар" onclick="calMove(-1)">‹</button>
+    hd=`<button type="button" aria-label="Өмнөх сар" onclick="calMove(-1)" ${c.y*12+c.m<=_calMinK()?'disabled':''}>‹</button>
       <b><button type="button" class="cal-pk" aria-label="Он сонгох" onclick="calView('y')">${c.y} он</button><button type="button" class="cal-pk" aria-label="Сар сонгох" onclick="calView('m')">${_MN[c.m]}-р сар</button></b>
       <button type="button" aria-label="Дараагийн сар" onclick="calMove(1)" ${c.y*12+c.m>=ny*12+nm?'disabled':''}>›</button>`;
     body=`<div class="cal-wd"><span>Да</span><span>Мя</span><span>Лх</span><span>Пү</span><span>Ба</span><span>Бя</span><span>Ня</span></div>
@@ -17040,15 +17044,18 @@ function _calDraw(){
     c.m=+b.dataset.m;c.v='d';hap(4);_calDraw()}
 }
 // Ирээдүйн сар руу гарахгүй
-function _calClamp(){const c=_calInit(),n=new Date();if(c.y*12+c.m>n.getFullYear()*12+n.getMonth()){c.y=n.getFullYear();c.m=n.getMonth()}}
+function _calClamp(){const c=_calInit(),n=new Date(),lo=_calMinK();
+  if(c.y*12+c.m>n.getFullYear()*12+n.getMonth()){c.y=n.getFullYear();c.m=n.getMonth()}
+  if(c.y*12+c.m<lo){c.y=Math.floor(lo/12);c.m=lo%12}}
 function calView(v){const c=_calInit();c.v=v;if(v==='y')c.yp=Math.max(0,Math.floor((new Date().getFullYear()-c.y)/12));hap(4);_calDraw()}
 // dir: -1 өмнөх, 1 дараах. Харагдац тус бүрд өөр алхам: өдөр — сар, сар — он, он — 12 он.
 // Хязгаараас (ирээдүй) цааш гарахгүй бол false.
 function calMove(dir,anim){
   const c=_calInit(),n=new Date(),ny=n.getFullYear(),nm=n.getMonth();
-  if(c.v==='y'){if(c.yp-dir<0)return false;c.yp-=dir}
-  else if(c.v==='m'){if(c.y+dir>ny)return false;c.y+=dir;_calClamp()}
-  else{const k=c.y*12+c.m+dir;if(k>ny*12+nm)return false;c.y=Math.floor(k/12);c.m=k%12}
+  const lo=_calMinK(),y0=Math.floor(lo/12);
+  if(c.v==='y'){if(c.yp-dir<0||(dir<0&&ny-c.yp*12-11<=y0))return false;c.yp-=dir}
+  else if(c.v==='m'){if(c.y+dir>ny||c.y+dir<y0)return false;c.y+=dir;_calClamp()}
+  else{const k=c.y*12+c.m+dir;if(k>ny*12+nm||k<lo)return false;c.y=Math.floor(k/12);c.m=k%12}
   hap(4);_calDraw();
   if(anim){const bd=document.getElementById('calBd');if(bd){bd.classList.remove('sl-l','sl-r');void bd.offsetWidth;bd.classList.add(dir>0?'sl-l':'sl-r')}}
   return true
@@ -18151,7 +18158,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.11·228';
+const APP_BUILD='2026.12.11·229';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
