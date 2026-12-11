@@ -17614,6 +17614,7 @@ const ROLE_CFG_ROWS=[
 ];
 const _RC_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const _RC_NO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 12h10"/></svg>';
+const _RC_SUB={'ПДБк':'шалгалт','ПДБр':'ажлын','ПДБст':'зам сум','ПР-5':'ахлах'};
 let _rcSaved=null,_rcCur=null;
 async function openRoleCan(){
   if(!_isAdmin)return;
@@ -17635,7 +17636,7 @@ function _rcDraw(){
     if(row.k===undefined){const on=!!row.lock;return `<td><button class="rc-t" type="button" disabled aria-pressed="${on}" aria-label="${esc(row.t)} — ${esc(r)}, тогтмол">${on?_RC_OK:_RC_NO}</button></td>`}
     const on=_rcCur[row.k].indexOf(r)>=0,c=on!==(_rcSaved[row.k].indexOf(r)>=0);
     return `<td><button class="rc-t${c?' chg':''}" type="button" data-k="${row.k}" data-r="${esc(r)}" aria-pressed="${on}" aria-label="${esc(row.t)} — ${esc(r)}" onclick="rcTog(this)">${on?_RC_OK:_RC_NO}</button></td>`};
-  b.innerHTML=`<div class="rc-wrap"><table class="rc-tb"><thead><tr><th>Үйлдэл</th><th>ПД<small>мастер</small></th>${rs.map(r=>`<th>${esc(r)}<small>${esc({'ПДБк':'шалгалт','ПДБр':'ажлын','ПДБст':'зам сум','ПР-5':'ахлах'}[r]||'')}</small></th>`).join('')}</tr></thead><tbody>`+
+  b.innerHTML=`<div class="rc-wrap"><table class="rc-tb"><thead><tr><th>Үйлдэл</th><th>ПД<small>мастер</small></th>${rs.map(r=>`<th>${esc(r)}<small>${esc(_RC_SUB[r]||'')}</small></th>`).join('')}</tr></thead><tbody>`+
     ROLE_CFG_ROWS.map(row=>row.g?`<tr class="rc-g"><td colspan="${rs.length+2}">${esc(row.g)}</td></tr>`:
       `<tr><td>${row.k===undefined?'🔒 ':''}${esc(row.t)}${row.s?`<small>${esc(row.s)}</small>`:''}</td><td><span class="rc-t" style="border-color:transparent;background:transparent;color:var(--g700)">${_RC_OK}</span></td>${rs.map(r=>cell(row,r)).join('')}</tr>`).join('')+
     `</tbody></table></div>
