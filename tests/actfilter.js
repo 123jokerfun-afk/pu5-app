@@ -74,10 +74,10 @@ ok('Сонгосон дэд товчийг дахин дарвал цуцлаг�
 /* ── Календарь ── */
 r=await page.evaluate(async()=>{actCal();await new Promise(r=>setTimeout(r,450));
   const on=document.getElementById('actCal').classList.contains('on');
-  const m=document.querySelector('.cal-hd b').textContent,d=new Date();
+  const m=[...document.querySelectorAll('.cal-hd b .cal-pk')].map(x=>x.textContent).join(' '),d=new Date();
   document.querySelector('.act-hd span').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
   await new Promise(r=>setTimeout(r,100));
-  return {on,m,ok:m===d.getFullYear()+' оны '+(d.getMonth()+1)+'-р сар',off:!document.getElementById('actCal').classList.contains('on')}});
+  return {on,m,ok:m===d.getFullYear()+' он '+(d.getMonth()+1)+'-р сар',off:!document.getElementById('actCal').classList.contains('on')}});
 ok('Шүүлтүүр товч → тухайн сарын календарь',r.on&&r.ok,JSON.stringify(r));
 ok('Гадна дарвал хураагдана',r.off,JSON.stringify(r));
 const day=n=>page.evaluate(n=>{const t=new Date();t.setHours(0,0,0,0);return t.getTime()-n*864e5},n);
@@ -110,6 +110,44 @@ ok('Зөвхөн Эхлэх — тэр өдрөөс өнөөдрийг хүрт�
 r=await page.evaluate(async()=>{actCal(true);await new Promise(r=>setTimeout(r,350));calArm('start');
   const s=[...document.querySelectorAll('.cal-se')].map(x=>x.classList.contains('set'));actCal(false);return s});
 ok('Эхлэхийг цуцлахад нэг өдрийн горим руу буцна',JSON.stringify(r)==='[false,false]',JSON.stringify(r));
+/* ── Шудралт, он/сар сонгогч (v228) ── */
+r=await page.evaluate(async()=>{
+  const tab=()=>document.querySelector('.view.active').id;
+  actCal(true);await new Promise(r=>setTimeout(r,350));
+  const el=document.getElementById('actCal'),c=_calInit(),n=new Date();c.v='d';c.y=n.getFullYear();c.m=n.getMonth();_calDraw();
+  const sw=(dx)=>{const g=document.getElementById('calBd'),bx=g.getBoundingClientRect(),x=bx.left+bx.width/2,y=bx.top+20;
+    const T=(X)=>new Touch({identifier:1,target:g,clientX:X,clientY:y});
+    g.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[T(x)],changedTouches:[T(x)]}));
+    g.dispatchEvent(new TouchEvent('touchmove',{bubbles:true,touches:[T(x+dx)],changedTouches:[T(x+dx)]}));
+    g.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[T(x+dx)]}))};
+  const k=()=>c.y*12+c.m,k0=k(),v0=tab();
+  sw(-120);const fut=k();          // энэ сараас цааш (ирээдүй) шилжихгүй
+  sw(120);const prev=k();
+  sw(120);const prev2=k();
+  sw(-120);const back=k();
+  const v1=tab();
+  // Он дээр дарна → онуудын хуудас; он сонгоход сарын жагсаалт; сар сонгоход өдрүүд
+  document.querySelector('.cal-hd .cal-pk').click();
+  const yv=c.v,ys=[...document.querySelectorAll('#calYG button')].map(b=>+b.dataset.y);
+  sw(120);const ys2=[...document.querySelectorAll('#calYG button')].map(b=>+b.dataset.y);
+  document.querySelector('#calYG button[data-y="'+(n.getFullYear()-15)+'"]').click();
+  const mv=c.v,my=c.y,fdis=document.querySelectorAll('#calMG button:disabled').length;
+  document.querySelector('#calMG button[data-m="4"]').click();
+  const dv=c.v,dm=c.m;
+  // Сар дээр дарна → энэ оны саруудын жагсаалт, ирээдүйн сар идэвхгүй
+  c.y=n.getFullYear();_calDraw();
+  document.querySelectorAll('.cal-hd .cal-pk')[1].click();
+  const fut2=document.querySelectorAll('#calMG button:disabled').length;
+  calView('d');c.m=n.getMonth();_calDraw();actCal(false);
+  return {k0,fut,prev,prev2,back,v0,v1,yv,ys:[ys[0],ys[11]],ys2:[ys2[0],ys2[11]],ny:n.getFullYear(),mv,my,fdis,dv,dm,fut2,nm:n.getMonth()}});
+ok('Шудралт: зүүн тийш — дараагийн сар (ирээдүй рүү гарахгүй)',r.fut===r.k0,JSON.stringify(r));
+ok('Шудралт: баруун тийш — өмнөх сар, дахин — түүний өмнөх',r.prev===r.k0-1&&r.prev2===r.k0-2&&r.back===r.k0-1,JSON.stringify(r));
+ok('Календарь дотор шудрахад таб солигдохгүй',r.v0===r.v1,JSON.stringify(r));
+ok('Он дээр дарахад 12 оны хуудас (энэ оноор дуусна)',r.yv==='y'&&r.ys[1]===r.ny&&r.ys[0]===r.ny-11,JSON.stringify(r));
+ok('Онуудын хуудсыг шудрахад өмнөх 12 он',r.ys2[1]===r.ny-12,JSON.stringify(r));
+ok('Он сонгоход сарын жагсаалт, хуучин онд бүх сар идэвхтэй',r.mv==='m'&&r.my===r.ny-15&&r.fdis===0,JSON.stringify(r));
+ok('Сар сонгоход тухайн сарын өдрүүд',r.dv==='d'&&r.dm===4,JSON.stringify(r));
+ok('Сар дээр дарахад энэ оны ирээдүйн сар идэвхгүй',r.fut2===11-r.nm,JSON.stringify(r));
 // Нэвтрэлт табыг хугацаагаар
 await page.evaluate(async()=>{actSetTab('login');await new Promise(r=>setTimeout(r,300))});
 it=await items(page);

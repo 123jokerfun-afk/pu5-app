@@ -2150,7 +2150,20 @@ body.has-tabbar #toast{bottom:calc(104px + var(--sab))}
   transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .2s,max-height .32s ease,padding .3s,margin .3s}
 .act-cal.on{max-height:560px;padding:12px;margin-bottom:12px;border-color:var(--border);transform:none;opacity:1;pointer-events:auto}
 .cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.cal-hd b{font-size:14px;font-weight:900;color:var(--ink)}
+.cal-hd b{display:flex;gap:4px;font-size:14px;font-weight:900;color:var(--ink)}
+.cal-hd b .cal-pk{width:auto;height:34px;padding:0 10px;font-size:14px;font-weight:900;color:var(--ink);background:transparent;box-shadow:inset 0 -2px 0 var(--border)}
+.cal-hd b .cal-pk.on{color:var(--gold-deep);box-shadow:inset 0 -2px 0 var(--gold-deep)}
+.cal-yg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 0}
+.cal-yg button{height:44px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.cal-yg button.td{box-shadow:inset 0 0 0 1.5px var(--gold-deep)}
+.cal-yg button.sel{background:var(--g600,#087a5e);color:#fff}
+.cal-yg button:disabled{opacity:.3}
+.cal-bd{touch-action:pan-y}
+.cal-bd.sl-l{animation:calSlL .22s ease-out}
+.cal-bd.sl-r{animation:calSlR .22s ease-out}
+@keyframes calSlL{from{transform:translateX(22px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes calSlR{from{transform:translateX(-22px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.cal-bd.sl-l,.cal-bd.sl-r{animation:none}}
 .cal-hd button{width:38px;height:38px;border:0;border-radius:11px;background:var(--bg);color:var(--ink2);font-size:20px;font-weight:900;cursor:pointer}
 .cal-hd button:disabled{opacity:.3}
 .cal-wd,.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
@@ -16922,7 +16935,7 @@ let _cal=null;   // {y,m,sel,start,end,arm}
 function _calInit(){
   if(_cal)return _cal;
   const t=_dayStart(Date.now()),d=new Date(t);
-  return _cal={y:d.getFullYear(),m:d.getMonth(),sel:t,start:null,end:null,arm:null}
+  return _cal={y:d.getFullYear(),m:d.getMonth(),sel:t,start:null,end:null,arm:null,v:'d',yp:0}
 }
 function actSetTab(t){
   if(_actTab===t)return;
@@ -16945,7 +16958,7 @@ function _actBox(){
   return `<div class="act-box${_actTab==='rec'?' sub-on':''}" id="actBox">
     <div class="act-hd"><span>Үйл ажиллагаа</span>
       <button type="button" class="act-flt${_actRange?' on':''}" id="actFlt" aria-label="Огноогоор шүүх" aria-expanded="false" onclick="actCal()">${fl}</button></div>
-    <div class="act-cal" id="actCal" role="dialog" aria-label="Огноо сонгох"></div>
+    <div class="act-cal" id="actCal" role="dialog" aria-label="Огноо сонгох" data-noswipe></div>
     <div class="act-tabs" role="tablist">
       <button type="button" role="tab" data-t="login" aria-selected="${_actTab==='login'}" onclick="actSetTab('login')">Нэвтрэлт</button>
       <button type="button" role="tab" data-t="rec" aria-selected="${_actTab==='rec'}" onclick="actSetTab('rec')">Бүртгэл</button>
@@ -16962,7 +16975,7 @@ function _actBox(){
 function actCal(on){
   const el=document.getElementById('actCal'),b=document.getElementById('actFlt');if(!el)return;
   if(on===undefined)on=!el.classList.contains('on');
-  if(on){_calInit();_calDraw()}
+  if(on){_calInit().v='d';_calDraw();_calSwipeBind(el)}
   el.classList.toggle('on',on);if(b)b.setAttribute('aria-expanded',on);
   // Мэдэгдлийн доод хэсэгт байгаа тул нээгдэхэд «Шүүх» товч харагдтал гүйлгэнэ
   if(on)setTimeout(()=>{document.addEventListener('pointerdown',_calOutside,true);try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}},330);
@@ -16992,17 +17005,67 @@ function _calDraw(){
     cells+=`<button type="button" class="${cls.join(' ')}" data-d="${ms}" ${ms>today?'disabled':''}>${d}</button>`
   }
   const btn=(k,lbl,v)=>`<button type="button" class="cal-se${v!=null?' set':''}${c.arm===k?' arm':''}" onclick="calArm('${k}')" aria-pressed="${v!=null}">${lbl}${v!=null?' · '+_fmtDay(v):''}</button>`;
-  el.innerHTML=`<div class="cal-hd"><button type="button" aria-label="Өмнөх сар" onclick="calMove(-1)">‹</button>
-      <b>${c.y} оны ${_MN[c.m]}-р сар</b>
-      <button type="button" aria-label="Дараагийн сар" onclick="calMove(1)" ${c.y*12+c.m>=new Date().getFullYear()*12+new Date().getMonth()?'disabled':''}>›</button></div>
-    <div class="cal-wd"><span>Да</span><span>Мя</span><span>Лх</span><span>Пү</span><span>Ба</span><span>Бя</span><span>Ня</span></div>
-    <div class="cal-g" id="calG">${cells}</div>
+  const now=new Date(),ny=now.getFullYear(),nm=now.getMonth();
+  let hd,body;
+  if(c.v==='y'){
+    // Он сонгох: 12 оны хуудас, сүүлийнх нь энэ он (ирээдүйн он байхгүй)
+    const top=ny-c.yp*12,ys=[];for(let y=top-11;y<=top;y++)ys.push(y);
+    hd=`<button type="button" aria-label="Өмнөх онууд" onclick="calMove(-1)">‹</button>
+      <b><button type="button" class="cal-pk on" onclick="calView('d')">${ys[0]} – ${top}</button></b>
+      <button type="button" aria-label="Дараагийн онууд" onclick="calMove(1)" ${c.yp<=0?'disabled':''}>›</button>`;
+    body=`<div class="cal-yg" id="calYG">${ys.map(y=>`<button type="button" data-y="${y}" class="${y===c.y?'sel':''}${y===ny?' td':''}">${y}</button>`).join('')}</div>`
+  }else if(c.v==='m'){
+    hd=`<button type="button" aria-label="Өмнөх он" onclick="calMove(-1)">‹</button>
+      <b><button type="button" class="cal-pk" onclick="calView('y')">${c.y} он</button><button type="button" class="cal-pk on" onclick="calView('d')">Сар</button></b>
+      <button type="button" aria-label="Дараагийн он" onclick="calMove(1)" ${c.y>=ny?'disabled':''}>›</button>`;
+    body=`<div class="cal-yg" id="calMG">${_MN.map((n,i)=>{const fu=c.y*12+i>ny*12+nm;
+      return `<button type="button" data-m="${i}" class="${i===c.m?'sel':''}${c.y===ny&&i===nm?' td':''}" ${fu?'disabled':''}>${n}-р сар</button>`}).join('')}</div>`
+  }else{
+    hd=`<button type="button" aria-label="Өмнөх сар" onclick="calMove(-1)">‹</button>
+      <b><button type="button" class="cal-pk" aria-label="Он сонгох" onclick="calView('y')">${c.y} он</button><button type="button" class="cal-pk" aria-label="Сар сонгох" onclick="calView('m')">${_MN[c.m]}-р сар</button></b>
+      <button type="button" aria-label="Дараагийн сар" onclick="calMove(1)" ${c.y*12+c.m>=ny*12+nm?'disabled':''}>›</button>`;
+    body=`<div class="cal-wd"><span>Да</span><span>Мя</span><span>Лх</span><span>Пү</span><span>Ба</span><span>Бя</span><span>Ня</span></div>
+    <div class="cal-g" id="calG">${cells}</div>`
+  }
+  el.innerHTML=`<div class="cal-hd">${hd}</div>
+    <div class="cal-bd" id="calBd">${body}</div>
     <div class="cal-se-row">${btn('start','Эхлэх',c.start)}${btn('end','Дуусах',c.end)}</div>
     <div class="cal-hint">${c.arm?(c.arm==='start'?'Эхлэх өдрөө сонгоно уу':'Дуусах өдрөө сонгоно уу'):(c.start!=null?(c.end!=null?'Сонгосон хугацаа':'Эхлэх өдрөөс өнөөдрийг хүртэл'):'Нэг өдөр')}</div>
     <button type="button" class="cal-go" onclick="calApply()">Шүүх</button>`;
-  document.getElementById('calG').onclick=e=>{const b=e.target.closest('button[data-d]');if(b)calPick(+b.dataset.d)}
+  const g=document.getElementById('calG'),yg=document.getElementById('calYG'),mg=document.getElementById('calMG');
+  if(g)g.onclick=e=>{const b=e.target.closest('button[data-d]');if(b)calPick(+b.dataset.d)};
+  if(yg)yg.onclick=e=>{const b=e.target.closest('button[data-y]');if(!b)return;
+    c.y=+b.dataset.y;_calClamp();c.v='m';hap(4);_calDraw()};
+  if(mg)mg.onclick=e=>{const b=e.target.closest('button[data-m]');if(!b||b.disabled)return;
+    c.m=+b.dataset.m;c.v='d';hap(4);_calDraw()}
 }
-function calMove(dir){const c=_calInit();c.m+=dir;if(c.m<0){c.m=11;c.y--}if(c.m>11){c.m=0;c.y++}hap(4);_calDraw()}
+// Ирээдүйн сар руу гарахгүй
+function _calClamp(){const c=_calInit(),n=new Date();if(c.y*12+c.m>n.getFullYear()*12+n.getMonth()){c.y=n.getFullYear();c.m=n.getMonth()}}
+function calView(v){const c=_calInit();c.v=v;if(v==='y')c.yp=Math.max(0,Math.floor((new Date().getFullYear()-c.y)/12));hap(4);_calDraw()}
+// dir: -1 өмнөх, 1 дараах. Харагдац тус бүрд өөр алхам: өдөр — сар, сар — он, он — 12 он.
+// Хязгаараас (ирээдүй) цааш гарахгүй бол false.
+function calMove(dir,anim){
+  const c=_calInit(),n=new Date(),ny=n.getFullYear(),nm=n.getMonth();
+  if(c.v==='y'){if(c.yp-dir<0)return false;c.yp-=dir}
+  else if(c.v==='m'){if(c.y+dir>ny)return false;c.y+=dir;_calClamp()}
+  else{const k=c.y*12+c.m+dir;if(k>ny*12+nm)return false;c.y=Math.floor(k/12);c.m=k%12}
+  hap(4);_calDraw();
+  if(anim){const bd=document.getElementById('calBd');if(bd){bd.classList.remove('sl-l','sl-r');void bd.offsetWidth;bd.classList.add(dir>0?'sl-l':'sl-r')}}
+  return true
+}
+/* Календарийн хүрээн дотор хажуу тийш шудрахад өмнөх/дараагийн сар
+   (сар, он сонгох үед — он, 12 он). Хүрээ data-noswipe тул таб солигдохгүй. */
+function _calSwipeBind(el){
+  if(el._calSw)return;el._calSw=1;
+  let st=null;
+  el.addEventListener('touchstart',e=>{const t=e.touches[0];st={x:t.clientX,y:t.clientY,t:Date.now()}},{passive:true});
+  el.addEventListener('touchend',e=>{
+    if(!st)return;const t=e.changedTouches[0],dx=t.clientX-st.x,dy=t.clientY-st.y,dt=Date.now()-st.t;st=null;
+    if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy)*1.5||dt>800)return;
+    calMove(dx<0?1:-1,true)
+  },{passive:true});
+  el.addEventListener('touchcancel',()=>{st=null},{passive:true})
+}
 // Идэвхтэй (ногоон) товчийг дахин дарвал цуцлагдана
 function calArm(k){
   const c=_calInit();hap(6);
@@ -18088,7 +18151,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.11·227';
+const APP_BUILD='2026.12.11·228';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
