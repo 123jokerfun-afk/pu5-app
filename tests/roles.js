@@ -149,10 +149,10 @@ ok('Кодгүйгээр Нүүр нээгдэхгүй, өгөгдөл унши�
 
 /* ── 3. Буруу код ── */
 r=await verify(page,'ПД','Б.Бат','999999');
-ok('Буруу код: татгалзана',/Код буруу/.test(r.err)&&r.open&&!r.role,JSON.stringify(r));
+ok('Буруу код: татгалзана',/код буруу/.test(r.err)&&r.open&&!r.role,JSON.stringify(r));
 ok('Буруу код: хэсгийн хаягаар үлдэнэ',r.email==='pd-11@railway.mn',r.email);
 r=await verify(page,'ПДБк','Б.Бат','135790');
-ok('ПД-ийн кодоор өөр албан тушаал авч чадахгүй',/Код буруу/.test(r.err)&&!r.role,JSON.stringify(r));
+ok('ПД-ийн кодоор өөр албан тушаал авч чадахгүй',/код буруу/.test(r.err)&&!r.role,JSON.stringify(r));
 
 /* ── 4. ПД ── */
 r=await verify(page,'ПД','Б.Бат','135790');
@@ -313,7 +313,7 @@ await logout(page);await loginRaw(page,'ПД-11');
 g=await useAcc(page,/Д\.Дорж/);
 ok('Хассан хүн жагсаалтаас орвол ар талын шалгалтаар «хассан» цонх бүтэн дэлгэцээр хаана',g.open&&/хассан/.test(g.txt)&&await page.evaluate(()=>_role===null),g.txt.slice(0,120));
 r=await verify(page,'ПДБр','Д.Дорж','111222');
-ok('Хассан хүн хуучин кодоор дахин орж чадахгүй',/хассан|Код буруу/.test(r.err)&&!r.home,JSON.stringify(r));
+ok('Хассан хүн хуучин кодоор дахин орж чадахгүй',/хассан|код буруу/.test(r.err)&&!r.home,JSON.stringify(r));
 
 /* ── 12. Таах оролдлого: 5 удаа буруу → 10 минут энэ утаснаас ямар ч хаягаар орохгүй ── */
 await page.evaluate(()=>localStorage.removeItem('pu5_rgfail'));
@@ -340,7 +340,7 @@ await loginRaw(page,'ПД-11');
 g=await gate(page);
 ok('10 минутын дараа дахин нэвтэрч болно',g.open&&!/хаалттай/.test(g.txt),g.txt.slice(0,100));
 r=await verify(page,'ПДБст','Х.Хан','000000');
-ok('Хаалт дууссаны дараа тоолуур шинээр эхэлнэ',/^Код буруу байна$/.test(r.err),r.err);
+ok('Хаалт дууссаны дараа тоолуур шинээр эхэлнэ',/^Нэвтрэх нэр эсвэл код буруу байна$/.test(r.err),r.err);
 await page.evaluate(()=>localStorage.removeItem('pu5_rgfail'));
 
 /* ── 13. Хүснэгт бүтэн ── */
