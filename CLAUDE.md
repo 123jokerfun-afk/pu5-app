@@ -199,7 +199,7 @@ Firestore-ын дүрэмд мөн хэрэгжүүлнэ — аппын тов�
 
 ```bash
 cd tests
-node allA.js && node allB.js      # 648 шалгалт
+node allA.js && node allB.js      # 633 шалгалт
 node allC.js                      # үүлний бүтэц (141 шалгалт)
 node allD.js                      # экспорт ба интерфэйс (удаан)
 node allE.js                      # гүнзгий: e2e deep live fuzz×5 rolefuzz×2 (хамгийн удаан)
