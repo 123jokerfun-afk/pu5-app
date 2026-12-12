@@ -22,7 +22,7 @@ Chromium-ыг гараар зааж өгөх: `PU5_CHROME=/зам/chrome node al
 ```bash
 node allA.js     # boot zero theme flow1 flow2 flow4 flow5 flow6 flow7
 node allB.js     # flow8 flow9 overlap notch swhome herohome dashboard hometab tabnav pu5view actlog roles rolecfg actfilter v217
-node allC.js     # үүлний бүтэц: sizeguard docid parts kmsplit kmconc mergebase revremote holdremote auto deletesync unitdel multi offlinelogout
+node allC.js     # үүлний бүтэц: sizeguard docid parts kmsplit kmconc mergebase revremote holdremote auto deletesync unitdel multi concur offlinelogout
 node allD.js     # экспорт ба интерфэйс: ui2 raw tap swipe perf pack swrec swhead admin pwa dbl edge exp xls sheet branch branchtr branch2 hub walk revhide inv plan warehouse2 yearfilter swpu5 replxls seasonguard swpair drumscale robust swlogic upd uzlook hdrtap  (удаан)
 node allE.js     # гүнзгий: e2e deep live fuzz×5 rolefuzz×2  (хамгийн удаан)
 node sweepA.js   # 4 утасны байрлал
@@ -56,6 +56,7 @@ node sweepC.js   # 7 утас ХЭВТЭЭ + 3 утас ГЭРЭЛТЭЙ заг�
 | `multi.js` | Хоёр утас зэрэг ажиллах — хэн нь юу бичсэн |
 | `kmsplit.js` | Гол зам км бүрээр тусдаа баримт (v223) — шилжилт, дараалал, хэмжээ, 400-аар багцлах |
 | `kmconc.js` | Хоёр утас км/паспорт дээр зэрэг: дарж бичихгүй, сүлжээгүй утас бусдын нэмснийг устгахгүй, хүлээн авснаа дахин илгээхгүй, илгээж байх зуурх бүртгэл алдагдахгүй (v224) |
+| `concur.js` | 5 утас (тусдаа хөтөч) нэг хуваалцсан сервэр дээр зэрэг: өөр зам, өөр км, нэг нь ухарч — нэг ч дэр алдагдахгүй; сервэр 4G хоцролттой, транзакц давхцвал дахин оролдоно (stub.js `__fbSrv`). Нэг замын өөр үед хоёр хүн — мэдээлэл (зам түвшний нэгтгэлийн хязгаар) |
 | `revremote.js` | Ухарч бүртгэж байхад өөр утасны шинэчлэлт ирэх — үе явах дарааллаараа үлдэж, дараагийн дэр зөв байрлалд, гарахад жинхэнэ дараалал үүлэнд (v224; өмнө нь дэр буруу төгсгөлд нэмэгддэг байв) |
 | `holdremote.js` | «Өөрчлөх үү?» гэх мэт баталгаажуулах цонх нээлттэй үед ирсэн шинэчлэлт хариултыг алдуулахгүй (цонх хаагдтал хүлээнэ), барьж байх зуур энэ утас илгээсэн бол хуучирсан шинэчлэлтийг хаяна (бүртгэл утаснаас арилахгүй), шинэчлэлтэд бүртгэлийн курсор үсрэхгүй, өөр хэсгийн барьсан шинэчлэлт орохгүй (v224) |
 | `mergebase.js` | Илгээгдээгүй ажилтай утас өөр утасны шинэчлэлтийг хүлээж авалгүй илгээсний (транзакц нэгтгэл) дараах бүртгэл өөр утасны дэрийг дарахгүй, нэмсэн зам/сумыг устгахгүй — нэгжийн суурь утсан дахь хуулбараар; бүр мөсөн устгаад ижил ID-аар сэргээсэн паспорт хоосон бичигдэхгүй (v224; өмнө нь устдаг байв) |
