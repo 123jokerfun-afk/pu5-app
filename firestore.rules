@@ -121,6 +121,16 @@ service cloud.firestore {
           || (partId == 'main' && canUse(sectionId));
       }
 
+      // Нэг зам/км дээр зэрэг бүртгэхийн анхааруулга (v230): «хэн энэ замд
+      // бүртгэж байна» — хэсгийн гишүүд уншина, бичнэ, устгана. Өгөгдөл биш,
+      // зөвхөн дохио; талбар хязгаартай.
+      match /presence/{tid} {
+        allow read, delete: if canUse(sectionId);
+        allow create, update: if canUse(sectionId)
+          && request.resource.data.keys().hasOnly(['dev','ms','r','nm','dn'])
+          && request.resource.data.ms is number;
+      }
+
       // Үйл ажиллагааны тэмдэглэл: уншина, нэмнэ; засах/устгах — админ
       match /log/{logId} {
         allow read, create: if canUse(sectionId);

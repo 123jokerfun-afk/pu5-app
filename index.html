@@ -5224,6 +5224,7 @@ function showView(id,back){
     // Замаас (үеийн жагсаалт эсвэл бүртгэл) бүр мөсөн гарч байвал дэр
     // бүртгээгүй хоосон үеийг устгана — мөн ганц баталгаатай цэг
     if(av&&(av.id==='recordView'||av.id==='trackView')&&id!=='trackView'){try{_purgeEmptySecs(activeTrack())}catch(e){}}
+    if(id!=='trackView')_presLeave();
   }
   // Дэлгэц солигдоход нээлттэй үлдсэн цонхыг хаана. Эс тэгвэл хуучин цонх
   // шинэ дэлгэцийн дээр өлгөөтэй үлдэж, ард нь юу байгаа нь харагдахгүй.
@@ -7317,7 +7318,60 @@ addEventListener('pageshow',()=>_revResume());
    солино. noAsk нь хуучин дуудлагуудтай нийцүүлэхийн тулд үлдсэн. */
 function openTrack(id,noAsk){
   _revLeave();                        // өмнөх замд нээлттэй үлдсэн үеийг эргүүлнэ
-  _fromConsec=false;_fromPlan=false;activeTrackId=id;showView('trackView');renderTrackView()
+  _fromConsec=false;_fromPlan=false;activeTrackId=id;showView('trackView');renderTrackView();
+  _presEnter(id)
+}
+/* ── Нэг зам, нэг км дээр зэрэг бүртгэхээс сэргийлэх (v230) ──
+   Үүлэнд нэгтгэх хамгийн жижиг нэгж нь зам (км) тул хоёр утас НЭГ замын
+   өөр үед зэрэг бүртгэвэл сүүлд илгээсэн нь нөгөөгийнхийг дарж, нэг
+   хүний бүртгэл бүхэлдээ алдагддаг (tests/concur.js). Бүртгэж буй утас
+   sections/<код>/presence/<замын id>-д «би энд байна» гэж бичнэ (минут
+   тутам шинэчилнэ, замаас гарахад устгана, 10 минут шинэчлэгдээгүй бол
+   хүчингүй — утас унтарсан, апп унасан). Өөр утас тэр замыг нээх үед,
+   эсвэл нээлттэй байхад хэн нэгэн бүртгэж эхэлбэл анхааруулж «Эхлүүлэх /
+   Болих» асууна. Хориглохгүй (хэрэглэгчийн шийдвэр). Дүрэм зөвшөөрөөгүй,
+   сүлжээгүй бол чимээгүй алгасна — ажлыг хэзээ ч саатуулахгүй. */
+const PRES_TTL=10*60e3,PRES_BEAT=60e3;
+let _presTid=null,_presUnsub=null,_presMine=0,_presWarned={};
+function _presRef(tid){
+  try{if(!fbDb||!_sectionCode||!tid)return null;
+    return fbDb.collection('sections').doc(_sectionCode).collection('presence').doc(String(tid))}catch(e){return null}}
+function _presOther(d){return !!d&&d.dev!==_devId()&&Date.now()-(+d.ms||0)<PRES_TTL}
+async function _presWarn(tid,d){
+  const key=tid+':'+d.dev;
+  if(_presWarned[key]||_presTid!==tid)return;
+  _presWarned[key]=1;
+  const t=getTrack(tid),who=[d.r,d.nm].filter(Boolean).join(' ')||'Өөр хүн';
+  const go=await appConfirm(`${trackLabel(t)||'Энэ зам'} дээр ${who} бүртгэл хийж байна. Зэрэг бүртгэвэл мэдээлэл давхардаж алдагдах эрсдэлтэй. Эхлүүлэх үү?`,'Эхлүүлэх','Болих');
+  if(!go&&_presTid===tid){
+    const av=(document.querySelector('.view.active')||{}).id;
+    if(av==='trackView'||av==='recordView'){if(t&&isMainTrack(t))openMainKmList();else goHome()}
+  }
+}
+function _presEnter(tid){
+  if(_presTid===tid)return;
+  _presLeave();
+  if(!_can('rec')&&!_can('repl'))return;
+  const ref=_presRef(tid);if(!ref)return;
+  _presTid=tid;_presWarned={};
+  try{ref.get().then(s=>{if(s&&s.exists&&_presOther(s.data()))_presWarn(tid,s.data())}).catch(()=>{})}catch(e){}
+  try{_presUnsub=ref.onSnapshot(s=>{if(s&&s.exists){const d=s.data();if(_presOther(d))_presWarn(tid,d)}},()=>{})}catch(e){}
+}
+// Энэ утас уг замд бүртгэл хийлээ — минутад нэгээс олон бичихгүй
+function _presTouch(){
+  const tid=_presTid;if(!tid||tid!==activeTrackId)return;
+  const now=Date.now();if(now-_presMine<PRES_BEAT)return;
+  const ref=_presRef(tid);if(!ref)return;
+  _presMine=now;
+  try{ref.set({dev:_devId(),ms:now,r:_role||'',nm:_roleName||'',dn:_devLabel()}).catch(()=>{})}catch(e){}
+}
+function _presLeave(){
+  if(_presUnsub){try{_presUnsub()}catch(e){}_presUnsub=null}
+  const tid=_presTid,mine=_presMine;_presTid=null;_presMine=0;
+  if(!tid||!mine)return;
+  const ref=_presRef(tid);if(!ref)return;
+  // Өөр хүн дараа нь бичсэн бол түүнийхийг устгахгүй
+  try{ref.get().then(s=>{if(s&&s.exists&&(s.data()||{}).dev===_devId())return ref.delete()}).catch(()=>{})}catch(e){}
 }
 function askWalk(){
   const t=activeTrack();if(!t||isMainTrack(t))return;
@@ -8049,6 +8103,7 @@ function drumCursor(){
 async function record(type,fastOverride){
   if(!_need('rec'))return;
   const sec=activeSec();if(!sec)return;
+  _presTouch();
   hap(type==='normal'?10:18);
   if(_verifMode){recordVerif(type);return}
   const t=activeTrack();
@@ -8409,6 +8464,7 @@ async function saveRepl(newType){
   if(!_need('repl'))return;
   if(_replMode==='sw')return saveSwSlRepl(newType);
   const sec=activeSec();if(!sec||editIdx<0)return;
+  _presTouch();
   const t=activeTrack();
   const idx=editIdx;              // асуулт хариулах хооронд editIdx өөрчлөгдөж болзошгүй
   const p=n=>(n<10?'0':'')+n;
@@ -18158,7 +18214,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.11·229';
+const APP_BUILD='2026.12.12·230';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
