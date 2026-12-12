@@ -54,7 +54,9 @@ async function phone(br,i){
   await page.exposeFunction('__fbSrv',srv);
   pages.push(page);
   await B.login(page,SEC);
-  await page.evaluate(()=>{window.appConfirm=()=>Promise.resolve(true);
+  // Баталгаажуулах цонх: асуултыг тэмдэглэж, __ans хариултаар (анхдагч «Тийм») хариулна
+  await page.evaluate(()=>{window.__conf=[];window.__ans=true;
+    window.appConfirm=m=>{__conf.push(m);return Promise.resolve(window.__ans)};
     window.__ty=s=>(s.sleepers||[]).map(x=>_SLMAP[x.type]||'?').join('')});
   return {page,errs}
 }
@@ -151,6 +153,8 @@ const view=await Promise.all(ph.map(p=>p.page.evaluate(ids=>ids.map(id=>{const t
 const want=all.map(j=>j.types.length);
 ok('Таталтын дараа 5 утас бүгд бүх зам, км-ийн дэрийг харна',view.every(v=>JSON.stringify(v)===JSON.stringify(want)),JSON.stringify({want,view}));
 info('Сервэрийн статистик',JSON.stringify(stats));
+const pres=await Promise.all(ph.map(p=>p.page.evaluate(()=>__conf.filter(m=>/бүртгэл хийж байна/.test(m)))));
+ok('Өөр зам, өөр км дээр «зэрэг бүртгэл» анхааруулга гарахгүй',pres.every(a=>!a.length),JSON.stringify(pres));
 
 /* ── 2. Нэг хүн эхнээс, нөгөө нь өөр замыг ухарч — дахин, хурдан ── */
 console.log('\n2. Нэг хүн эхнээс, нөгөө өөр замыг ухарч');
@@ -174,6 +178,7 @@ await ph[0].page.evaluate(async()=>{
   DB.folders.find(f=>f.id==='CF').tracks.push({id:'S',num:9,kind:'station',sections:[ue('S',1),ue('S',2),ue('S',3),ue('S',4)]});
   saveDB();await flushSave(true);await new Promise(r=>setTimeout(r,600))});
 await settle(ph);
+await Promise.all(ph.map(p=>p.page.evaluate(()=>{__conf=[]})));
 const sameRes=await Promise.all([
   ph[1].page.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
     activeFolderId='CF';DB.tracks=DB.folders.find(f=>f.id==='CF').tracks;openTrack('S',1);await w(200);
@@ -186,7 +191,36 @@ const sameRes=await Promise.all([
 await settle(ph);
 {const t=srvTrack('S'),got=t.sections.map(sl);
  const lost=20-got.join('').length;
- info('Нэг зам (S): 1-р үе эхнээс 10 «n», 4-р үе ухарч 10 «b»',JSON.stringify(got)+(lost?` — ${lost} дэр алдагдсан`:' — алдагдалгүй'))}
+ info('Нэг зам (S): 1-р үе эхнээс 10 «n», 4-р үе ухарч 10 «b» — хоёулаа «Эхлүүлэх» дарсан',JSON.stringify(got)+(lost?` — ${lost} дэр алдагдсан`:' — алдагдалгүй'))}
+{const w=await Promise.all([1,2].map(i=>ph[i].page.evaluate(()=>__conf.filter(m=>/бүртгэл хийж байна/.test(m)))));
+ ok('Нэг замд зэрэг бүртгэхэд анхааруулга гарсан («… дээр … бүртгэл хийж байна … эрсдэлтэй»)',w.some(a=>a.length&&/9-р зам дээр .*эрсдэлтэй/.test(a[0])),JSON.stringify(w))}
+
+/* ── 4. Сануулга: «Болих» — замаас гарна; нөгөө нь гарсны дараа анхааруулахгүй ── */
+console.log('\n4. Нэг зам/км дээр өөр хүн бүртгэж байхад нээх');
+await ph[0].page.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+  openMainKmList();await w(200);openTrack('K2',1);await w(200);openSection('K2u1');await w(220);
+  for(let k=0;k<3;k++){await record('normal');await w(80)}});
+await sleep(700);
+let r4=await ph[3].page.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+  __conf=[];__ans=false;openMainKmList();await w(200);openTrack('K2',1);await w(900);
+  const v=document.querySelector('.view.active').id;__ans=true;return {conf:__conf.slice(),v}});
+ok('Өөр хүн бүртгэж буй км-ийг нээхэд анхааруулна (нэр, албан тушаалтай)',r4.conf.length===1&&/102-р км дээр ПД Тест Мастер бүртгэл хийж байна/.test(r4.conf[0]),JSON.stringify(r4));
+ok('«Болих» дарвал км-ийн жагсаалт руу буцна',r4.v==='mainKmView',r4.v);
+// 1-р утас км-ээс гарна → дохио устна → дахин нээхэд анхааруулахгүй
+await ph[0].page.evaluate(async()=>{openMainKmList();await new Promise(r=>setTimeout(r,500))});
+await sleep(600);
+r4=await ph[3].page.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+  __conf=[];openTrack('K2',1);await w(900);const v=document.querySelector('.view.active').id;goHome();return {conf:__conf.slice(),v}});
+ok('Нөгөө нь гарсны дараа анхааруулахгүй',r4.conf.length===0&&r4.v==='trackView',JSON.stringify(r4));
+ok('Гарахад дохионы баримт устсан',![...store.keys()].some(k=>/\/presence\/K2$/.test(k)),[...store.keys()].filter(k=>/presence/.test(k)).join(','));
+// Нээлттэй байхад өөр хүн бүртгэж эхэлбэл (бодит цагийн сонсогч) мөн анхааруулна
+r4=await (async()=>{
+  await ph[3].page.evaluate(async()=>{__conf=[];__ans=true;openMainKmList();await new Promise(r=>setTimeout(r,200));openTrack('K3',1)});
+  await ph[1].page.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+    openMainKmList();await w(200);openTrack('K3',1);await w(200);openSection('K3u2');await w(220);await record('bad');await w(200);goHome()});
+  await sleep(900);
+  return ph[3].page.evaluate(()=>{const c=__conf.slice();goHome();return c})})();
+ok('Км нээлттэй байхад өөр хүн бүртгэж эхэлбэл анхааруулна',r4.length===1&&/103-р км дээр/.test(r4[0]),JSON.stringify(r4));
 
 const bad=[].concat(...ph.map(p=>p.errs)).filter(e=>!/ERR_REQUEST_RANGE|favicon|permission|gstatic|Failed to load resource/i.test(e));
 ok('Консолд алдаа алга',bad.length===0,JSON.stringify(bad.slice(0,4)));

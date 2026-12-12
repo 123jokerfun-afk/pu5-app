@@ -184,6 +184,20 @@ await no('Хассан ПДБр хүснэгтийн эрхээр паспорт
     return P_(dev('br1'),'p_g').set({x:1})})());
 await yes('ПД хүснэгтээс үл хамааран паспорт үүсгэнэ',P_(dev('pd1'),'p_h').set({x:1}));
 
+console.log('— Зэрэг бүртгэлийн дохио (presence)');
+await seed(false);
+const PR=(d,id)=>d.doc(`sections/${S}/presence/${id}`);
+const pv={dev:'d1',ms:1,r:'ПДБр',nm:'Д',dn:'iPhone'};
+await yes('Баталгаажсан ПДБр дохио бичнэ',PR(dev('br1'),'t1').set(pv));
+await yes('ПД дохио уншина',PR(dev('pd1'),'t1').get());
+await yes('ПД дохио устгана',PR(dev('pd1'),'t1').delete());
+await yes('Нийтийн хаяг (горим унтраалттай) дохио бичнэ',PR(shared(),'t2').set(pv));
+await no('Илүү талбартай дохио бичихгүй',PR(dev('br1'),'t3').set(Object.assign({x:1},pv)));
+await no('ms тоо биш бол бичихгүй',PR(dev('br1'),'t3').set(Object.assign({},pv,{ms:'1'})));
+await no('Баталгаажаагүй утас дохио уншихгүй',PR(dev('new1'),'t2').get());
+await no('Хассан утас дохио бичихгүй',PR(dev('old1'),'t4').set(pv));
+await no('Өөр хэсгийн хаяг дохио уншихгүй',PR(db('x','pd-6@railway.mn'),'t2').get());
+
 console.log('— Сумын загвар');
 await yes('Бүх хэсэг сумын загвар уншина',shared().doc('sections/sw-specs').get());
 await no('ПД-11 сумын загвар бичихгүй',shared().doc('sections/sw-specs').set({a:2}));
