@@ -4903,12 +4903,22 @@ function _lsRead(){
 // алга болно гэсэн үг тул заавал мэдэгдэнэ — дэр товших бүрд биш, минутад нэг.
 let _lsWarnAt=0;
 function _lsWrite(packed){
-  try{
-    if(_sectionCode)packed._sc=_sectionCode;
+  const put=()=>{
     localStorage.setItem(_lsKey(),JSON.stringify(packed));
     // Нэвтэрсэн үед хуучин нэгдсэн түлхүүрт бичихээ болино —
     // эс тэгвэл өөр хэсгийн өгөгдлийг дарж бичих эрсдэлтэй
     if(!_sectionCode)localStorage.setItem('sg_der_v3',JSON.stringify(packed))
+  };
+  try{
+    if(_sectionCode)packed._sc=_sectionCode;
+    try{put()}catch(e1){
+      // Үеийн суурь (sg_secs_, v233) том хэсэгт ~250 КБ — зөвхөн үеэр
+      // нэгтгэхэд туслах. Санах ой дүүрвэл түүнийг хаяж өгөгдлөө хадгална:
+      // суурьгүй бол нэгтгэл хуучин (замын) журмаар явна, харин өгөгдөл
+      // хадгалагдаагүй бол сүлжээгүй утасны бүртгэл апп хаагдахад алга.
+      if(!_dropSecBases())throw e1;
+      put()
+    }
   }catch(e){
     const now=Date.now();
     if(now-_lsWarnAt>60000){
@@ -7262,6 +7272,7 @@ function isRevTrack(t){
    Үе нэмэх эрхгүй (ПДБр, ПДБст, ПР-5) хүн паспортыг өөрчлөхгүй. */
 function _purgeEmptySecs(t){
   if(!t||!Array.isArray(t.sections)||!_can('addTrk'))return 0;
+  if(_presBusy(t.id))return 0;          // өөр хүн энэ замд бүртгэж байна (v233)
   const empty=s=>!isTurnout(s)&&(!s.type||s.type==='normal')&&!(s.sleepers||[]).length&&
     !(s.note&&String(s.note).trim())&&!(s.repl&&Object.keys(s.repl).length)&&!(s.plan&&Object.keys(s.plan).length);
   const gone=t.sections.filter(empty);
@@ -7388,9 +7399,11 @@ function openTrack(id,noAsk){
   if(_rcAsk.has(id)){_rcAsk.delete(id);if(_can('rec'))setTimeout(()=>{if(activeTrackId===id)openRecCfg()},60)}
 }
 /* ── Нэг зам, нэг км дээр зэрэг бүртгэхээс сэргийлэх (v230) ──
-   Үүлэнд нэгтгэх хамгийн жижиг нэгж нь зам (км) тул хоёр утас НЭГ замын
-   өөр үед зэрэг бүртгэвэл сүүлд илгээсэн нь нөгөөгийнхийг дарж, нэг
-   хүний бүртгэл бүхэлдээ алдагддаг (tests/concur.js). Бүртгэж буй утас
+   v232 хүртэл үүлэнд нэгтгэх хамгийн жижиг нэгж нь зам (км) байсан тул
+   хоёр утас НЭГ замын өөр үед зэрэг бүртгэвэл сүүлд илгээсэн нь
+   нөгөөгийнхийг дарж, нэг хүний бүртгэл бүхэлдээ алдагддаг байв. v233-аас
+   үеэр нэгтгэнэ (_mergeSecs) — эрсдэл нь зөвхөн ЯГ НЭГ ҮЕД хоёулаа
+   бүртгэх (сүүлд илгээсний үе үлдэнэ). Анхааруулга хэвээр. Бүртгэж буй утас
    sections/<код>/presence/<замын id>-д «би энд байна» гэж бичнэ (минут
    тутам шинэчилнэ, замаас гарахад устгана, 10 минут шинэчлэгдээгүй бол
    хүчингүй — утас унтарсан, апп унасан). Өөр утас тэр замыг нээх үед,
@@ -7398,11 +7411,21 @@ function openTrack(id,noAsk){
    Болих» асууна. Хориглохгүй (хэрэглэгчийн шийдвэр). Дүрэм зөвшөөрөөгүй,
    сүлжээгүй бол чимээгүй алгасна — ажлыг хэзээ ч саатуулахгүй. */
 const PRES_TTL=10*60e3,PRES_BEAT=60e3;
-let _presTid=null,_presUnsub=null,_presMine=0,_presWarned={};
+let _presTid=null,_presUnsub=null,_presMine=0,_presWarned={},_presSeen={};
 function _presRef(tid){
   try{if(!fbDb||!_sectionCode||!tid)return null;
     return fbDb.collection('sections').doc(_sectionCode).collection('presence').doc(String(tid))}catch(e){return null}}
 function _presOther(d){return !!d&&d.dev!==_devId()&&Date.now()-(+d.ms||0)<PRES_TTL}
+/* Өөр хүн энэ замд сүүлийн 10 минутад бүртгэсэн (дохиогоор харсан) эсэх.
+   Тийм бол замаас гарахад хоосон үеийг цэвэрлэхгүй (_purgeEmptySecs, v233):
+   замыг хувааж бүртгэхэд (нэг нь эхнээс, нөгөө нь ухарч) хоёрын хоорондох
+   хоосон үеүд, нөгөө хүний дөнгөж нээсэн хоосон үе устаж, тэр хүн дараагийн
+   үе рүү шилжихэд энэ хүний үе рүү орох, эсвэл дэлгэц дээрх үе нь алга
+   болж товшилт бүртгэгдэхгүй болох байв. Хоёулаа гарсны дараа дараагийн
+   удаа замаас гарахад цэвэрлэгдэнэ. Хүлээн авсан дохио бүрийн цагийг
+   санана — нөгөө нь замаас гарч дохиогоо устгасан ч 10 минут хүчинтэй. */
+function _presBusy(tid){const m=_presSeen[tid];return !!m&&Date.now()-m<PRES_TTL}
+function _presSaw(tid,d){if(_presOther(d))_presSeen[tid]=Math.max(_presSeen[tid]||0,+d.ms||0);return _presOther(d)}
 async function _presWarn(tid,d){
   const key=tid+':'+d.dev;
   if(_presWarned[key]||_presTid!==tid)return;
@@ -7420,8 +7443,8 @@ function _presEnter(tid){
   if(!_can('rec')&&!_can('repl'))return;
   const ref=_presRef(tid);if(!ref)return;
   _presTid=tid;_presWarned={};
-  try{ref.get().then(s=>{if(s&&s.exists&&_presOther(s.data()))_presWarn(tid,s.data())}).catch(()=>{})}catch(e){}
-  try{_presUnsub=ref.onSnapshot(s=>{if(s&&s.exists){const d=s.data();if(_presOther(d))_presWarn(tid,d)}},()=>{})}catch(e){}
+  try{ref.get().then(s=>{if(s&&s.exists&&_presSaw(tid,s.data()))_presWarn(tid,s.data())}).catch(()=>{})}catch(e){}
+  try{_presUnsub=ref.onSnapshot(s=>{if(s&&s.exists){const d=s.data();if(_presSaw(tid,d))_presWarn(tid,d)}},()=>{})}catch(e){}
 }
 // Энэ утас уг замд бүртгэл хийлээ — минутад нэгээс олон бичихгүй
 function _presTouch(){
@@ -16384,9 +16407,15 @@ function _cmpKey(o){
    авах үед (_applyRemote, нэвтрэлт, cloudReload) — эс тэгвэл дараагийн
    илгээлт хуучин суурьтай харьцуулж буруу дүгнэлт хийнэ.
 
-   ЗАНГИДАХГҮЙ: яг ижил нэгж (жишээ нь нэг ЗАМ) дээр хоёул зэрэг
-   бичвэл хуучны адил сүүлийнхээрээ дарагдана — зөвхөн ӨӨР нэгжийн
-   хооронд алдагдал гарахгүй гэдгийг баталгаажуулна.
+   ҮЕ ТҮВШИНД (v233): нэг ЗАМ/КМ-ийг хоёр хүн хувааж (нэг нь эхнээс,
+   нөгөө нь ухарч, эсвэл нэг нь сүлжээгүй) бүртгэвэл хоёулаа тэр нэгжийг
+   өөрчилсөн болно. Өмнө нь сүүлд илгээсэн нь бүх замыг дарж, нөгөөгийн
+   бүртгэл бүхэлдээ алга болдог байв (tests/concur.js 3 — 20 дэрээс 10).
+   Одоо ийм үед үе бүрээр нэгтгэнэ (_mergeSecs): миний өөрчилсөн үе —
+   минийх, өөрчлөөгүй үе — сервэрийнх, сервэрт шинээр нэмэгдсэн үе
+   үлдэнэ. Үеийн суурь (_secRec, sg_secs_<код>) нэгжийн суурьтай хамт
+   шинэчлэгдэнэ. ЗАНГИДАХГҮЙ: яг ижил ҮЕ дээр хоёул зэрэг бичвэл
+   сүүлд илгээсний үе үлдэнэ.
 
    runTransaction дэмжихгүй орчинд (зарим туршилтын хуурамж Firestore)
    доорх "энгийн" замаар — хуучин бүхэлд нь бичих байдлаар — ажиллана,
@@ -16421,18 +16450,149 @@ function _uHash(u){return _hash(JSON.stringify(_canon(u)))}
 function _syncUnitHashesFrom(db){
   if(!db)return;
   db=_packDB(db);
-  const h={};
+  const h={},oldS=_loadSecBase(),sb={};
+  // Үеийн суурь: нэгж өөрчлөгдөөгүй бол өмнөх тооцоог дахин ашиглана
+  // (бодит цагийн шинэчлэлт бүрд бүх үеийг дахин hash-лахгүй)
+  const rec=(pid,u,hu)=>{
+    const o=oldS[pid]&&oldS[pid][u.id];
+    const r=o&&o.u===hu?o:_secRec(u,hu);
+    if(r)(sb[pid]||(sb[pid]={}))[u.id]=r
+  };
   h.main=Object.create(null);
-  (db.main||[]).forEach(u=>{if(u&&u.id)h.main[u.id]=_uHash(u)});
+  (db.main||[]).forEach(u=>{if(!u||!u.id)return;
+    const hu=_uHash(u);h.main[u.id]=hu;
+    // Км тус бүр өөрийн баримттай (m_) — нэгжийн суурь ч тэр нэрээр
+    const pid=_partId('m',u.id),o=Object.create(null);o[u.id]=hu;h[pid]=o;
+    rec(pid,u,hu)});
   (db.folders||[]).forEach(f=>{if(!f||!f.id)return;
-    const o=Object.create(null);
-    (f.tracks||[]).forEach(u=>{if(u&&u.id)o[u.id]=_uHash(u)});
-    h[_partId('p',f.id)]=o});
+    const pid=_partId('p',f.id),o=Object.create(null);
+    (f.tracks||[]).forEach(u=>{if(u&&u.id){const hu=_uHash(u);o[u.id]=hu;rec(pid,u,hu)}});
+    h[pid]=o});
   (db.sw||[]).forEach(f=>{if(!f||!f.id)return;
     const o=Object.create(null);
     (f.turnouts||[]).forEach(u=>{if(u&&u.id)o[u.id]=_uHash(u)});
     h[_partId('s',f.id)]=o});
-  _saveUnitHashes(h)
+  _saveUnitHashes(h);_saveSecBase(sb)
+}
+/* ── ҮЕИЙН СУУРЬ ба ҮЕЭР НЭГТГЭХ (v233) ───────────────────────
+   Зам/км-ийн суурь (_secRec): {u: нэгжийн hash, h: үеэс бусад талбарын
+   hash, o: үеийн id дарааллаар, s: үе бүрийн hash}. u нь sg_units-ийн
+   суурьтай таарч байж л хэрэглэгдэнэ — localStorage дүүрч нэг нь
+   хадгалагдаагүй үлдвэл хуучирсан сууриар буруу шийдвэр гаргахгүй,
+   хуучин (нэгжийн) журмаар явна. */
+function _secsKey(sc){return 'sg_secs_'+((sc===undefined?_sectionCode:sc)||'')}
+function _loadSecBase(){
+  try{return JSON.parse(localStorage.getItem(_secsKey())||'{}')||{}}catch(e){return {}}}
+function _saveSecBase(b,sc){try{localStorage.setItem(_secsKey(sc),JSON.stringify(b))}catch(e){}}
+// Бүх хэсгийн үеийн суурийг хаяна (санах ой дүүрсэн — _lsWrite). Хаясан бол true.
+function _dropSecBases(){
+  let n=0;
+  try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);
+    if(k&&k.startsWith('sg_secs_')){localStorage.removeItem(k);n++}}}catch(e){}
+  return n>0
+}
+/* Үеийн АГУУЛГЫН hash. Ухарч бүртгэж буй үе (sec.rw) ЯВАХ дарааллаар
+   хадгалагдсан байдаг — жинхэнэ дараалалд нь эргүүлж байж hash-лана,
+   эс тэгвэл үеийг ухарч зүгээр нээхэд л «өөрчилсөн» болж, тэр үед өөр
+   хүний хийсэн бүртгэлийг хуучин хуулбараар дарна. Хоёр удаа эргүүлэхэд
+   fseg-ийн эхэнд нэмэгддэг хоосон {i:0} (үеийн үндсэн төрлөөр) нь
+   утгаараа ижил тул тооцохгүй. */
+function _sHash(s){
+  if(!s||typeof s!=='object')return _uHash(s);
+  const x=Object.assign({},s);         // эх объектыг хөндөхгүй
+  if(s.rw){
+    delete x.rw;
+    const L=s.sleepers;
+    if(L&&L.length>1){
+      x.sleepers=[...L];_revSwap(x);
+      if(typeof L==='string')x.sleepers=x.sleepers.join('')
+    }
+  }
+  if(Array.isArray(x.fseg)){
+    const f=x.fseg.filter(g=>!(g&&g.i===0&&!g.m&&!g.f));
+    if(f.length)x.fseg=f;else delete x.fseg
+  }
+  return _uHash(x)
+}
+function _secRec(u,hu){
+  if(!u||!Array.isArray(u.sections))return null;
+  const o=[],s=[],seen=new Set();
+  for(const x of u.sections){
+    if(!x||x.id==null)return null;
+    const id=String(x.id);
+    if(seen.has(id))return null;           // давхардсан id — нэгтгэхгүй
+    seen.add(id);o.push(id);s.push(_sHash(x))
+  }
+  const hd=Object.assign({},u);delete hd.sections;
+  return {u:hu||_uHash(u),h:_uHash(hd),o,s}
+}
+/* Хоёулаа (энэ утас ба сервэр) нэг зам/км-ийг суурнаас хойш өөрчилсөн үед
+   үе бүрээр нэгтгэнэ. base — энэ утасны суурь (_secRec), mine/srv —
+   шахсан нэгж. Нэгтгэж чадахгүй бол null (дуудагч хуучнаар — минийхийг —
+   бичнэ).
+   · Миний шинээр нэмсэн эсвэл өөрчилсөн үе — минийх (яг ижил үеийг
+     хоёулаа өөрчилсөн бол сүүлд илгээсэн минийх үлдэнэ).
+   · Миний өөрчлөөгүй үе — сервэрийнх; сервэрт устсан бол устгана.
+   · Сервэрт шинээр нэмэгдсэн үе — үлдэнэ.
+   · Би устгасан үе (хоосон үе цэвэрлэх гм) — сервэрт тэр үе суурнаас
+     хойш өөрчлөгдөөгүй бол л устгана. Өөр хүн тэнд бүртгэсэн бол үлдэнэ.
+   · Үеэс бусад талбар (тэмдэглэл, бүртгэх тохиргоо гм) — би өөрчилсөн бол
+     минийх, үгүй бол сервэрийнх.
+   · Дараалал — сервэрийнх; харин зөвхөн би дарааллыг өөрчилсөн бол
+     минийх. Нөгөө талын шинэ үе нь хөршийнхөө ард орно. */
+function _mergeSecs(base,mine,srv){
+  if(!base||!Array.isArray(base.o)||!Array.isArray(base.s)||base.o.length!==base.s.length)return null;
+  const rm=_secRec(mine),rs=_secRec(srv);
+  if(!rm||!rs)return null;
+  const bH=new Map(base.o.map((id,i)=>[id,base.s[i]]));
+  const mH=new Map(rm.o.map((id,i)=>[id,rm.s[i]])),sH=new Map(rs.o.map((id,i)=>[id,rs.s[i]]));
+  const mS=new Map(mine.sections.map(x=>[String(x.id),x])),sS=new Map(srv.sections.map(x=>[String(x.id),x]));
+  const keep=new Map();
+  rm.o.forEach(id=>{
+    const b=bH.get(id),m=mS.get(id),s=sS.get(id);
+    if(b===undefined||mH.get(id)!==b){keep.set(id,m);return}
+    if(!s)return;
+    // Агуулга ижил, зөвхөн хэлбэр өөр: ухарч бүртгээд үеэс гарсан (жинхэнэ
+    // дараалалд эргүүлсэн) — сервэрт өмнө нь илгээсэн ЭРГҮҮЛСЭН хуулбар
+    // байна. Сервэрийнхийг авбал тэнд rw хэлбэр үлдэж, _migrateDB-гүй
+    // уншдаг газар (админы нэгтгэл) дэрийн дараалал урвуу гарна.
+    keep.set(id,(s.rw&&!m.rw&&sH.get(id)===b)?m:s)
+  });
+  rs.o.forEach(id=>{
+    if(mS.has(id))return;
+    const b=bH.get(id);
+    if(b===undefined||sH.get(id)!==b)keep.set(id,sS.get(id))
+  });
+  // Дараалал: гурвууланд байгаа үеийн харьцангуй дарааллыг суурьтай тулгана
+  const common=base.o.filter(id=>mS.has(id)&&sS.has(id)),cs=new Set(common);
+  const rel=ord=>ord.filter(id=>cs.has(id)).join('\n'),bRel=common.join('\n');
+  const mine1=rel(rm.o)!==bRel&&rel(rs.o)===bRel;
+  const pri=mine1?rm.o:rs.o,sec=mine1?rs.o:rm.o;
+  const out=pri.filter(id=>keep.has(id));
+  // Хөрш: эхлээд тэр үе байсан жагсаалтаас, дараа нь суурийн дарааллаас
+  // (хоёр хүн хоёр захаас хоосон үеүдээ цэвэрлэсэн бол хөрш нь зөвхөн
+  // сууринд үлдсэн байна — 4-р үе 1-р үеийн өмнө орох байв), олдохгүй бол
+  // үеийн дугаараар (sortSections-ийн адил).
+  const key=id=>{try{return secSortKey(keep.get(id))}catch(e){return 1e9}};
+  const place=id=>{
+    for(const r of [sec,base.o]){
+      const i=r.indexOf(id);if(i<0)continue;
+      for(let j=i-1;j>=0;j--){const k=out.indexOf(r[j]);if(k>=0){out.splice(k+1,0,id);return}}
+      for(let j=i+1;j<r.length;j++){const k=out.indexOf(r[j]);if(k>=0){out.splice(k,0,id);return}}
+    }
+    const kx=key(id);let at=out.findIndex(o=>key(o)>kx);
+    out.splice(at<0?out.length:at,0,id)
+  };
+  sec.forEach(id=>{if(keep.has(id)&&out.indexOf(id)<0)place(id)});
+  return Object.assign({},rm.h!==base.h?mine:srv,{sections:out.map(id=>keep.get(id))})
+}
+/* Км-ийн баримт ({mk}) — нэг нэгжтэй. Өмнө нь энгийн багцаар бичигддэг
+   байсан тул нэг км-ийг хоёр хүн зэрэг бүртгэхэд (эсвэл сүлжээгүй утасны
+   дараалалд орсон бичилт сүлжээ ормогц) бүх км дарагдаж байв. */
+function _kmUnits(part){
+  const u=part&&part.mk;
+  if(!u||u.id==null)return null;
+  return {arr:[u],put:a=>({mk:a.length?a[0]:u})}
 }
 /* Үүлний төлөвийг БҮТНЭЭР нь хүлээн авах бүрд (нэвтрэлт, cloudReload,
    бодит цагийн шинэчлэлт) хэсгийн hash-ийг тэр төлөвөөр сольно.
@@ -16475,7 +16635,11 @@ function _writeParts(packed){
     const json=JSON.stringify(parts[id]), h=_hash(json);
     if(prev[id]===h)return;
     bytes+=json.length;
-    const uk=canMerge?_partUnits(parts[id]):null;
+    let uk=canMerge?_partUnits(parts[id]):null;
+    // Км-ийн баримт (v233): энэ утас аль хэдийн мэддэг (бичсэн/хүлээн авсан)
+    // км-ийг транзакцаар — хооронд нь өөр утас тэр км-д бүртгэсэн бол
+    // үеэр нэгтгэнэ. Шинэ км (сервэрт хараахан байхгүй) энгийн багцаар.
+    if(!uk&&canMerge&&prev[id]!=null&&id.startsWith('m_'))uk=_kmUnits(parts[id]);
     if(uk)merged.push({id,part:parts[id],uk,h});else simple.push({id,data:parts[id],h})
   });
   // Паспорт, км-ийн баримтыг устгах эрх зөвхөн ПД-д (дүрэм: canManage).
@@ -16514,7 +16678,7 @@ function _writeParts(packed){
     simple.forEach(({id,h})=>{now[id]=h})
   })():Promise.resolve();
 
-  const unitHashes=_loadUnitHashes();
+  const unitHashes=_loadUnitHashes(),secBase=_loadSecBase();
   const mergedP=Promise.all(merged.map(({id,part,uk,h})=>
     fbDb.runTransaction(async tx=>{
       const snap=await tx.get(col.doc(id));
@@ -16526,13 +16690,27 @@ function _writeParts(packed){
       let mergedArr=uk.arr;
       if(snap.exists){
         const serverPart=snap.data();
-        const serverArr=(serverPart&&_partUnits(serverPart)||{arr:[]}).arr;
+        const serverArr=(serverPart&&(_partUnits(serverPart)||_kmUnits(serverPart))||{arr:[]}).arr;
         const serverMap=new Map(serverArr.map(u=>[u.id,u]));
         const myMap=new Map(uk.arr.map(u=>[u.id,u]));
-        const lastH=unitHashes[id]||{};
+        const lastH=unitHashes[id]||{},lastS=secBase[id]||{};
         const mergedMap=new Map(serverMap);
         myMap.forEach((u,uid)=>{
-          if(lastH[uid]!==_uHash(u))mergedMap.set(uid,u)});
+          const mh=_uHash(u),bh=lastH[uid];
+          if(bh===mh)return;                       // өөрчлөөгүй — сервэрийнх
+          let v=u;
+          const sv=serverMap.get(uid);
+          // Хоёулаа суурнаас хойш өөрчилсөн — үеэр нэгтгэнэ (v233). Суурь
+          // мэдэгдэхгүй (шинэ нэгж, кэш алга) эсвэл үеийн суурь нэгжийн
+          // сууритай таарахгүй бол хуучнаар — минийх.
+          if(sv&&bh!==undefined){
+            const sh=_uHash(sv);
+            if(sh!==bh&&sh!==mh){
+              const b=lastS[uid];
+              if(b&&b.u===bh){const m=_mergeSecs(b,u,sv);if(m)v=m}
+            }
+          }
+          mergedMap.set(uid,v)});
         // Устгасан нэгж: сүүлд мэдэж байсан ч одоо миний жагсаалтад алга —
         // ЗӨВХӨН өөр хэн ч үүнийг надаас хойш өөрчлөөгүй бол устгана
         Object.keys(lastH).forEach(uid=>{
@@ -16557,8 +16735,14 @@ function _writeParts(packed){
       // flushSave) тул идэвхтэй бүртгэх үед байнга тохиолдоно
       // (tests/mergebase.js). Бүтнээр нь хүлээн авахад суурь сервэрийнх
       // болно (_syncUnitHashesFrom).
-      const uh={};uk.arr.forEach(u=>{if(u&&u.id)uh[u.id]=_uHash(u)});
-      unitHashes[id]=uh;
+      // Үеийн суурь мөн МИНИЙ үеүүд — өөрчлөгдөөгүй нэгжийнхийг дахин
+      // тооцохгүй (бүртгэл бүрд бүх замын бүх үеийг hash-лахгүй).
+      const uh={},sb={},old=secBase[id]||{};
+      uk.arr.forEach(u=>{if(!u||!u.id)return;
+        const hu=_uHash(u);uh[u.id]=hu;
+        const o=old[u.id],r=o&&o.u===hu?o:_secRec(u,hu);
+        if(r)sb[u.id]=r});
+      unitHashes[id]=uh;secBase[id]=sb;
       now[id]=h   // МИНИЙ ӨӨРИЙН агуулгын hash — дараагийн "өөрчлөгдсөн үү" шалгуурт
     })
   ));
@@ -16566,7 +16750,9 @@ function _writeParts(packed){
   return Promise.all([simpleP,mergedP]).then(()=>{
     // Устгасан хэсгийн суурийг мөн хаяна — ижил ID-аар сэргээхэд хуучин
     // суурь үлдвэл дээрх шиг «өөрчлөөгүй» гэж үзэх эрсдэлтэй
-    if(merged.length||dels.length){dels.forEach(id=>{delete unitHashes[id]});_saveUnitHashes(unitHashes,sc)}
+    if(merged.length||dels.length){
+      dels.forEach(id=>{delete unitHashes[id];delete secBase[id]});
+      _saveUnitHashes(unitHashes,sc);_saveSecBase(secBase,sc)}
     Object.keys(parts).forEach(id=>{if(!(id in now))now[id]=prev[id]});
     _savePartHashes(now,sc);
     _partsErr='';_partsAt=Date.now();
@@ -18531,7 +18717,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.17·232';
+const APP_BUILD='2026.12.17·233';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){

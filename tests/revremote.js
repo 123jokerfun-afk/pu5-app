@@ -60,6 +60,13 @@ r=await page.evaluate(async()=>{
   const ot=other.folders.find(f=>f.id===activeFolderId).tracks.find(t=>t.id==='rB');
   const ov=ot.sections.find(x=>x.id==='rBv3');_revSwap(ov);delete ov.rw;
   ot.sections.find(x=>x.id==='rBv1').sleepers.push({type:'bad',ts:1},{type:'normal',ts:2});
+  // Нөгөө утас үүнийг СЕРВЭРТ илгээсэн (бодит шинэчлэлт үргэлж сервэрээс
+  // ирнэ). v232 хүртэл энд сервэрт бичдэггүй байсан ч энэ утас бүх замаа
+  // дарж бичдэг тул нөгөөгийн засварыг санамсаргүй «хадгалдаг» байв; v233
+  // үеэр нэгтгэхэд өөрчлөөгүй үеийг сервэрээс авна.
+  {const pid=_partId('p',activeFolderId);
+   await fbDb.collection('sections').doc('ПД-6').collection('parts').doc(pid)
+     .set(Object.assign({u:1},_splitDB(_packDB(other))[pid]))}
   _applyRemote(JSON.parse(JSON.stringify(_packDB(other))),Date.now(),null);
   await new Promise(r=>setTimeout(r,120));
   const s=activeSec();

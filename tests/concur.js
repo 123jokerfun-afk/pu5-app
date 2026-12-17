@@ -12,8 +12,10 @@
       гол замын 3 өөр км-д 3 хүн зэрэг — нэг ч дэр алдагдахгүй.
    2. Нэг хүн замыг эхнээс, нөгөө нь өөр замыг ухарч — хоёулаа зөв
       дараалалтай үлдэнэ.
-   3. (Мэдээлэл) Нэг замын өөр үед хоёр хүн зэрэг — нэгж нь зам тул
-      мэдэгдэж буй хязгаар; үр дүнг тэмдэглэнэ, тест унагахгүй. */
+   3. Нэг замын өөр үед хоёр хүн зэрэг (нэг нь эхнээс, нөгөө нь ухарч) —
+      v232 хүртэл нэгж нь зам байсан тул сүүлд илгээсэн нь нөгөөгийнхийг
+      бүхэлд нь дарж 20 дэрээс 10 алдагддаг байв; v233-аас үеэр нэгтгэнэ —
+      алдагдал 0, үеийн дараалал зөв (tests/secmerge.js дэлгэрэнгүй). */
 const B=require('./base');
 const R=[];const ok=(n,c,d)=>{R.push(!!c);console.log((c?'  ✓ ':'  ✗ ')+n+(d!==undefined?'  — '+d:''))};
 const info=(n,d)=>console.log('  ℹ '+n+(d!==undefined?'  — '+d:''));
@@ -171,8 +173,8 @@ await settle(ph);
  const exp=[w.slice(8,12).reverse().join('')+beforeA[0],w.slice(4,8).reverse().join('')+beforeA[1],w.slice(0,4).reverse().join('')+beforeA[2]];
  ok('Ухарч нэмсэн зам (A): шинэ дэр үе бүрийн эхэнд, хуучин 24 дэр хэвээр',JSON.stringify(got)===JSON.stringify(exp),JSON.stringify({got,exp}))}
 
-/* ── 3. (Мэдээлэл) Нэг замын өөр үед хоёр хүн зэрэг ── */
-console.log('\n3. Нэг замын өөр үед хоёр хүн зэрэг (мэдээлэл)');
+/* ── 3. Нэг замын өөр үед хоёр хүн зэрэг ── */
+console.log('\n3. Нэг замын өөр үед хоёр хүн зэрэг');
 await ph[0].page.evaluate(async()=>{
   const ue=(tid,n)=>({id:tid+'v'+n,type:'normal',label:n+'-р үе',note:'',date:'2026-05-01',sleepers:[]});
   DB.folders.find(f=>f.id==='CF').tracks.push({id:'S',num:9,kind:'station',sections:[ue('S',1),ue('S',2),ue('S',3),ue('S',4)]});
@@ -189,9 +191,14 @@ const sameRes=await Promise.all([
     openSection('Sv4');await w(220);for(let k=0;k<10;k++){await record('bad');await w(60+Math.random()*120)}
     goHome();await flushSave(true);await w(300);return 10})]);
 await settle(ph);
-{const t=srvTrack('S'),got=t.sections.map(sl);
- const lost=20-got.join('').length;
- info('Нэг зам (S): 1-р үе эхнээс 10 «n», 4-р үе ухарч 10 «b» — хоёулаа «Эхлүүлэх» дарсан',JSON.stringify(got)+(lost?` — ${lost} дэр алдагдсан`:' — алдагдалгүй'))}
+{const t=srvTrack('S'),got=t.sections.map(s=>s.id+':'+sl(s));
+ const lost=20-t.sections.map(sl).join('').length;
+ // 2, 3-р үе хоосон: хоёулаа бие биеийнхээ дохиог харсан бол цэвэрлэхгүй
+ // (_presBusy), эс бөгөөс цэвэрлэгдэнэ — аль нь ч зөв
+ const data=got.filter(x=>!/:$/.test(x));
+ ok('Нэг зам (S): 1-р үе эхнээс 10 «n», 4-р үе ухарч 10 «b» — алдагдал 0, дараалал зөв',
+   lost===0&&JSON.stringify(data)===JSON.stringify(['Sv1:nnnnnnnnnn','Sv4:bbbbbbbbbb'])&&
+   got.every(x=>/^Sv[1-4]:/.test(x))&&got.map(x=>x[2]).join('')===got.map(x=>x[2]).sort().join(''),JSON.stringify(got))}
 {const w=await Promise.all([1,2].map(i=>ph[i].page.evaluate(()=>__conf.filter(m=>/бүртгэл хийж байна/.test(m)))));
  ok('Нэг замд зэрэг бүртгэхэд анхааруулга гарсан («… дээр … бүртгэл хийж байна … эрсдэлтэй»)',w.some(a=>a.length&&/9-р зам дээр .*эрсдэлтэй/.test(a[0])),JSON.stringify(w))}
 
