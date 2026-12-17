@@ -53,7 +53,8 @@ ok('Км дэлгэц нээгдэв',await page.evaluate(()=>document.getElemen
 await page.evaluate(()=>{openSection(activeTrack().sections[0].id)});
 await page.waitForTimeout(400);
 ok('Км-ийн үе нээгдэв',await page.evaluate(()=>document.getElementById('recordView').classList.contains('active')));
-ok('Гол замд Төрөл товч харагдав',await page.evaluate(()=>{const b=document.getElementById('secTypeBtn');return b&&b.style.display!=='none'}));
+// v231: «Төрөл» товчийг «Бүртгэх тохиргоо» сольсон
+ok('Гол замд Бүртгэх тохиргоо товч харагдав',await page.evaluate(()=>{const b=document.getElementById('recCfgBtn');return b&&getComputedStyle(b).display!=='none'}));
 await page.evaluate(()=>openBulkModal());
 await page.waitForTimeout(300);
 await page.evaluate(()=>{setBulkN(46);applyBulk()});

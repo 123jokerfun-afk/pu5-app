@@ -124,10 +124,14 @@ const t6=await page.evaluate(async()=>{
   // Зам нэмэх (салбарын нэрийн хүрдээр)
   openAddTrack();await new Promise(r=>setTimeout(r,300));
   _brPick=0;addTrack();await new Promise(r=>setTimeout(r,380));
+  // v231: нэмсэн зам руу шууд орж тохиргоо асууна — хаагаад салбар руу буцна
+  const v0=(document.querySelector('.view.active')||{}).id,ask=document.getElementById('recCfgModal').classList.contains('open');
+  closeRecCfg();backFromTrack();await new Promise(r=>setTimeout(r,380));
   const n1=document.querySelectorAll('#brTrGrid .track-card').length;
   const st=[...document.querySelectorAll('#brTrStats .br-st')]
     .map(e=>e.querySelector('.br-st-l').textContent+'='+e.querySelector('.br-st-n').textContent);
-  return{n0,n1,st:st[0],view:(document.querySelector('.view.active')||{}).id}});
+  return{n0,n1,st:st[0],v0,ask,view:(document.querySelector('.view.active')||{}).id}});
+ok('Зам нэмэхэд шууд тэр зам руу орж тохиргоо асууна',t6.v0==='trackView'&&t6.ask,t6.v0+' · '+t6.ask);
 ok('Зам нэмэхэд САЛБАРЫН жагсаалт шинэчлэгдэнэ',
    t6.n1===t6.n0+1&&t6.view==='brHomeView',`${t6.n0} → ${t6.n1} · ${t6.view}`);
 ok('Дүн нь шууд дагаж шинэчлэгдэнэ',/Зам=3/.test(t6.st),t6.st);
@@ -138,8 +142,13 @@ const t7=await page.evaluate(async()=>{
   openSwTurnout();await new Promise(r=>setTimeout(r,300));
   document.getElementById('swtNum').value='9';
   _swMak='Р-65';_swMark='1/9';addSwTurnout();await new Promise(r=>setTimeout(r,400));
-  return{n0,n1:document.querySelectorAll('#brSwTurnouts .sw-card').length,
+  // v231: нэмсэн сумын бүртгэл рүү шууд орно — буцна
+  const v0=document.getElementById('swHeadModal').classList.contains('open')?'swHeadModal':(document.querySelector('.view.active')||{}).id;
+  document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'));
+  swBackFromRec();await new Promise(r=>setTimeout(r,380));
+  return{v0,n0,n1:document.querySelectorAll('#brSwTurnouts .sw-card').length,
     view:(document.querySelector('.view.active')||{}).id}});
+ok('Сум нэмэхэд шууд сумын бүртгэл (рам замын дэрийн тоо) асууна',t7.v0==='swHeadModal',t7.v0);
 ok('Сум нэмэхэд САЛБАРЫН жагсаалт шинэчлэгдэнэ',
    t7.n1===t7.n0+1&&t7.view==='brHomeView',`${t7.n0} → ${t7.n1} · ${t7.view}`);
 

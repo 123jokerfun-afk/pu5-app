@@ -432,11 +432,11 @@ const t12=await page.evaluate(async()=>{
   const bulk=document.getElementById('recBulkBtn');
   return{salaa:isBranchSection(),lbl:mainLabel(),
     fast:segFastAt(km.sections[0],0,km),
-    joy:getJoyType(0,60),
+    joy:joyTypeInfo(getJoyType(0,60)),
     bulkHidden:!bulk||getComputedStyle(bulk).display==='none'}});
 ok('ПД-11 нь САЛААЛСАН гол замтай',t12.salaa&&t12.lbl==='Салаалсан гол зам',t12.lbl);
 ok('Салаалсан гол замын ТБД нь ҮРГЭЛЖ CZ',t12.fast==='CZ',t12.fast);
-ok('Доош шудрахад APC бүртгэхгүй',t12.joy==='',JSON.stringify(t12.joy));
+ok('Доош шудрахад APC бүртгэхгүй',t12.joy===null,JSON.stringify(t12.joy));
 ok('"Нийт дэр оруулах" салаалсан гол замд нуугдана',t12.bulkHidden,String(t12.bulkHidden));
 
 
