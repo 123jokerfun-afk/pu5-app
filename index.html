@@ -4963,8 +4963,9 @@ function saveDB(){
     _pushCloud(_p)
       .then(()=>{_pushDone(sc,g,t0);_lastSaveErr='';
         setTimeout(()=>{_localWriting=false},600)})
-      .catch(e=>{console.error('Save err:',e);
-        _lastSaveErr=(e&&e.message)||String(e);_localWriting=false;
+      .catch(e=>{_localWriting=false;if(e&&e.quiet)return;   // хэсэг солигдсон / хуучирсан (_pushCloud)
+        console.error('Save err:',e);
+        _lastSaveErr=(e&&e.message)||String(e);
         if(typeof _syncTabs==='function')_syncTabs()})
   },1500)
 }
@@ -11577,7 +11578,7 @@ async function cloudReload(silent){
     // илгээлт хуучин суурьтай харьцуулж, хооронд нь өөр утасны засварласан
     // замыг хүлээн авсан (хуучирсан) хувилбараар дарж бичих боломжтой байв.
     if(doc.__srv)_syncPartHashesFrom(DB,doc.__srv);
-    {const _cDB=DB;setTimeout(()=>_syncUnitHashesFrom(_cDB),0)}
+    _syncUnitHashesLater(DB);
     if(!DB.folders)DB.folders=[];
     _cloudLoaded=true;_cloudHadData=_dbHasData(DB);
     activeFolderId=null;DB.tracks=[];
@@ -11656,8 +11657,7 @@ async function _afterLoginInner(){
         // яг нэвтэрсний дараах анхны мэдрэмжийг удаашруулж байсан тул
         // дэлгэц аль хэдийн харагдсаны ДАРАА, saveDB эвдрэхгүйгээр ар талд
         // гүйцэтгэнэ (_writeParts хоосон кэштэй ч гэсэн аюулгүй эхэлдэг).
-        const _cloudDB=DB;
-        setTimeout(()=>_syncUnitHashesFrom(_cloudDB),0);
+        _syncUnitHashesLater(DB);
         _adSrv=doc.__srv||null;_adDB=DB;
         // ★ Үүлэн дэх нь ХООСОН атлаа утсанд өгөгдөл байвал утсан дахийг
         //   сэргээж, үүлэн рүү буцааж илгээнэ. Хоосноор дарж бичихгүй.
@@ -11912,7 +11912,7 @@ function _doLogoutCore(){
   // болж татгалзагддаг байсан тул илгээлт дуусталх (8 сек хүртэл) хүлээнэ.
   // Хооронд нь дахин нэвтэрсэн бол (ижил хэсгээр ч) тэр шинэ сессийг гаргахгүй —
   // uid ижил байж болох тул нэвтрэлт бүр _logoutGen-ийг ахиулж хүчингүй болгоно.
-  const _fl=_dirtyAt()?flushSave(true):false;
+  const _fl=_dirtyAt()?flushSave(true,true):false;   // дараалал хүлээхгүй (_pushCloud)
   const _g=++_logoutGen;
   const _out=()=>{try{if(fbAuth&&_logoutGen===_g)fbAuth.signOut().catch(()=>{})}catch(e){}};
   if(_fl&&typeof _fl.then==='function')Promise.race([_fl,new Promise(r=>{setTimeout(r,8000)})]).then(_out,_out);
@@ -12005,8 +12005,7 @@ function _applyRemote(remote,cloudMs,srv){
       // илгээлт хуучин суурьтай харьцуулж, энэ шинэчлэлтийг алдана
       // (_writeParts-ын толгой хэсгийн тайлбарыг үз). Доорх render-ийг
       // саатуулахгүйн тулд ар талд гүйцэтгэнэ (_afterLoginInner-тэй адил).
-      const _rDB=DB;
-      setTimeout(()=>_syncUnitHashesFrom(_rDB),0);
+      _syncUnitHashesLater(DB);
       if(_dbHasData(DB)){_cloudHadData=true;_cloudLoaded=true;_autoTry=0;clearTimeout(_autoTimer);
         const _eb2=document.getElementById('errBanner');if(_eb2)_eb2.remove()}
       _renderCurrentView(_keep)
@@ -16474,6 +16473,17 @@ function _syncUnitHashesFrom(db){
     h[_partId('s',f.id)]=o});
   _saveUnitHashes(h);_saveSecBase(sb)
 }
+/* Хүлээн авсан төлөвийн суурийг ар талд (дэлгэцийг саатуулахгүй) тооцно —
+   гэхдээ ТЭР АГШНЫ хуулбараас (v234). Өмнө нь амьд DB-ээс тооцдог байсан
+   тул хүлээн авсны дараа, тооцоо эхлэхээс өмнө хийсэн товшилт (удаан
+   утсанд дэлгэц зурах зуур товшилт дараалалд хүлээдэг) суурьт «сервэрт
+   бий» гэж орж, дараагийн илгээлт тэр зам/сумыг алгасах байв. Хуулбар
+   нь saveDB бүрийн localStorage бичилттэй ижил өртөгтэй. */
+function _syncUnitHashesLater(db){
+  let raw=null;
+  try{raw=JSON.stringify(_packDB(db))}catch(e){}
+  setTimeout(()=>_syncUnitHashesFrom(raw?JSON.parse(raw):db),0)
+}
 /* ── ҮЕИЙН СУУРЬ ба ҮЕЭР НЭГТГЭХ (v233) ───────────────────────
    Зам/км-ийн суурь (_secRec): {u: нэгжийн hash, h: үеэс бусад талбарын
    hash, o: үеийн id дарааллаар, s: үе бүрийн hash}. u нь sg_units-ийн
@@ -16622,7 +16632,7 @@ function _syncPartHashesFrom(db,srv){
     h[id]=_hash(JSON.stringify(sp[id]))});
   _savePartHashes(h)
 }
-function _writeParts(packed){
+function _writeParts(packed,seq){
   if(!fbDb||!_sectionCode)return Promise.resolve(0);
   const sc=_sectionCode;
   let parts;
@@ -16635,12 +16645,20 @@ function _writeParts(packed){
     const json=JSON.stringify(parts[id]), h=_hash(json);
     if(prev[id]===h)return;
     bytes+=json.length;
-    let uk=canMerge?_partUnits(parts[id]):null;
+    // Илгээх хуулбарыг утсан дахь объектоос САЛГАНА (v234). _packDB сумыг
+    // (DB.sw) огт хуулдаггүй, замын үеийн repl/plan/fmap-ыг хуваалцдаг тул
+    // илгээж байх зуур (4G-д секунд) хийсэн бүртгэл илгээж буй объектод
+    // орж, илгээлтийн дараах сууриар «сервэрт бий» гэж тооцогддог байв.
+    // Дараагийн илгээлт тэр сумыг «өөрчлөөгүй» гэж алгасаж, сүүлийн мөр
+    // сервэрт огт хүрэхгүй, өөр утасны шинэчлэлт ирэхэд утаснаас ч алга
+    // болдог байв (5 утас нэг хавтасны 5 сум — tests/pushq.js).
+    const part=JSON.parse(json);
+    let uk=canMerge?_partUnits(part):null;
     // Км-ийн баримт (v233): энэ утас аль хэдийн мэддэг (бичсэн/хүлээн авсан)
     // км-ийг транзакцаар — хооронд нь өөр утас тэр км-д бүртгэсэн бол
     // үеэр нэгтгэнэ. Шинэ км (сервэрт хараахан байхгүй) энгийн багцаар.
-    if(!uk&&canMerge&&prev[id]!=null&&id.startsWith('m_'))uk=_kmUnits(parts[id]);
-    if(uk)merged.push({id,part:parts[id],uk,h});else simple.push({id,data:parts[id],h})
+    if(!uk&&canMerge&&prev[id]!=null&&id.startsWith('m_'))uk=_kmUnits(part);
+    if(uk)merged.push({id,part,uk,h});else simple.push({id,data:part,h})
   });
   // Паспорт, км-ийн баримтыг устгах эрх зөвхөн ПД-д (дүрэм: canManage).
   // ПД биш утсанд устгал (хогийн сав 30 хоногоор цэвэрлэх, давхардсан
@@ -16679,9 +16697,15 @@ function _writeParts(packed){
   })():Promise.resolve();
 
   const unitHashes=_loadUnitHashes(),secBase=_loadSecBase();
+  // Гацсан илгээлтийн оронд дараагийнх нь эхэлсэн (_pushStart) бол энэ
+  // транзакц дахин оролдохдоо шинийнхээ дээр ХУУЧИН хуулбар бичихгүй
+  const stale=()=>{if(seq!==undefined&&seq!==_pushSeq)
+    throw Object.assign(new Error('Хуучирсан илгээлт'),{quiet:1})};
   const mergedP=Promise.all(merged.map(({id,part,uk,h})=>
     fbDb.runTransaction(async tx=>{
+      stale();
       const snap=await tx.get(col.doc(id));
+      stale();
       // Сервэрт баримт алга (энэ утас өмнө нь устгаад ижил ID-аар сэргээсэн —
       // нөөцөөс импорт гм, эсвэл өөр утас устгасан) — нэгтгэх зүйлгүй тул
       // бүх нэгжээ бичнэ. Өмнө нь хуучин суурь «өөрчлөөгүй» гэж үзсэн
@@ -16806,8 +16830,83 @@ async function _readParts(){
     data:()=>({db:p.db,updatedAt:p.ms?{toMillis:()=>p.ms}:null})};
 }
 
-/* Хадгалалтын ГАНЦ цэг — үргэлж хэсгүүдэд бичнэ */
-function _pushCloud(packed){return _writeParts(packed).then(function(){})}
+/* Хадгалалтын ГАНЦ цэг — үргэлж хэсгүүдэд бичнэ.
+   Нэг удаад НЭГ илгээлт (v234). Өмнө нь өмнөх илгээлт дуусаагүй байхад
+   (4G, транзакц давхцаж дахин оролдох) дараагийнх нь эхэлж болдог байв:
+   хойшлуулсан хадгалалт, «илгээх» товч, мөн өөр утасны шинэчлэлт ирэхэд
+   илгээгдээгүй ажилтай утас шууд flushSave дууддаг. Хоёр транзакц нэг
+   баримт дээр зэрэг явахад ХУУЧИН нь дахин оролдохдоо шинийнхээ ДАРАА
+   бичигдэж (суурь хоёуланд нь хуучин тул «хоёулаа өөрчилсөн → минийх»),
+   сүүлийн бүртгэлийг хуучин хуулбараар дардаг байв (tests/pushq.js).
+   Одоо дараагийнх нь өмнөхөө дуустал хүлээнэ; хүлээх хооронд ирсэн
+   хүсэлтүүд нэгдэж, хамгийн сүүлийн хуулбараар НЭГ удаа илгээгдэнэ.
+   Гацсан илгээлт (4G-д хариу огт ирэхгүй) дараагийнхыг _PUSH_WAIT-ээс
+   удаан барихгүй; хожим сэргэвэл транзакц нь хуучирснаа мэдэж бичихгүй
+   (_writeParts → seq). */
+let _pushRun=null,_pushNext=null,_pushSeq=0,_pushRetryT=null;
+let _PUSH_WAIT=25000;   // let — шалгалт богиносгоно (tests/pushq.js)
+const _pushGone=()=>Object.assign(new Error('Хэсэг солигдсон'),{quiet:1});
+function _pushCloud(packed,now){
+  if(!_pushRun)return _pushStart(packed);
+  const sc=_sectionCode,gen=_logoutGen,w=_pushNext;
+  if(now){
+    // Гарахын өмнөх илгээлт (_doLogoutCore): дараалалд хүлээвэл хэсэг
+    // солигдсоны ДАРАА эхэлж, хуучин хэсэгт бичиж чадахгүй (_writeParts
+    // одоогийн хэсгийн замаар бичдэг) — ажил утсанд үлдэнэ. Шууд эхлүүлнэ:
+    // явж буй нь хуучирсан болж (seq) шинийн дээр бичихгүй.
+    _pushNext=null;
+    let p;
+    try{p=_pushStart(packed)}catch(e){if(w)w.fail(e);throw e}
+    if(w)p.then(w.ok,w.fail);
+    return p
+  }
+  if(w&&w.sc===sc&&w.gen===gen){w.packed=packed;return w.promise}
+  if(w)w.fail(_pushGone());
+  let ok,fail;const promise=new Promise((a,b)=>{ok=a;fail=b});
+  _pushNext={sc,gen,packed,promise,ok,fail};
+  return promise
+}
+function _pushStart(packed){
+  const seq=++_pushSeq;
+  const p=_writeParts(packed,seq).then(function(){});
+  _pushRun=p;
+  let done=false,wd=0;
+  const next=()=>{
+    if(done)return;done=true;clearTimeout(wd);
+    if(_pushRun===p)_pushRun=null;
+    const w=_pushNext;if(!w)return;
+    _pushNext=null;
+    // Хүлээх хооронд гарсан (дахин нэвтэрсэн ч) бол хуучин хуулбарыг
+    // бичихгүй — шинэ сессийн суурьтай харьцуулбал бусдын засварыг дарна.
+    // «Амжилттай» гэж хариулбал дуудагч (_pushDone) «илгээгдээгүй» тэмдгийг
+    // арилгах тул чимээгүй алдаа өгнө.
+    if(w.sc!==_sectionCode||w.gen!==_logoutGen){w.fail(_pushGone());return}
+    // Хүлээж буй дуудагчид заавал хариу авна — эс тэгвэл _localWriting
+    // үүрд үнэн үлдэж, бусдын шинэчлэлтийг хэзээ ч хүлээж авахгүй
+    try{_pushStart(w.packed).then(w.ok,w.fail)}catch(e){w.fail(e)}
+  };
+  wd=setTimeout(next,_PUSH_WAIT);
+  p.then(next,e=>{next();_pushRetry(e)});
+  return p
+}
+/* Олон утас НЭГ баримт (жишээ нь нэг сумын хавтасны 5 сум) руу зэрэг
+   бичихэд транзакц Firestore-ын 5 оролдлогыг бүгдийг нь давхцуулж
+   бүтэлгүйтэж болно («aborted»). Ажил утсанд үлдсэн ч дараагийн товшилт
+   хүртэл илгээгдэхгүй — сүүлийн бүртгэлийн дараа бол бусдын шинэчлэлт
+   ирэхэд «Илгээгдээгүй … үүлэн дээр ч шинэ» сонголт гарч, «Үүлэн дэхийг
+   авах»-ыг дарвал тэр ажил алга болно. Иймд хэсэг хүлээгээд өөрөө дахин
+   илгээнэ (санамсаргүй хугацаа — утсууд дахин зэрэгцэхгүй). */
+function _pushRetry(e){
+  const c=e&&e.code;
+  if(c!=='aborted'&&c!=='failed-precondition')return;
+  if(_pushRun||_pushNext)return;          // дараагийн илгээлт аль хэдийн явж байна
+  clearTimeout(_pushRetryT);
+  const sc=_sectionCode,gen=_logoutGen;
+  // Хооронд гарч/дахин нэвтэрсэн бол (үүл уншиж дуусаагүй байж болно)
+  // хүчээр илгээхгүй — flushSave() өөрөө «уншсан, илгээгдээгүй» эсэхийг шалгана
+  _pushRetryT=setTimeout(()=>{_pushRetryT=null;
+    if(_sectionCode===sc&&_logoutGen===gen)flushSave()},1500+Math.random()*2500)
+}
 
 /* Нэг удаагийн шилжилт: хуучин баримтаас уншсаны дараа хэсгүүдийг үүсгэнэ */
 function _migrateToParts(packedDb){
@@ -18601,7 +18700,7 @@ function _renderSaveBadge(){
 }
 setInterval(_renderSaveBadge,30000);
 // Хойшлуулсан хадгалалтыг ШУУД гүйцэтгэнэ
-function flushSave(force){
+function flushSave(force,now){   // now — дараалал хүлээхгүй (_pushCloud)
   if(!fbDb||!_sectionCode)return false;
   if(!_cloudLoaded&&!force)return false;
   if(!_dirtyAt()&&!force)return false;
@@ -18613,11 +18712,12 @@ function flushSave(force){
     if(_lim>DOC_LIMIT){_tooBig(_lim);return false}
     _localWriting=true;
     const sc=_sectionCode,g=_editGen,t0=Date.now();
-    return _pushCloud(_p)
+    return _pushCloud(_p,now)
       .then(()=>{_pushDone(sc,g,t0);if(_sectionCode===sc)_cloudLoaded=true;_lastSaveErr='';
         setTimeout(()=>{_localWriting=false},600);return true})
-      .catch(e=>{console.error('Flush err:',e);
-        _lastSaveErr=(e&&e.message)||String(e);_localWriting=false;
+      .catch(e=>{_localWriting=false;if(e&&e.quiet)return false;   // хэсэг солигдсон / хуучирсан (_pushCloud)
+        console.error('Flush err:',e);
+        _lastSaveErr=(e&&e.message)||String(e);
         if(typeof _syncTabs==='function')_syncTabs();return false})
   }catch(e){_localWriting=false;return false}
 }
@@ -18717,7 +18817,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.17·233';
+const APP_BUILD='2026.12.17·234';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
