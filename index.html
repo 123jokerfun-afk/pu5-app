@@ -8178,6 +8178,7 @@ async function record(type,fastOverride,matOverride,base){
   hap(type==='normal'?10:18);
   if(_verifMode){recordVerif(type);return}
   const t=activeTrack();
+  _rcPin(t);
   const cur=drumCursor();
 
   // Бүртгэх үед ҮРГЭЛЖ ОДООГИЙН сонгосон төрлөөр орно (жойстикийн "ТБД APC"
@@ -8377,6 +8378,7 @@ function openBulkModal(){
 async function applyBulk(){
   if(!_need('rec'))return;
   const sec=activeSec(),t=activeTrack();if(!sec)return;
+  _rcPin(t);
   const n=parseInt(document.getElementById('bulkN').value,10);
   if(isNaN(n)||n<0){showToast('Тоогоо оруулна уу');return}
   // max="200" нь гараар бичихэд хамаарахгүй — 460-ын оронд 4600 гэж андуурвал
@@ -8779,8 +8781,11 @@ let jStart=null;
      · Гол зам — материалыг тусад нь хадгалдаг (analyzeMainSection) тул
        хуучин жойстиктой адил: үндсэн → хэвийн/тэнцэхгүй, схем/туслах →
        ТБД/тэнцэхгүй ТБД (модон бол хэвийн/тэнцэхгүй).
-   Тохиргоо зам бүрээр ЭНЭ УТСАНД (localStorage) — үүлэнд бичихгүй, өөр
-   утсанд нөлөөлөхгүй. Тохиргоо хийгээгүй зам хуучин жойстикоор (одоогийн
+   v232: тохиргоо ЗАМД өөрт нь (`track.rc`) — паспортын хамт үүлэнд очиж,
+   тэр замыг ямар ч утсаар нээхэд сүүлд тохируулсан нь бэлэн байна (v231-д
+   утас бүрд дахин тохируулах шаардлагатай байв). localStorage нь зөвхөн
+   v231-д тохируулсныг замд шилжүүлэх нөөц: тэр утас замд анх бүртгэхэд
+   (`_rcPin`) замд бичигдэнэ. Тохиргоо хийгээгүй зам хуучин жойстикоор (одоогийн
    үеийн төрөл, CZ/ТБД, доош APC) ажиллана — шинэчлэлтээр хэн нэгний гар
    дассан дадал гэнэт өөрчлөгдөхгүй. */
 const RC_OPT={m:['wood','APC','ЖБР','ПАНДРОЛ','CZ'],
@@ -8811,7 +8816,16 @@ function _rcClean(c,t){
   }
   return o
 }
-function _rcSaveFor(tid,c){
+// Замд бичнэ — өөрчлөгдсөн үед л хадгална (үүлэнд дэмий бичилт үүсгэхгүй)
+function _rcSetTrack(t,c){
+  if(!t||!c)return false;
+  const o=t.rc;
+  if(o&&o.m===c.m&&o.s===c.s&&o.a===c.a)return false;
+  t.rc={m:c.m,s:c.s,a:c.a};return true
+}
+function _rcSaveFor(tid,c,tr){
+  const t=tr||getTrack(tid);
+  if(_rcSetTrack(t,c))saveDB();
   try{
     const all=_rcAll();all[tid]={m:c.m,s:c.s,a:c.a};
     // Устсан замын тохиргоо хуримтлагдахгүй
@@ -8828,7 +8842,17 @@ function _rcNew(t){
     const f=t.fast||STATION_DEFAULT_FAST;
     c={m:f,s:f==='CZ'?'APC':'CZ',a:''}
   }
-  _rcSaveFor(t.id,_rcClean(c,t)||RC_DEF);_rcAsk.add(t.id)
+  // Шинэ паспортад нэмсэн зам нь өмнөх паспортын ижил дугаартай (салбар замд
+  // ижил нэртэй) замтай нэг
+  // зам — тэнд сүүлд тохируулсныг авна (асуухдаа ч тэрийг санал болгоно)
+  if(!isMainTrack(t)){
+    const all=foldersByDate(),cur=all.findIndex(f=>f.id===activeFolderId);
+    for(let i=cur-1;i>=0;i--){
+      const pt=(all[i].tracks||[]).find(x=>t.name?x.name===t.name:(!x.name&&x.num===t.num)),pc=pt&&_rcClean(pt.rc,t);
+      if(pc){c=pc;break}
+    }
+  }
+  _rcSaveFor(t.id,_rcClean(c,t)||RC_DEF,t);_rcAsk.add(t.id)
 }
 // Тохиргоо хийгээгүй зам: хуучин жойстикийн яг адил үйлдэл
 function _rcLegacy(t,sec){
@@ -8838,7 +8862,13 @@ function _rcLegacy(t,sec){
 }
 function rcOf(t,sec){
   if(!t)return{...RC_DEF};
-  return _rcClean(_rcAll()[t.id],t)||_rcLegacy(t,sec)
+  return _rcClean(t.rc,t)||_rcClean(_rcAll()[t.id],t)||_rcLegacy(t,sec)
+}
+// v231-д энэ утсанд л хадгалсан тохиргоог замд шилжүүлнэ — зөвхөн тэр утас
+// замд бүртгэх үед (эрхтэй, тэгээд ч бүртгэл өөрөө замыг хадгална)
+function _rcPin(t){
+  if(!t||_rcClean(t.rc,t))return;
+  const c=_rcClean(_rcAll()[t.id],t);if(c)t.rc={m:c.m,s:c.s,a:c.a}
 }
 // Чиглэл (c u r l d) → бүртгэх дэр. null = тэр чиглэлд юу ч тохируулаагүй.
 function rcResolve(dir,t,sec,cfg){
@@ -8971,7 +9001,7 @@ function rcApply(){
   const t=activeTrack();if(!t||!_rcDraft)return;
   const c=_rcClean(_rcDraft,t);if(!c){showToast('Тохиргоо буруу байна');return}
   const prev=rcOf(t,activeSec()),changed=['m','s','a'].some(k=>prev[k]!==c[k])||prev.legacy;
-  _rcSaveFor(t.id,c);closeRecCfg();_rcPaint();
+  _rcSaveFor(t.id,c,t);closeRecCfg();_rcPaint();
   const sec=activeSec(),onRec=document.getElementById('recordView').classList.contains('active');
   const n=onRec&&sec?drumCursor():-1;
   showToast(changed&&n>0?`#${n+1}-р дэрээс шинэ тохиргоогоор бүртгэнэ`:'Бүртгэх тохиргоо хадгалагдлаа',2200)
@@ -18501,7 +18531,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.17·231';
+const APP_BUILD='2026.12.17·232';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
