@@ -55,9 +55,11 @@ if(jb){
   await T.swipe(page,jb.x,jb.y,-45,0);                         // зүүн = ТБД тэнцэхгүй
   last=await page.evaluate(()=>{const s=activeSec().sleepers;return s[s.length-1].type});
   ok('Зүүн = ТБД тэнцэхгүй',last==='bad_tbd','type='+last);
-  await T.swipe(page,jb.x,jb.y,0,45);                          // доош = ТБД APC
-  last=await page.evaluate(()=>{const s=activeSec().sleepers;return s[s.length-1].type});
-  ok('Доош = ТБД (APC)',last==='tbd','type='+last);
+  // v231: шинэ замын «Туслах» товч анхдагчаар Хоосон тул доош шудрахад юу ч бүртгэхгүй
+  const n0=await page.evaluate(()=>activeSec().sleepers.length);
+  await T.swipe(page,jb.x,jb.y,0,45);
+  const n1=await page.evaluate(()=>activeSec().sleepers.length);
+  ok('Доош (Туслах = Хоосон) бүртгэхгүй',n1===n0,n0+' → '+n1);
 }
 // ── 5. Буцаах ──
 let before=await page.evaluate(()=>activeSec().sleepers.length);

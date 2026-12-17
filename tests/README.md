@@ -21,7 +21,7 @@ Chromium-ыг гараар зааж өгөх: `PU5_CHROME=/зам/chrome node al
 
 ```bash
 node allA.js     # boot zero theme flow1 flow2 flow4 flow5 flow6 flow7
-node allB.js     # flow8 flow9 overlap notch swhome herohome dashboard hometab tabnav pu5view actlog roles rolecfg actfilter v217
+node allB.js     # flow8 flow9 overlap notch swhome herohome dashboard hometab tabnav pu5view actlog roles rolecfg actfilter v217 reccfg
 node allC.js     # үүлний бүтэц: sizeguard docid parts kmsplit kmconc mergebase revremote holdremote auto deletesync unitdel multi concur offlinelogout
 node allD.js     # экспорт ба интерфэйс: ui2 raw tap swipe perf pack swrec swhead admin pwa dbl edge exp xls sheet branch branchtr branch2 hub walk revhide inv plan warehouse2 yearfilter swpu5 replxls seasonguard swpair drumscale robust swlogic upd uzlook hdrtap  (удаан)
 node allE.js     # гүнзгий: e2e deep live fuzz×5 rolefuzz×2  (хамгийн удаан)
@@ -103,6 +103,7 @@ node sweepC.js   # 7 утас ХЭВТЭЭ + 3 утас ГЭРЭЛТЭЙ заг�
 | `live.js` | Амьдралын мөчлөг — дахин ачаалалт, унасан үеийн засвар, бүх экспорт, офлайн |
 | `fuzz.js` | Санамсаргүй үйлдлийн дараалал + тогтмолуудын шалгалт (`node fuzz.js <үр> <алхам>`) |
 | `rolecfg.js` | Админы эрхийн хүснэгт (v225): админ албан тушаал бүрийн эрхийг нэмж/хасаж хадгалахад (`roleCfg/ALL`) бүх хэсэгт үйлчилнэ; хадгалахаас өмнө өөрчлөлтийг жагсааж асууна; ПД бүх эрхтэй, ажилтны код зөвхөн ПД; «Excel татах» эрх бүх экспортыг зогсооно; офлайн үед сүүлд авсан тохиргоо, баримт устгавал анхны хүснэгт |
+| `reccfg.js` | Бүртгэх тохиргоо (v231): шинэ зам нэмэхэд шууд орж нэг удаа асууна; гурван дугуйн анхдагч дараалал, нэг төрөл нөгөө дугуйнаас алга болох; Баталгаажуулах/Зөвшөөрөх/Болих; хулгана, мэдрэгч, гарын шудралт; #14-өөс шинэ тохиргоо; тайлан ба материал/бэхэлгээ; ПД-11 зөвхөн Модон/CZ; эрхгүй албан тушаалд товч нуугдана; сумын схем ЖБР, Пандрол; утасны 3 байрлал |
 | `rolefuzz.js` | Эрх хязгаартай албан тушаалаар (ПДБр — зөвхөн солилт; ПДБк — устгах/агуулах/шинэ паспортгүй) товч, картыг санамсаргүй ҮНЭХЭЭР дарж, удаан дарж, алхам бүрд паспортын эрх шаардах хэсэг (бүтэц, дэрийн тоо/төрөл, төлөвлөгөө, гараар оруулсан тоо, сумын эхлэл/схем, агуулах, хогийн сав) зөвшөөрөлгүй өөрчлөгдөөгүйг тулгана (`node rolefuzz.js <үр> <алхам>`, v224) |
 | `sheet.js` | Google Sheets руу явах 18 албан маягтын мөр, автомат шинэчлэлт — Excel-тэй тоо тулгана |
 | `loginanim.js` | Нэвтрэх товчны үзэгдэл — зөөгч, хаалга руу алхалт, амжилт/татгалзал, reduced-motion |

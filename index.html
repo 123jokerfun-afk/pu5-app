@@ -1695,6 +1695,35 @@ body.p5-imm #tabbar{transform:translateY(100%);pointer-events:none}
 /* Дэрийн мөрөнд бэхэлгээ */
 .fast-tag{font-size:9px;padding:2px 5px;border-radius:5px;font-weight:800;flex-shrink:0;
   background:var(--blue-bg);color:var(--blue);border:1px solid rgba(29,78,216,.25)}
+/* ── Бүртгэх тохиргоо (v231): 3 хүрд → шалгах загалмай ── */
+.rcb-btn{flex-direction:column;gap:1px;line-height:1.15;color:var(--blue)}
+#recTypeRow .rb-btn{flex:1 1 0;min-width:0;white-space:normal;text-align:center;padding:8px 8px}
+@media (max-width:340px){#recTypeRow .rb-btn{font-size:11.5px;padding:7px 5px}}
+.rcb-btn small{font-size:10px;font-weight:700;color:var(--ink3);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rc-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rc-col h4{font-size:12.5px;font-weight:900;margin:0;text-align:center;min-height:34px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.rc-g{font-size:10.5px;font-weight:700;color:var(--ink3);text-align:center;min-height:30px;line-height:1.3;margin:2px 0 6px}
+.rc-ww{position:relative;border-radius:14px;background:var(--bg);box-shadow:var(--sunk,inset 0 0 0 1.5px var(--border))}
+.rc-wh{height:200px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:80px 0;border-radius:14px;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.rc-wh::-webkit-scrollbar{display:none}
+.rc-wi{height:40px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:13.5px;
+  font-weight:700;color:var(--ink4);text-align:center;padding:0 4px;cursor:pointer;transition:color .12s,font-size .12s}
+.rc-wi.sel{color:var(--gold-deep);font-size:15px;font-weight:900}
+.rc-wi.emp{font-style:italic;font-weight:600}
+.rc-band{position:absolute;left:4px;right:4px;top:80px;height:40px;border-radius:10px;pointer-events:none;
+  border-top:1.5px solid var(--gold-deep);border-bottom:1.5px solid var(--gold-deep);background:var(--gold-bg,rgba(75,86,214,.1))}
+.rc-x{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:330px;margin:4px auto 0}
+.rc-c{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:8px 4px;min-height:66px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:inherit;cursor:pointer;
+  box-shadow:var(--lift-lo,0 1px 3px rgba(0,0,0,.08));color:var(--ink)}
+.rc-c .a{font-size:11px;font-weight:700;color:var(--ink3)}
+.rc-c .v{font-size:13px;font-weight:900;margin-top:2px;text-align:center}
+.rc-c.mid{border-radius:50%;aspect-ratio:1;min-height:0}
+.rc-c.off .v{color:var(--ink4);font-weight:600;font-style:italic}
+.rc-c.hit{box-shadow:var(--sunk,inset 0 0 0 2px var(--gold-deep))}
+.rc-c.blank{visibility:hidden}
+.rc-note{font-size:12px;font-weight:700;color:var(--ink3);text-align:center;margin-top:10px;min-height:17px}
 /* ── Солигдсон дэр ── */
 /* Гүйлгэдэг сонгогч (сар / өдөр) */
 .wheel-row{display:flex;gap:10px;align-items:stretch;margin:10px 0 4px}
@@ -3210,8 +3239,8 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
     </div>
     <!-- Дэрийн төрөл + бөөнөөр оруулах -->
     <div style="display:flex;gap:8px;margin-top:8px" id="recTypeRow">
-      <button class="rb-btn" style="flex:1;justify-content:center;background:var(--card);color:var(--blue);border:1.5px solid var(--blue-mid)" onclick="hap();openSecType()" id="secTypeBtn">Төрөл: —</button>
       <button class="rb-btn" style="flex:1;justify-content:center" onclick="hap();openBulkModal()" id="recBulkBtn">Нийт дэр оруулах</button>
+      <button class="rb-btn rcb-btn" style="flex:1" onclick="hap();openRecCfg()" id="recCfgBtn"><span><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-2px"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg> Бүртгэх тохиргоо</span><small id="recCfgSum">—</small></button>
     </div>
   </div>
   <div class="log-wrap" id="rvLog"></div>
@@ -3225,9 +3254,9 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
     </div>
     <div class="joystick-wrap">
       <div class="joy-ring"></div>
-      <div class="joy-hint jh-top">↑ Тэнцэхгүй</div>
-      <div class="joy-hint jh-right">ТБД →</div>
-      <div class="joy-hint jh-left">← Тэнц. ТБД</div>
+      <div class="joy-hint jh-top" id="joyHintTop">↑ Тэнцэхгүй</div>
+      <div class="joy-hint jh-right" id="joyHintRight">ТБД →</div>
+      <div class="joy-hint jh-left" id="joyHintLeft">← Тэнц. ТБД</div>
       <div class="joy-hint jh-bot" id="joyHintBot">↓ ТБД APC</div>
       <div class="joy-btn" id="joyBtn">
         <div class="joy-icon" id="joyIcon">●</div>
@@ -3465,6 +3494,29 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
 </div>
 
 <!-- ДЭРИЙН ТӨРӨЛ ӨӨРЧЛӨХ (editSleeperModal-аас дээр гарна) -->
+<!-- БҮРТГЭХ ТОХИРГОО (v231): 1-р алхам хүрд, 2-р алхам шалгах -->
+<div class="overlay" id="recCfgModal" style="z-index:425">
+  <div class="sheet"><div class="sheet-handle"></div><div class="sheet-inner">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
+      <div class="sheet-title" style="margin:0" id="rcTitle">Бүртгэх тохиргоо</div>
+      <button onclick="closeRecCfg()" class="x-btn" aria-label="Хаах">×</button>
+    </div>
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:10px;font-weight:600" id="rcSub">Товч бүрт дэрийн төрлөө гүйлгэж тааруулна</div>
+    <div id="rcStep1">
+      <div class="rc-cols" id="rcCols"></div>
+      <button class="btn-ok" style="width:100%;margin-top:14px" onclick="rcCheck()" id="rcOk1">Баталгаажуулах</button>
+    </div>
+    <div id="rcStep2" style="display:none">
+      <div class="rc-x" id="rcCross"></div>
+      <div class="rc-note" id="rcNote">Товч дээр дарж бүртгэгдэх дэрийг шалгана</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+        <button class="btn-ok" style="width:100%" onclick="rcApply()" id="rcYes">Зөвшөөрөх</button>
+        <button class="btn-cancel" style="width:100%" onclick="rcBack()" id="rcNo">Болих</button>
+      </div>
+    </div>
+  </div></div>
+</div>
+
 <div class="overlay" id="typeModal" style="z-index:430">
   <div class="sheet"><div class="sheet-handle"></div><div class="sheet-inner">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
@@ -4279,6 +4331,8 @@ html:not([data-theme="dark"]) .pill-indicator{box-shadow:var(--sunk)}
     <div class="edit-grid" style="margin:0">
       <button type="button" class="etb" id="swSchB_CZ" onclick="pickSwScheme('CZ')">ТБД CZ</button>
       <button type="button" class="etb" id="swSchB_APC" onclick="pickSwScheme('APC')">ТБД APC</button>
+      <button type="button" class="etb" id="swSchB_ЖБР" onclick="pickSwScheme('ЖБР')">ТБД ЖБР</button>
+      <button type="button" class="etb" id="swSchB_ПАНДРОЛ" onclick="pickSwScheme('ПАНДРОЛ')">Пандрол</button>
     </div>
     <div style="font-size:11px;color:var(--ink4);font-weight:600;margin-top:8px">Аль ч схемээр модон дэр хэвээрээ бүртгэгдэнэ. Дараа нь энд буцаж өөрчилж болно.</div>
     <button class="btn-cancel" style="width:100%;margin-top:10px" onclick="closeSwSchemeModal()">Болих</button>
@@ -4510,10 +4564,13 @@ const TYPE_COLORS={normal:'linear-gradient(145deg,var(--g500),var(--g600))',
   bad_tbd:'linear-gradient(145deg,#C0392B,var(--dred))'};
 
 // Сумын урд дэр (рам зам төмрийн эхний дэр): ТБД гэж бүртгэхэд ямар
-// бэхэлгээгээр тэмдэглэхийг СУМ БҮРЭЭР нэг удаа сонгоно (CZ эсвэл APC) —
+// бэхэлгээгээр тэмдэглэхийг СУМ БҮРЭЭР нэг удаа сонгоно (CZ, APC, ЖБР,
+// Пандрол — сүүлийн хоёр v231-ээс, хэрэглэгчийн хүсэлтээр) —
 // гол зам шиг дэр бүрээр биш, учир нь нэг сумын бүх толгой дэр ижил
 // схемтэй байдаг. Схемгүй (хуучин) сум CZ гэж тооцогдоно.
-const SW_HEAD_FASTS=['CZ','APC'];
+const SW_HEAD_FASTS=['CZ','APC','ЖБР','ПАНДРОЛ'];
+// Жойстикийн жижиг заагч (8px) дээр урт нэр багтахгүй тул товчилно
+function fastShort(f){return f==='ПАНДРОЛ'?'Панд.':f}
 function swSlFast(to){return (to&&to.slFast)||'CZ'}
 // Толгойн дэрийн нүд: 'b' (модон тэнцэхгүй) БА 'x' (ТБД тэнцэхгүй) хоёул
 // "тэнцэхгүй" гэж тооцогдоно.
@@ -5968,14 +6025,16 @@ function addKm(){
   for(let km=r.from;km<=r.to;km++)
     if(mainTracks().find(t=>t.num===km))dup.push(km);
   if(dup.length===r.count){showToast(`${dup.join(', ')}-р км аль хэдийн байна`);return}
-  let added=0;
+  let added=0,first=null;
   for(let km=r.from;km<=r.to;km++){
     if(dup.indexOf(km)>=0)continue;
     const tr={id:uid(),num:km,kind:'main',note:'',sections:_mkUeSections(MAIN_UE_PER_KM),mat:_akMat};
     if(_akMat==='tbd'&&!isBranchSection())tr.fast=_akFast;
-    mainTracks().push(tr);added++
+    mainTracks().push(tr);added++;_rcNew(tr);if(!first)first=tr
   }
   sortMain();saveDB();closeModal('addKmModal');renderMainKmView();
+  // Нэмсэн (олон бол эхний) км руу шууд орно
+  if(first)openTrack(first.id,1);
   showToast(dup.length
     ?`${added} км нэмэгдлээ (${dup.length} км аль хэдийн байсан)`
     :`${added} км · ${added*MAIN_UE_PER_KM} үе нэмэгдлээ`)
@@ -7167,8 +7226,10 @@ function addTrack(){
     if(!nm){showToast('Замын нэр сонгоно уу');return}
     if((DB.tracks||[]).find(t=>t.name===nm)){showToast(nm+' аль хэдийн байна');return}
     // Дэр нь өртөөний замтай ижилхэн бүртгэгдэнэ
-    DB.tracks.push({id:uid(),num:(DB.tracks||[]).length+1,kind:'station',name:nm,note,sections:[]});
-    saveDB();closeModal('addTrackModal');_derRefresh();return
+    const nt={id:uid(),num:(DB.tracks||[]).length+1,kind:'station',name:nm,note,sections:[]};
+    DB.tracks.push(nt);
+    saveDB();closeModal('addTrackModal');_derRefresh();_rcNew(nt);
+    _onBr()?openBrTrack(nt.id):openTrack(nt.id,1);return
   }
   // Гол зам нь паспортад биш, тусдаа байрладаг тул энд зөвхөн өртөөний зам
   const num=parseInt(document.getElementById('atNum').value);
@@ -7176,7 +7237,10 @@ function addTrack(){
   if(DB.tracks.find(t=>!isMainTrack(t)&&t.num===num)){showToast(`${num}-р зам аль хэдийн байна`);return}
   const newTrack={id:uid(),num,kind:'station',note,sections:[]};
   DB.tracks.push(newTrack);
-  sortTracks();saveDB();closeModal('addTrackModal');_derRefresh()
+  sortTracks();saveDB();closeModal('addTrackModal');_derRefresh();
+  // Нэмсэн зам руу шууд орно (v231, хэрэглэгчийн хүсэлт)
+  _rcNew(newTrack);
+  _onBr()?openBrTrack(newTrack.id):openTrack(newTrack.id,1)
 }
 function sortTracks(){DB.tracks.sort((a,b)=>a.num-b.num)}
 /* ── ЯВАХ ЧИГЛЭЛ ─────────────────────────────────────────────
@@ -7319,7 +7383,9 @@ addEventListener('pageshow',()=>_revResume());
 function openTrack(id,noAsk){
   _revLeave();                        // өмнөх замд нээлттэй үлдсэн үеийг эргүүлнэ
   _fromConsec=false;_fromPlan=false;activeTrackId=id;showView('trackView');renderTrackView();
-  _presEnter(id)
+  _presEnter(id);
+  // Шинээр үүсгэсэн зам руу анх ороход бүртгэх тохиргоог НЭГ удаа асууна
+  if(_rcAsk.has(id)){_rcAsk.delete(id);if(_can('rec'))setTimeout(()=>{if(activeTrackId===id)openRecCfg()},60)}
 }
 /* ── Нэг зам, нэг км дээр зэрэг бүртгэхээс сэргийлэх (v230) ──
    Үүлэнд нэгтгэх хамгийн жижиг нэгж нь зам (км) тул хоёр утас НЭГ замын
@@ -7821,6 +7887,7 @@ function updateRecCounters(sec){
 // "Төрөл" товч — тухайн байрлалд үйлчилж буй төрлийг харуулна.
 // Дэрийн төрөл сонгох нь гол замын ойлголт — өртөөний замд харагдахгүй.
 function updateSecTypeBtn(idx){
+  _rcPaint();
   const tb=document.getElementById('secTypeBtn');if(!tb)return;
   const sec=activeSec(),t=activeTrack();
   // Салаалсан гол замд материал/бэхэлгээ нь дэрийн ТӨРЛӨӨС гардаг тул
@@ -7846,10 +7913,12 @@ function _applyBranchRec(){
   const br=isBranchMain(activeTrack());
   const bulk=document.getElementById('recBulkBtn');
   if(bulk)bulk.style.display=br?'none':'';
+  // Бүртгэх тохиргоо (v231) салаалсан гол замд ч хэрэгтэй тул мөр үлдэнэ
   const row=document.getElementById('recTypeRow');
-  if(row)row.style.display=br?'none':'';
-  const hint=document.getElementById('joyHintBot');
-  if(hint)hint.style.display=br?'none':'';
+  // '' бол HTML-ийн display:flex арилж мөр block болдог (товчнууд нарийн
+  // дэлгэцэд доошоо унадаг байв) — тиймээс flex гэж тодорхой онооно
+  if(row)row.style.display=br&&!_can('rec')?'none':'flex';
+  _rcPaint()
 }
 // ── 3D DRUM параметрүүд ──
 const DRUM_VISIBLE=7;   // нийт харагдах дэрийн тоо (хоёр талдаа)
@@ -8100,7 +8169,9 @@ function drumCursor(){
   const v=DRM&&typeof DRM.target==='number'?DRM.target:0;
   return Math.max(0,Math.round(v))
 }
-async function record(type,fastOverride){
+// mat/base: «Бүртгэх тохиргоо» (rcResolve)-оос. base=үндсэн дэр — шинээр
+// нэмэхэд үеийн сегментийг тааруулна, ингэснээр дэр бүрд fmap бичихгүй.
+async function record(type,fastOverride,matOverride,base){
   if(!_need('rec'))return;
   const sec=activeSec();if(!sec)return;
   _presTouch();
@@ -8111,8 +8182,8 @@ async function record(type,fastOverride){
 
   // Бүртгэх үед ҮРГЭЛЖ ОДООГИЙН сонгосон төрлөөр орно (жойстикийн "ТБД APC"
   // гэх мэт тусгай заалт байвал тэрийг)
-  const curMat=secMat(sec,t);
-  const curFast=(isTbdType(type)&&fastOverride)?fastOverride:secFast(sec,t);
+  const curMat=matOverride||secMat(sec,t);
+  const curFast=fastOverride||secFast(sec,t);
 
   // ── Аль хэдийн бүртгэсэн дэр дээр таарсан бол түүнийг дарж бичнэ ──
   if(cur<sec.sleepers.length){
@@ -8140,6 +8211,7 @@ async function record(type,fastOverride){
 
   // ── Шинэ дэр нэмнэ ──
   const pos=sec.sleepers.length;
+  if(base)_baseSeg(sec,pos,t,matOverride,fastOverride);
   sec.sleepers.push({type,ts:Date.now()});
   try{_actRecDer(sec)}catch(e){}
   setFastAt(sec,pos,curFast,curMat,t);
@@ -8278,7 +8350,9 @@ async function saveSecType(){
 function setBulkN(n){document.getElementById('bulkN').value=n;updateBulkPreview()}
 function _bulkTypeLabel(){
   const sec=activeSec(),t=activeTrack();
-  return secMat(sec,t)==='wood'?'Хэвийн (модон)':`Хэвийн ТБД (${secFast(sec,t)})`
+  // Бүртгэх тохиргооны үндсэн дэрийн «хэвийн» (дарах товч)-оор нэмэгдэнэ
+  const r=rcResolve('c',t,sec);
+  return r?r.label:'Хэвийн'
 }
 function updateBulkPreview(){
   const sec=activeSec();if(!sec)return;
@@ -8316,8 +8390,10 @@ async function applyBulk(){
     for(let i=cur-1;i>=n;i--){clearReplAt(sec,i);clearPlanAt(sec,i);clearFastAt(sec,i)}
     sec.sleepers.length=n
   } else {
-    const now=Date.now();
-    for(let i=cur;i<n;i++)sec.sleepers.push({type:'normal',ts:now})
+    const now=Date.now(),r=rcResolve('c',t,sec);
+    if(r)_baseSeg(sec,cur,t,r.mat,r.fast);
+    const ty=(r&&r.type)||'normal';
+    for(let i=cur;i<n;i++)sec.sleepers.push({type:ty,ts:now})
   }
   // Бөөнөөр оруулсан дэр бүгд хэвийн тул гараар засварласан тоог дахин тооцно
   if(sec.manual)delete sec.manual;
@@ -8688,50 +8764,260 @@ function updateNavBtns(){
 // ══════════════════════════════════════════════
 const joyBtn=document.getElementById('joyBtn');
 let jStart=null;
-// Доош шудрах = ТБД APC (өмнө нь доош чиглэл ашиглагдаагүй байсан)
-const JOY_DOWN_FAST='APC';
+/* ══ БҮРТГЭХ ТОХИРГОО (v231, хэрэглэгчийн загвар) ═══════════════════
+   Жойстикийн 5 чиглэлийг 3 «товч»-нд хуваана, товч бүрт дэрийн төрлийг
+   хүрдээр тохируулна:
+     Үндсэн дэр  — дарах = хэвийн, дээш = тэнцэхгүй
+     Схемчилсэн  — баруун = хэвийн, зүүн = тэнцэхгүй
+     Туслах товч — доош = хэвийн          (Хоосон = тэр чиглэл ажиллахгүй)
+   Нэг төрлийг хоёр товчид давхар тохируулж болохгүй (хүрдээс шууд алга).
+   Өгөгдлийн бүтэц ӨӨРЧЛӨГДӨХГҮЙ — дэр бүр хуучин 4 төрөл (n/b/t/x) +
+   материал/бэхэлгээ (fseg/fmap)-ээр хадгалагдана, тиймээс тайлан, ПУ-5
+   маягт, Excel хөндөгдөхгүй:
+     · Өртөө, салбар, салаалсан гол зам — материал ТӨРЛӨӨС гардаг тул
+       модон → хэвийн/тэнцэхгүй, ТБД → ТБД/тэнцэхгүй ТБД (+бэхэлгээ).
+     · Гол зам — материалыг тусад нь хадгалдаг (analyzeMainSection) тул
+       хуучин жойстиктой адил: үндсэн → хэвийн/тэнцэхгүй, схем/туслах →
+       ТБД/тэнцэхгүй ТБД (модон бол хэвийн/тэнцэхгүй).
+   Тохиргоо зам бүрээр ЭНЭ УТСАНД (localStorage) — үүлэнд бичихгүй, өөр
+   утсанд нөлөөлөхгүй. Тохиргоо хийгээгүй зам хуучин жойстикоор (одоогийн
+   үеийн төрөл, CZ/ТБД, доош APC) ажиллана — шинэчлэлтээр хэн нэгний гар
+   дассан дадал гэнэт өөрчлөгдөхгүй. */
+const RC_OPT={m:['wood','APC','ЖБР','ПАНДРОЛ','CZ'],
+              s:['CZ','APC','wood','ПАНДРОЛ','ЖБР',''],
+              a:['','wood','APC','CZ','ЖБР','ПАНДРОЛ']};
+const RC_DEF={m:'wood',s:'CZ',a:''};
+const RC_COLS=[{k:'m',t:'Үндсэн дэр',g:'● дарах — хэвийн<br>↑ дээш — тэнцэхгүй'},
+               {k:'s',t:'Схемчилсэн дэр',g:'→ баруун — хэвийн<br>← зүүн — тэнцэхгүй'},
+               {k:'a',t:'Туслах товч',g:'↓ доош — хэвийн'}];
+const JOY_DOWN_FAST='APC';          // тохиргоогүй замын доош шудрах
+let _rcAsk=new Set();               // шинээр үүсгэсэн, асуух ёстой замууд
+function rcName(v){return v==='wood'?'Модон дэр':v==='ПАНДРОЛ'?'Пандрол':v?v+' ТБД':'Хоосон'}
+function rcShort(v){return v==='wood'?'мод':v==='ПАНДРОЛ'?'Пандрол':v||'—'}
+function _rcKey(){return 'pu5_reccfg_'+(_sectionCode||'')}
+function _rcAll(){try{const o=JSON.parse(localStorage.getItem(_rcKey())||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}}
+// Салаалсан гол замын ТБД бүгд CZ (BRANCH_FAST) — бусад бэхэлгээ санал болгохгүй
+function _rcOpts(k,t){const o=RC_OPT[k];return isBranchMain(t)?o.filter(v=>v==='wood'||v===BRANCH_FAST||v===''):o}
+// Хадгалсныг шалгаж засна: мэдэгдэхгүй утга, давхардал → анхдагч руу
+function _rcClean(c,t){
+  if(!c||typeof c!=='object')return null;
+  const o={},used=new Set();
+  for(const k of ['m','s','a']){
+    let v=typeof c[k]==='string'?c[k]:'';
+    if(isBranchMain(t)&&v&&v!=='wood')v=BRANCH_FAST;
+    if(_rcOpts(k,t).indexOf(v)<0||(v&&used.has(v)))v=k==='m'?null:'';
+    if(v===null)return null;
+    if(v)used.add(v);o[k]=v
+  }
+  return o
+}
+function _rcSaveFor(tid,c){
+  try{
+    const all=_rcAll();all[tid]={m:c.m,s:c.s,a:c.a};
+    // Устсан замын тохиргоо хуримтлагдахгүй
+    const ks=Object.keys(all);
+    if(ks.length>300)ks.forEach(k=>{if(k!==tid&&!getTrack(k))delete all[k]});
+    localStorage.setItem(_rcKey(),JSON.stringify(all))
+  }catch(e){}
+}
+// Шинэ зам: анхдагч тохиргоо (гол км бол үүсгэхдээ сонгосон материал) + асуух
+function _rcNew(t){
+  if(!t)return;
+  let c={...RC_DEF};
+  if(isMainTrack(t)&&!isBranchMain(t)&&t.mat==='tbd'){
+    const f=t.fast||STATION_DEFAULT_FAST;
+    c={m:f,s:f==='CZ'?'APC':'CZ',a:''}
+  }
+  _rcSaveFor(t.id,_rcClean(c,t)||RC_DEF);_rcAsk.add(t.id)
+}
+// Тохиргоо хийгээгүй зам: хуучин жойстикийн яг адил үйлдэл
+function _rcLegacy(t,sec){
+  const br=isBranchMain(t),f=br?BRANCH_FAST:(sec?secFast(sec,t):(t&&t.fast)||STATION_DEFAULT_FAST);
+  const m=(isMainTrack(t)&&!br)?((sec?secMat(sec,t):(t&&t.mat))==='wood'?'wood':f):'wood';
+  return{m,s:f,a:br?'':JOY_DOWN_FAST,legacy:1}
+}
+function rcOf(t,sec){
+  if(!t)return{...RC_DEF};
+  return _rcClean(_rcAll()[t.id],t)||_rcLegacy(t,sec)
+}
+// Чиглэл (c u r l d) → бүртгэх дэр. null = тэр чиглэлд юу ч тохируулаагүй.
+function rcResolve(dir,t,sec,cfg){
+  const c=cfg||rcOf(t,sec);
+  const base=dir==='c'||dir==='u';
+  const v=base?c.m:(dir==='r'||dir==='l')?c.s:dir==='d'?c.a:'';
+  if(!v)return null;
+  const bad=dir==='u'||dir==='l',wood=v==='wood';
+  const st=!isMainTrack(t)||isBranchMain(t);
+  const type=(st||!base)?(wood?(bad?'bad':'normal'):(bad?'bad_tbd':'tbd')):(bad?'bad':'normal');
+  return{type,base,bad,v,
+    fast:wood?null:(isBranchMain(t)?BRANCH_FAST:v),
+    mat:wood?(st?null:'wood'):'tbd',
+    label:(bad?'Тэнцэхгүй ':'Хэвийн ')+rcShort(v),
+    icon:bad?(wood?'~':'✕'):(wood?'✓':'■')}
+}
+// Үндсэн дэрийг шинээр нэмэхэд үеийн сегментийг тааруулна (saveSecType-тэй
+// адил «эндээс хойш») — дэр бүр дээр fmap бичихгүй, өгөгдөл жижиг хэвээр
+function _baseSeg(sec,pos,t,m,f){
+  if(!sec||isBranchMain(t))return;
+  const needM=!!m&&matAt(sec,pos,t)!==m, needF=!!f&&segFastAt(sec,pos,t)!==f;
+  if(!needM&&!needF)return;
+  if(!Array.isArray(sec.fseg))sec.fseg=[];
+  const sg={i:pos,m:m||matAt(sec,pos,t),f:f||segFastAt(sec,pos,t)};
+  sec.fseg=sec.fseg.filter(x=>x.i!==pos);sec.fseg.push(sg);
+  sec.fseg.sort((a,b)=>a.i-b.i)
+}
+// Бүртгэлийн дэлгэц: жойстикийн заагч, товчны товч мэдээлэл
+function _rcPaint(){
+  const t=activeTrack(),sec=activeSec();if(!t)return;
+  const c=rcOf(t,sec);
+  const set=(id,txt)=>{const e=document.getElementById(id);if(!e)return;e.style.display=txt?'':'none';if(txt)e.textContent=txt};
+  const sh=v=>v==='wood'?'мод':fastShort(v);
+  set('joyHintTop','↑ Тэнц. '+sh(c.m));
+  set('joyHintRight',c.s?sh(c.s)+' →':'');
+  set('joyHintLeft',c.s?'← Тэнц. '+sh(c.s):'');
+  set('joyHintBot',c.a?'↓ '+(c.a==='wood'?'Модон':'ТБД '+fastShort(c.a)):'');
+  const sm=document.getElementById('recCfgSum');
+  if(sm)sm.textContent=[c.m,c.s,c.a].map(v=>v?rcShort(v):'—').join(' · ');
+  const b=document.getElementById('recCfgBtn');if(b)b.style.display=_can('rec')?'':'none'
+}
+// ── Цонх ──
+let _rcDraft=null;
+// Давхардлыг үндсэн > схем > туслах дарааллаар арилгана (тохиргоогүй гол
+// замын анхдагчид APC гурван товчид давхардаж болдог)
+function _rcDedupe(d,t){
+  const used=new Set();
+  ['m','s','a'].forEach(k=>{
+    const o=_rcOpts(k,t);
+    if(o.indexOf(d[k])<0||(d[k]&&used.has(d[k])))d[k]=o.find(v=>v===''||!used.has(v));
+    if(d[k])used.add(d[k])
+  });
+  return d
+}
+function _rcList(k){
+  const t=activeTrack(),d=_rcDraft;
+  // Аль нэг товчид сонгосон төрөл бусад хоёрт харагдахгүй (Хоосон үлдэнэ)
+  return _rcOpts(k,t).filter(v=>v===''||!['m','s','a'].some(j=>j!==k&&d[j]===v))
+}
+function _rcFill(k){
+  const w=document.getElementById('rcW_'+k);if(!w)return;
+  const L=_rcList(k);
+  if(L.indexOf(_rcDraft[k])<0)_rcDraft[k]=L[0];
+  const i=L.indexOf(_rcDraft[k]);
+  w.innerHTML=L.map((v,j)=>`<div class="rc-wi${v?'':' emp'}${j===i?' sel':''}" data-i="${j}">${esc(rcName(v))}</div>`).join('');
+  w.scrollTop=i*40
+}
+function _rcMark(w,i){w.querySelectorAll('.rc-wi').forEach((e,j)=>e.classList.toggle('sel',j===i))}
+function openRecCfg(){
+  if(!_need('rec'))return;
+  const t=activeTrack();if(!t)return;
+  const c=rcOf(t,activeSec());
+  _rcDraft=_rcDedupe({m:c.m,s:c.s,a:c.a},t);
+  document.getElementById('rcTitle').textContent='Бүртгэх тохиргоо';
+  document.getElementById('rcSub').textContent=`${trackLabel(t)} · товч бүрт дэрийн төрлөө гүйлгэж тааруулна`;
+  document.getElementById('rcCols').innerHTML=RC_COLS.map(c=>`<div class="rc-col"><h4>${c.t}</h4><div class="rc-g">${c.g}</div>`+
+    `<div class="rc-ww"><div class="rc-band"></div><div class="rc-wh" tabindex="0" id="rcW_${c.k}" aria-label="${c.t}"></div></div></div>`).join('');
+  document.getElementById('rcStep1').style.display='';
+  document.getElementById('rcStep2').style.display='none';
+  openModal('recCfgModal');
+  ['m','s','a'].forEach(k=>{
+    const w=document.getElementById('rcW_'+k);
+    _rcFill(k);
+    w.addEventListener('scroll',()=>{
+      const L=_rcList(k),i=Math.max(0,Math.min(L.length-1,Math.round(w.scrollTop/40)));
+      if(L[i]===_rcDraft[k])return;
+      _rcDraft[k]=L[i];_rcMark(w,i);hap(4);
+      ['m','s','a'].forEach(j=>{if(j!==k)_rcFill(j)})
+    },{passive:true});
+    w.addEventListener('click',e=>{const it=e.target.closest('.rc-wi');if(it)w.scrollTo({top:+it.dataset.i*40,behavior:'smooth'})});
+    w.addEventListener('keydown',e=>{
+      if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+      e.preventDefault();e.stopPropagation();
+      w.scrollTo({top:(_rcList(k).indexOf(_rcDraft[k])+(e.key==='ArrowDown'?1:-1))*40,behavior:'smooth'})})
+  })
+}
+function closeRecCfg(){closeModal('recCfgModal');_rcDraft=null}
+// 2-р алхам: товч бүрээр юу бүртгэгдэхийг харуулна
+function rcCheck(){
+  const t=activeTrack(),sec=activeSec();if(!t||!_rcDraft)return;
+  const cell=(k,a,cls)=>{const x=rcResolve(k,t,sec,_rcDraft);
+    const col=x?(x.bad?(x.v==='wood'?'var(--orange)':'var(--dred)'):(x.v==='wood'?'var(--g600)':'var(--red)')):'';
+    return`<button type="button" class="rc-c ${cls||''}${x?'':' off'}" data-k="${k}" onclick="rcHit(this)"><span class="a">${a}</span>`+
+      `<span class="v"${x?` style="color:${col}"`:''}>${x?esc(x.label):'Ажиллахгүй'}</span></button>`};
+  const bl='<div class="rc-c blank"></div>';
+  document.getElementById('rcCross').innerHTML=bl+cell('u','↑ Дээш')+bl+cell('l','← Зүүн')+cell('c','● Дарах','mid')+cell('r','Баруун →')+bl+cell('d','↓ Доош')+bl;
+  document.getElementById('rcNote').textContent='Товч дээр дарж бүртгэгдэх дэрийг шалгана';
+  document.getElementById('rcTitle').textContent='Тохиргоо зөв үү?';
+  document.getElementById('rcSub').textContent='Зөв бол «Зөвшөөрөх», засах бол «Болих»';
+  document.getElementById('rcStep1').style.display='none';
+  document.getElementById('rcStep2').style.display=''
+}
+function rcHit(b){
+  hap(6);
+  document.querySelectorAll('#rcCross .rc-c').forEach(c=>c.classList.toggle('hit',c===b));
+  const x=rcResolve(b.dataset.k,activeTrack(),activeSec(),_rcDraft);
+  document.getElementById('rcNote').textContent=x?`Энэ товчоор «${x.label}» гэж бүртгэгдэнэ`:'Хоосон тул энэ чиглэл юу ч бүртгэхгүй'
+}
+// Болих — тохиргоо руугаа буцна (сонголт хэвээр)
+function rcBack(){
+  document.getElementById('rcTitle').textContent='Бүртгэх тохиргоо';
+  const t=activeTrack();
+  document.getElementById('rcSub').textContent=`${trackLabel(t)} · товч бүрт дэрийн төрлөө гүйлгэж тааруулна`;
+  document.getElementById('rcStep2').style.display='none';
+  document.getElementById('rcStep1').style.display='';
+  ['m','s','a'].forEach(_rcFill)
+}
+function rcApply(){
+  if(!_need('rec'))return;
+  const t=activeTrack();if(!t||!_rcDraft)return;
+  const c=_rcClean(_rcDraft,t);if(!c){showToast('Тохиргоо буруу байна');return}
+  const prev=rcOf(t,activeSec()),changed=['m','s','a'].some(k=>prev[k]!==c[k])||prev.legacy;
+  _rcSaveFor(t.id,c);closeRecCfg();_rcPaint();
+  const sec=activeSec(),onRec=document.getElementById('recordView').classList.contains('active');
+  const n=onRec&&sec?drumCursor():-1;
+  showToast(changed&&n>0?`#${n+1}-р дэрээс шинэ тохиргоогоор бүртгэнэ`:'Бүртгэх тохиргоо хадгалагдлаа',2200)
+}
+// ── Жойстик ──
 function getJoyType(dx,dy){
   const d=Math.sqrt(dx*dx+dy*dy);
-  if(d<16)return'normal';
-  if(Math.abs(dx)>Math.abs(dy))return dx>0?'tbd':'bad_tbd';
-  if(dy<0)return'bad';
-  // Салаалсан гол замд APC гэж байхгүй — доош шудрахад юу ч бүртгэгдэхгүй
-  return isBranchMain(activeTrack())?'':'tbd_apc'
+  if(d<16)return'c';
+  if(Math.abs(dx)>Math.abs(dy))return dx>0?'r':'l';
+  return dy<0?'u':'d'
 }
-// 'tbd_apc' нь ТБД дэр боловч бэхэлгээг нь APC гэж тусгайлан заана
-function joyTypeInfo(k){
-  return k==='tbd_apc'
-    ?{type:'tbd',fast:JOY_DOWN_FAST,label:'ТБД ('+JOY_DOWN_FAST+')',icon:'■'}
-    :{type:k,fast:null,label:(TYPES[k]||TYPES.normal).label,icon:{normal:'✓',bad:'~',tbd:'■',bad_tbd:'✕'}[k]}
-}
-function flashJoy(k){
+function joyTypeInfo(k){return rcResolve(k,activeTrack(),activeSec())}
+function _joyRec(k){
   const inf=joyTypeInfo(k);
+  if(!inf){showToast('Энэ чиглэлд дэр тохируулаагүй — «Бүртгэх тохиргоо»',1800);_joyRest();return}
+  record(inf.type,inf.fast,inf.mat,inf.base);flashJoy(inf)
+}
+function _joyRest(){joyBtn.style.background='';document.getElementById('joyIcon').textContent='●';document.getElementById('joyLbl').textContent='Хэвийн'}
+function flashJoy(inf){
   joyBtn.style.background=TYPE_COLORS[inf.type];
   document.getElementById('joyIcon').textContent=inf.icon;
   document.getElementById('joyLbl').textContent=inf.label;
   clearTimeout(joyBtn._t);
-  joyBtn._t=setTimeout(()=>{joyBtn.style.background='';document.getElementById('joyIcon').textContent='●';document.getElementById('joyLbl').textContent='Хэвийн'},380)
+  joyBtn._t=setTimeout(()=>{joyBtn._t=null;_joyRest()},380)
+}
+function _joyPaint(k){
+  const inf=joyTypeInfo(k);
+  joyBtn.style.background=inf?TYPE_COLORS[inf.type]:'';
+  document.getElementById('joyLbl').textContent=inf?inf.label:'—'
 }
 joyBtn.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];jStart={x:t.clientX,y:t.clientY}},{passive:false});
 joyBtn.addEventListener('touchmove',e=>{
   e.preventDefault();if(!jStart)return;
-  const t=e.touches[0];const dx=t.clientX-jStart.x,dy=t.clientY-jStart.y;
-  const k=getJoyType(dx,dy);
-  if(k){const inf=joyTypeInfo(k);joyBtn.style.background=TYPE_COLORS[inf.type];
-    document.getElementById('joyLbl').textContent=inf.label}
+  const t=e.touches[0];_joyPaint(getJoyType(t.clientX-jStart.x,t.clientY-jStart.y))
 },{passive:false});
 joyBtn.addEventListener('touchend',e=>{
   e.preventDefault();if(!jStart)return;
-  const t=e.changedTouches[0];const dx=t.clientX-jStart.x,dy=t.clientY-jStart.y;
-  const k=getJoyType(dx,dy);jStart=null;
-  if(k){const inf=joyTypeInfo(k);record(inf.type,inf.fast);flashJoy(k)}
-  else{joyBtn.style.background='';document.getElementById('joyLbl').textContent='Хэвийн'}
+  const t=e.changedTouches[0];const k=getJoyType(t.clientX-jStart.x,t.clientY-jStart.y);jStart=null;
+  _joyRec(k)
 },{passive:false});
+joyBtn.addEventListener('touchcancel',()=>{jStart=null;_joyRest()});
 joyBtn.addEventListener('mousedown',e=>{jStart={x:e.clientX,y:e.clientY}});
-joyBtn.addEventListener('mouseup',e=>{
-  if(!jStart)return;const dx=e.clientX-jStart.x,dy=e.clientY-jStart.y;
-  const k=getJoyType(dx,dy);jStart=null;
-  if(k){const inf=joyTypeInfo(k);record(inf.type,inf.fast);flashJoy(k)}
+// Хулганаар шудрахад товчноос гарч суллах нь элбэг — цонхны түвшинд сонсоно
+window.addEventListener('mouseup',e=>{
+  if(!jStart)return;const k=getJoyType(e.clientX-jStart.x,e.clientY-jStart.y);jStart=null;
+  _joyRec(k)
 });
 // Гараас бүртгэх товчлол. Талбарт бичиж байхад ЭСВЭЛ цонх нээлттэй үед
 // ажиллуулж болохгүй — эс тэгвэл 1—5 тоо ороход дэр бүртгэгдэж,
@@ -8744,10 +9030,10 @@ function _kbBusy(e){
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('recordView').classList.contains('active'))return;
   if(_kbBusy(e))return;
-  const map={'1':'normal','2':'bad','3':'tbd','4':'bad_tbd',' ':'normal','ArrowRight':'tbd','ArrowUp':'bad','ArrowLeft':'bad_tbd','ArrowDown':'tbd_apc','5':'tbd_apc'};
+  // Жойстикийн чиглэлтэй ижил — бүртгэх тохиргоогоор
+  const map={'1':'c',' ':'c','2':'u','ArrowUp':'u','3':'r','ArrowRight':'r','4':'l','ArrowLeft':'l','5':'d','ArrowDown':'d'};
   const k=map[e.key];
-  if(k==='tbd_apc'&&isBranchMain(activeTrack())){e.preventDefault();return}
-  if(k){const inf=joyTypeInfo(k);record(inf.type,inf.fast);e.preventDefault()}
+  if(k){e.preventDefault();const inf=joyTypeInfo(k);if(inf)record(inf.type,inf.fast,inf.mat,inf.base)}
   else if(e.key==='Backspace'||e.key==='z'){undoLast();e.preventDefault()}
 });
 
@@ -13780,7 +14066,9 @@ function addSwTurnout(){
     mak:_swMak,mark:_swMark,proj:_swProj,head:null,it:''};
   (f.turnouts||(f.turnouts=[])).push(t);
   saveDB();closeModal('swTurnoutModal');_swRefresh();
-  showToast(`✓ Сум ${num} · ${t.mak} · ${t.mark} нэмэгдлээ`,2600)
+  showToast(`✓ Сум ${num} · ${t.mak} · ${t.mark} нэмэгдлээ`,2600);
+  // Нэмсэн сум руу шууд орно — рам замын дэрийн тоог эхлээд асууна
+  _onBr()?openBrSwRec(t.id):openSwRec(t.id)
 }
 // Устгах товч нь ЗӨВХӨН удаан дарж идэвхжүүлсний дараа ажиллана.
 // Энгийн үед дарвал юу ч болохгүй, зөвхөн сануулга гарна.
@@ -13841,7 +14129,7 @@ function saveSwHead(){
   showView('swRecView');renderSwRec();
   showToast('Дэргүй, шууд дүнзээр эхэлнэ',2600)
 }
-// ── Рам замын дэрийн ТБД-ийн схем (CZ/APC) — сум бүрээр нэг удаа
+// ── Рам замын дэрийн ТБД-ийн схем (CZ/APC/ЖБР/Пандрол) — сум бүрээр нэг удаа
 //    сонгоно, шинэ сум үүсгэхэд автоматаар асууна, дараа нь ч
 //    (Схем: ... ⚙ товчоор) өөрчилж болно ──
 let _swSchemeAuto=false;
@@ -13850,13 +14138,12 @@ function openSwSchemeModal(auto){
   const t=swTurnout();if(!t)return;
   _swSchemeAuto=!!auto;
   const cur=swSlFast(t);
-  document.getElementById('swSchB_CZ').classList.toggle('sel',cur==='CZ');
-  document.getElementById('swSchB_APC').classList.toggle('sel',cur==='APC');
+  SW_HEAD_FASTS.forEach(f=>{const b=document.getElementById('swSchB_'+f);if(b)b.classList.toggle('sel',cur===f)});
   openModal('swSchemeModal')
 }
 function pickSwScheme(fast){
   if(!_need('rec'))return;
-  const t=swTurnout();if(!t)return;
+  const t=swTurnout();if(!t||SW_HEAD_FASTS.indexOf(fast)<0)return;
   t.slFast=fast;saveDB();closeModal('swSchemeModal');
   showToast(`Схем: ТБД ${fast}`,2200);
   _swSchemeAuto=false;showView('swRecView');renderSwRec()
@@ -13912,8 +14199,8 @@ function renderSwRec(focus){
   // шудрахад ТБД (сумын схемийн бэхэлгээгээр) бүртгэнэ, дүнзэнд 2 хэвээр
   const nextIsHead=n<head;
   const jhR=document.getElementById('swJhRight'),jhL=document.getElementById('swJhLeft');
-  if(jhR){jhR.style.display=nextIsHead?'':'none';jhR.textContent=fast+' →'}
-  if(jhL){jhL.style.display=nextIsHead?'':'none';jhL.textContent='← Тэнц.'+fast}
+  if(jhR){jhR.style.display=nextIsHead?'':'none';jhR.textContent=fastShort(fast)+' →'}
+  if(jhL){jhL.style.display=nextIsHead?'':'none';jhL.textContent='← Тэнц.'+fastShort(fast)}
   // Мөрүүд
   const wrap=document.getElementById('swLog');
   let html='';
@@ -18214,7 +18501,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.12·230';
+const APP_BUILD='2026.12.17·231';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){

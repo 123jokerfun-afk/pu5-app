@@ -99,7 +99,9 @@ const br=await B.launch();
 
 /* ── Бүртгэлийн дэлгэц: салаалсан нь ӨРТӨӨНИЙ замтай адил ──────────
    ТБД нь бүгд CZ маягийнх тул бэхэлгээ сонгох, доош шудран APC
-   бүртгэх, "нийт дэр оруулах" бөөнөөр бүртгэх нь энд утгагүй. */
+   бүртгэх, "нийт дэр оруулах" бөөнөөр бүртгэх нь энд утгагүй.
+   v231: «Төрөл» товчийн оронд «Бүртгэх тохиргоо» (модон/CZ/хоосон л
+   сонгоно) — тиймээс мөр харагдана, нийт дэр оруулах нуугдсан хэвээр. */
 {
   const {page}=await B.newPage(br,B.DEVICES[1]);
   await B.login(page,'ПД-11');
@@ -116,13 +118,14 @@ const br=await B.launch();
     await new Promise(r=>setTimeout(r,260));
     const d=x=>{const e=document.getElementById(x);return e?getComputedStyle(e).display:'?'};
     const t=activeTrack(),sec=activeSec();
-    return{bulk:d('recBulkBtn'),row:d('recTypeRow'),type:d('secTypeBtn'),hint:d('joyHintBot'),
-      down:getJoyType(0,40),right:getJoyType(40,0),up:getJoyType(0,-40),
+    const J=(x,y)=>{const i=joyTypeInfo(getJoyType(x,y));return i?i.type+(i.fast&&i.fast!=='CZ'?'_'+i.fast.toLowerCase():''):''};
+    return{bulk:d('recBulkBtn'),row:d('recTypeRow'),cfg:d('recCfgBtn'),hint:d('joyHintBot'),
+      down:J(0,40),right:J(40,0),up:J(0,-40),
       fast:fastOf(sec,0,t),
       l0:sleeperLabel(sec,0,t),l1:sleeperLabel(sec,1,t),l2:sleeperLabel(sec,2,t)}});
   ok('ПД-11 — "Нийт дэр оруулах" үед харагдахгүй',rec.bulk==='none',rec.bulk);
-  ok('ПД-11 — "Төрөл" (бэхэлгээ) товч харагдахгүй',
-     rec.type==='none'&&rec.row==='none',`төрөл ${rec.type} · мөр ${rec.row}`);
+  ok('ПД-11 — «Бүртгэх тохиргоо» товч харагдана (Төрөл товч алга)',
+     rec.cfg!=='none'&&rec.row!=='none',`тохиргоо ${rec.cfg} · мөр ${rec.row}`);
   ok('ПД-11 — доош шудрахад юу ч бүртгэгдэхгүй',rec.down==='',JSON.stringify(rec.down));
   ok('ПД-11 — доод заалт (↓ ТБД APC) алга',rec.hint==='none',rec.hint);
   ok('ПД-11 — бусад чиглэл хэвээр',rec.right==='tbd'&&rec.up==='bad',
@@ -137,7 +140,8 @@ const br=await B.launch();
     openTrack('t1');openSection('u9');
     await new Promise(r=>setTimeout(r,380));
     const d=x=>{const e=document.getElementById(x);return e?getComputedStyle(e).display:'?'};
-    return{bulk:d('recBulkBtn'),hint:d('joyHintBot'),down:getJoyType(0,40)}});
+    const i=joyTypeInfo(getJoyType(0,40));
+    return{bulk:d('recBulkBtn'),hint:d('joyHintBot'),down:i?i.type+'_'+i.fast.toLowerCase():''}});
   ok('ПД-11 — ӨРТӨӨНИЙ замд бөөнөөр оруулах хэвээр',
      st.bulk!=='none'&&st.hint!=='none'&&st.down==='tbd_apc',JSON.stringify(st));
   await page.close();
@@ -158,8 +162,9 @@ const br=await B.launch();
     await new Promise(r=>setTimeout(r,220));
     const d=x=>{const e=document.getElementById(x);return e?getComputedStyle(e).display:'?'};
     const t=activeTrack(),sec=activeSec();
-    return{bulk:d('recBulkBtn'),type:d('secTypeBtn'),hint:d('joyHintBot'),
-      down:getJoyType(0,40),fast:fastOf(sec,0,t),lbl:sleeperLabel(sec,0,t)}});
+    const i=joyTypeInfo(getJoyType(0,40));
+    return{bulk:d('recBulkBtn'),type:d('recCfgBtn'),hint:d('joyHintBot'),
+      down:i?i.type+'_'+i.fast.toLowerCase():'',fast:fastOf(sec,0,t),lbl:sleeperLabel(sec,0,t)}});
   ok('ПД-6 — бүртгэлийн дэлгэц хуучнаараа',
      r6.bulk!=='none'&&r6.type!=='none'&&r6.hint!=='none'&&r6.down==='tbd_apc',
      JSON.stringify(r6));
