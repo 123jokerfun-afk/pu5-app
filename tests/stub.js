@@ -157,8 +157,16 @@
     runTransaction(fn){
       if(SRV()){
         // Жинхэнэ Firestore: уншсан баримтын хувилбар бичих үед өөрчлөгдсөн
-        // бол бүх функцийг дахин ажиллуулна (5 хүртэл удаа)
+        // бол бүх функцийг дахин ажиллуулна (5 хүртэл удаа). Оролдлогын
+        // хооронд хүлээнэ (SDK-ийн ExponentialBackoff: 1 с-ээс эхэлж ×1.5,
+        // ±50% санамсаргүй) — хүлээлтгүй бол олон утас нэг баримт руу
+        // бичихэд 5 оролдлого бүгд давхцаж, жинхэнэд ховор «aborted»
+        // байнга гардаг байв. window.__fbTxBackoff-оор богиносгоно.
+        let base=0;
         const run=async n=>{
+          if(base){const b=window.__fbTxBackoff!=null?window.__fbTxBackoff:1000;
+            await new Promise(r=>setTimeout(r,(base*b/1000)*(0.5+Math.random())))}
+          base=base?base*1.5:1000;
           const reads={},writes=[];
           const tx={async get(ref){const r=await srvGet(ref.__path);reads[ref.__path]=r.ver;
               return {exists:r.exists,id:ref.__path.split('/').pop(),data:()=>cloneOut(store[ref.__path])}},
