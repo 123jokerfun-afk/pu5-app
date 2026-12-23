@@ -410,6 +410,54 @@ await swrec(ph[1].page,{tid:'W22',chars:'nn',leave:false,flush:false});
  ok('Сэргэсэн хуучин илгээлт шинийнхээ дээр бичээгүй',it==='nnb',it);
  ok('Гарсан, тэр хэсгийн «илгээгдээгүй» тэмдэг алга',r.v==='loginView'&&!r.d,r.v+' '+r.d)}
 
+/* ── И. Сумын «… бүртгэл хийж байна» анхааруулга (v235) ── */
+console.log('\nИ. 3-р утас 23-р суманд бүртгэж байхад 4, 5-р утас тэр сумыг нээнэ');
+{const PK='sections/'+SEC+'/presence/sw_W23',it0=(srvTo('W23')||{}).it||'';
+ // З-д 2-р утас 22-р суманд бүртгэж байгаад гарсан — дохио нь үлдэж бусдад
+ // 10 минут худал анхааруулга өгдөг байв (гарахад _sectionCode хоосорсон)
+ ok('Гарсан утасны сумын дохио устсан (presence/sw_W22)',!store.has('sections/'+SEC+'/presence/sw_W22'),[...store.keys()].filter(k=>/presence/.test(k)).join(','));
+ await swrec(ph[2].page,{tid:'W23',chars:'nb',leave:false});
+ await sleep(700);
+ ok('Бүртгэж буй утас сумын дохио бичсэн (presence/sw_W23)',store.has(PK),[...store.keys()].filter(k=>/presence/.test(k)).join(','));
+ const open=(i,tid,ans)=>ph[i].page.evaluate(async({tid,ans})=>{__conf=[];__ans=ans;
+   swFolderId='SF';showView('swHomeView');await __w(80);openSwRec(tid);await __w(900);
+   const r={conf:__conf.slice(),v:(document.querySelector('.view.active')||{}).id};__ans=true;return r},{tid,ans});
+ let r=await open(3,'W23',false);
+ ok('Өөр хүн бүртгэж буй сумыг нээхэд анхааруулна (сум, албан тушаал, нэртэй)',
+   r.conf.length===1&&/^23-р сум дээр ПД Тест Мастер бүртгэл хийж байна/.test(r.conf[0]),JSON.stringify(r.conf));
+ ok('«Болих» дарвал сумын жагсаалт руу буцна',r.v==='swHomeView',r.v);
+ r=await open(3,'W2',false);
+ ok('Өөр сум (2-р) нээхэд анхааруулахгүй',r.conf.length===0&&r.v==='swRecView',JSON.stringify(r));
+ // Сум хооронд шудрахад (22 → 23) мөн анхааруулна
+ r=await ph[3].page.evaluate(async()=>{__conf=[];__ans=false;
+   swFolderId='SF';showView('swHomeView');await __w(80);openSwRec('W22');await __w(500);
+   const c0=__conf.length;_swRecGo(1);await __w(900);
+   const r={c0,conf:__conf.slice(),v:(document.querySelector('.view.active')||{}).id};__ans=true;return r});
+ ok('22-р сумаас шударч 23-р суманд ороход анхааруулна',r.c0===0&&r.conf.length===1&&/^23-р сум дээр/.test(r.conf[0])&&r.v==='swHomeView',JSON.stringify(r));
+ // «Эхлүүлэх» гэвэл үлдэж бүртгэнэ; ижил сум руу дахин ороход (схемийн цонхны дараа гм) дахин асуухгүй
+ r=await ph[3].page.evaluate(async()=>{__conf=[];__ans=true;
+   swFolderId='SF';showView('swHomeView');await __w(80);openSwRec('W23');await __w(900);
+   showView('swRecView');await __w(700);const r={conf:__conf.slice(),v:(document.querySelector('.view.active')||{}).id};
+   showView('swHomeView');await __w(300);return r});
+ ok('«Эхлүүлэх» — үлдэнэ, ижил сум руу дахин ороход дахин асуухгүй',r.conf.length===1&&r.v==='swRecView',JSON.stringify(r));
+ // 3-р утас гарна → дохио устна → анхааруулахгүй
+ await ph[2].page.evaluate(async()=>{showView('swHomeView');await __w(600)});
+ await sleep(700);
+ ok('Сумын бүртгэлээс гарахад дохио устсан',!store.has(PK),[...store.keys()].filter(k=>/presence/.test(k)).join(','));
+ r=await open(3,'W23',false);
+ ok('Нөгөө нь гарсны дараа анхааруулахгүй',r.conf.length===0&&r.v==='swRecView',JSON.stringify(r));
+ // Сум нээлттэй байхад өөр хүн бүртгэж эхэлбэл (бодит цагийн сонсогч) анхааруулна
+ await ph[4].page.evaluate(async()=>{__conf=[];__ans=true});
+ await swrec(ph[4].page,{tid:'W23',chars:'n',leave:false});
+ await sleep(1200);
+ const c3=await ph[3].page.evaluate(async()=>{const c=__conf.slice();showView('swHomeView');await __w(300);return c});
+ ok('Сум нээлттэй байхад өөр хүн бүртгэж эхэлбэл анхааруулна',c3.length===1&&/^23-р сум дээр/.test(c3[0]),JSON.stringify(c3));
+ await ph[4].page.evaluate(async()=>{showView('swHomeView');await __w(500)});
+ await sleep(700);
+ ok('Замын дохио хөндөгдөөгүй, сумын дохио үлдээгүй',![...store.keys()].some(k=>/presence\/sw_/.test(k)),[...store.keys()].filter(k=>/presence/.test(k)).join(','));
+ const it=(srvTo('W23')||{}).it||'';
+ ok('23-р сумын бүртгэл (3-р утас nb + 5-р утас n) хадгалагдсан',it===it0+'nbn',it0+' → '+it)}
+
 {const ban=await Promise.all(ph.map(p=>p.page.evaluate(()=>window.__ban)));
  info('«Илгээгдээгүй + үүлэнд шинэ» баннер (утас бүрээр)',JSON.stringify(ban));
  const conf=await Promise.all(ph.map(p=>p.page.evaluate(()=>window.__conf.filter(m=>/бүртгэл хийж байна/.test(m)).length)));

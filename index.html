@@ -5292,7 +5292,13 @@ function showView(id,back){
     // Замаас (үеийн жагсаалт эсвэл бүртгэл) бүр мөсөн гарч байвал дэр
     // бүртгээгүй хоосон үеийг устгана — мөн ганц баталгаатай цэг
     if(av&&(av.id==='recordView'||av.id==='trackView')&&id!=='trackView'){try{_purgeEmptySecs(activeTrack())}catch(e){}}
-    if(id!=='trackView')_presLeave();
+    // Сумын бүртгэл — сум бүрт тусдаа дохио (сум хооронд шудрахад солигдоно).
+    // Ижил сум руу дахин ороход (схемийн цонхны дараа гм) дохиог үргэлжлүүлнэ —
+    // эс тэгвэл «Эхлүүлэх» гэж хариулсан анхааруулга дахин гарна.
+    // Сумын дохио trackView руу ороход ч дуусна (openTrack шинийг эхлүүлнэ).
+    const swKey=id==='swRecView'&&swTurnoutId?'sw_'+swTurnoutId:null;
+    if(swKey!==_presTid&&(id!=='trackView'||_presSw(_presTid)))_presLeave();
+    if(swKey)_presEnter(swKey);
   }
   // Дэлгэц солигдоход нээлттэй үлдсэн цонхыг хаана. Эс тэгвэл хуучин цонх
   // шинэ дэлгэцийн дээр өлгөөтэй үлдэж, ард нь юу байгаа нь харагдахгүй.
@@ -7431,13 +7437,29 @@ async function _presWarn(tid,d){
   const key=tid+':'+d.dev;
   if(_presWarned[key]||_presTid!==tid)return;
   _presWarned[key]=1;
-  const t=getTrack(tid),who=[d.r,d.nm].filter(Boolean).join(' ')||'Өөр хүн';
-  const go=await appConfirm(`${trackLabel(t)||'Энэ зам'} дээр ${who} бүртгэл хийж байна. Зэрэг бүртгэвэл мэдээлэл давхардаж алдагдах эрсдэлтэй. Эхлүүлэх үү?`,'Эхлүүлэх','Болих');
+  const sw=_presSw(tid),who=[d.r,d.nm].filter(Boolean).join(' ')||'Өөр хүн';
+  const t=sw?null:getTrack(tid),to=sw?_presSwTo(tid):null;
+  const lbl=sw?(to&&to.num?to.num+'-р сум':'Энэ сум'):(trackLabel(t)||'Энэ зам');
+  const go=await appConfirm(`${lbl} дээр ${who} бүртгэл хийж байна. Зэрэг бүртгэвэл мэдээлэл давхардаж алдагдах эрсдэлтэй. Эхлүүлэх үү?`,'Эхлүүлэх','Болих');
   if(!go&&_presTid===tid){
     const av=(document.querySelector('.view.active')||{}).id;
-    if(av==='trackView'||av==='recordView'){if(t&&isMainTrack(t))openMainKmList();else goHome()}
+    if(sw){if(av==='swRecView')swBackFromRec()}
+    else if(av==='trackView'||av==='recordView'){if(t&&isMainTrack(t))openMainKmList();else goHome()}
   }
 }
+/* Сумын дохио (v235): нэг сумыг хоёр хүн зэрэг бүртгэвэл (дүнз ч, «сольсон»
+   ч) сүүлд илгээсний сум бүтнээрээ үлдэж, нөгөөгийн ажил алга болдог —
+   сумыг үеэр биш, бүтнээр нь нэгтгэдэг. Замынхтай ижил дохиог сумын
+   бүртгэлийн дэлгэц (swRecView) дээр ажиллуулна. Баримтын нэр «sw_<id>» —
+   замын id-тай давхцахгүй, дүрэм нэрийг шалгадаггүй тул өөрчлөхгүй. */
+function _presSw(tid){return String(tid||'').indexOf('sw_')===0}
+function _presSwTo(tid){
+  const id=String(tid).slice(3),f=swFolder();
+  return ((f&&f.turnouts)||[]).find(x=>String(x.id)===id)||null}
+// Энэ утас одоо аль зам/суманд байна — бичихээс өмнө дохио тэр газрынх эсэхийг шалгана
+function _presCur(){
+  const av=(document.querySelector('.view.active')||{}).id;
+  return av==='swRecView'?(swTurnoutId?'sw_'+swTurnoutId:null):activeTrackId}
 function _presEnter(tid){
   if(_presTid===tid)return;
   _presLeave();
@@ -7449,7 +7471,7 @@ function _presEnter(tid){
 }
 // Энэ утас уг замд бүртгэл хийлээ — минутад нэгээс олон бичихгүй
 function _presTouch(){
-  const tid=_presTid;if(!tid||tid!==activeTrackId)return;
+  const tid=_presTid;if(!tid||tid!==_presCur())return;
   const now=Date.now();if(now-_presMine<PRES_BEAT)return;
   const ref=_presRef(tid);if(!ref)return;
   _presMine=now;
@@ -7458,10 +7480,10 @@ function _presTouch(){
 function _presLeave(){
   if(_presUnsub){try{_presUnsub()}catch(e){}_presUnsub=null}
   const tid=_presTid,mine=_presMine;_presTid=null;_presMine=0;
-  if(!tid||!mine)return;
-  const ref=_presRef(tid);if(!ref)return;
+  if(!tid||!mine)return null;
+  const ref=_presRef(tid);if(!ref)return null;
   // Өөр хүн дараа нь бичсэн бол түүнийхийг устгахгүй
-  try{ref.get().then(s=>{if(s&&s.exists&&(s.data()||{}).dev===_devId())return ref.delete()}).catch(()=>{})}catch(e){}
+  try{return ref.get().then(s=>{if(s&&s.exists&&(s.data()||{}).dev===_devId())return ref.delete()}).catch(()=>{})}catch(e){return null}
 }
 function askWalk(){
   const t=activeTrack();if(!t||isMainTrack(t))return;
@@ -11908,11 +11930,16 @@ function _doLogoutCore(){
   _autoTry=99;clearTimeout(_autoTimer);
   if(_syncUnsub){_syncUnsub();_syncUnsub=null}
   _dropHeld();                            // барьсан шинэчлэлт дараагийн хэсэгт орохгүй
+  // Дохиогоо хэсэг, нэвтрэлт байхад нь устгана: хуучин нь showView('loginView')
+  // дээр _sectionCode аль хэдийн хоосон тул устгаж чаддаггүй, бусад утас
+  // 10 минут худал анхааруулга авдаг байв. Гарахыг устгал дуустал хүлээлгэнэ.
+  const _pl=_presLeave();
   // Гарахын өмнө амжиж илгээнэ. Нэвтрэлтээс ӨМНӨ нь гарвал бичилт эрхгүй
   // болж татгалзагддаг байсан тул илгээлт дуусталх (8 сек хүртэл) хүлээнэ.
   // Хооронд нь дахин нэвтэрсэн бол (ижил хэсгээр ч) тэр шинэ сессийг гаргахгүй —
   // uid ижил байж болох тул нэвтрэлт бүр _logoutGen-ийг ахиулж хүчингүй болгоно.
-  const _fl=_dirtyAt()?flushSave(true,true):false;   // дараалал хүлээхгүй (_pushCloud)
+  let _fl=_dirtyAt()?flushSave(true,true):false;     // дараалал хүлээхгүй (_pushCloud)
+  if(_pl)_fl=Promise.all([_fl,_pl]);
   const _g=++_logoutGen;
   const _out=()=>{try{if(fbAuth&&_logoutGen===_g)fbAuth.signOut().catch(()=>{})}catch(e){}};
   if(_fl&&typeof _fl.then==='function')Promise.race([_fl,new Promise(r=>{setTimeout(r,8000)})]).then(_out,_out);
@@ -14321,6 +14348,7 @@ function swWrite(t,i,ch){
 async function swPut(ch){
   if(!_need('rec'))return;
   const t=swTurnout();if(!t)return;
+  _presTouch();
   hap(isBadCh(ch)?18:8);
   const n=(t.it||'').length, cur=drumCursor();
   const head=t.head||0;
@@ -14364,7 +14392,7 @@ function swUndo(){
   if(!_need('rec'))return;
   const t=swTurnout();if(!t||!(t.it||'').length){showToast('Буцаах зүйл алга');return}
   const i=t.it.length-1;
-  hap(18);t.it=t.it.slice(0,-1);
+  hap(18);t.it=t.it.slice(0,-1);_presTouch();
   if(t.slRepl)delete t.slRepl[i];   // буцаасан дэрийн солилтын тэмдэглэгээ хамт арилна
   if(t.slPlan)delete t.slPlan[i];   // төлөвлөгөө нь ч мөн адил
   saveDB();renderSwRec()
@@ -14461,6 +14489,7 @@ function saveSwSlRepl(newType){
   const date=_replY+'-'+p(_replM)+'-'+p(_replD);
   const i=_swSlIdx,wasBad=isBadCh(t.it[i]);
   swWrite(t,i,'n');                       // сольсон дэр хэвийн болно
+  _presTouch();
   if(!t.slRepl)t.slRepl={};
   t.slRepl[i]={d:date,t:newType,m:newType==='tbd'?'tbd':'wood',o:wasBad?1:0};
   // Төлөвлөгөөг УСТГАХГҮЙ — collectPlan() slRepl-ээр мэдэж бүдгэрүүлнэ
@@ -14766,6 +14795,7 @@ function saveSwDzRepl(){
     showToast(`Агуулахад ${swLen(_swDzL)} м дүнз үлдээгүй байна`,2800);return}
   const wasBad=t.it[i]==='b';
   swWrite(t,i,'n');                      // сольсон дүнз хэвийн болно
+  _presTouch();
   if(!t.dRepl)t.dRepl={};
   t.dRepl[i]={d:date,L:_swDzL,o:wasBad?1:0};
   // Төлөвлөгөөг УСТГАХГҮЙ — collectSwPlan() dRepl-ээр мэдэж бүдгэрүүлнэ
@@ -18817,7 +18847,7 @@ function _appBack(){
 // Шийдэл: түүхийн бүртгэлийг зөвхөн ХЭРЭГЛЭГЧИЙН ДАРАЛТЫН ДОТОР нэмнэ —
 // дэлгэц гүнзгийрэх бүрд яг нэг. Ийм бүртгэл алгасагдахгүй. Түүхийн гүн
 // нь дэлгэцийн гүнтэй тэнцүү болж, буцах товч байгалиасаа зөв ажиллана.
-const APP_BUILD='2026.12.17·234';
+const APP_BUILD='2026.12.23·235';
 /* Хэрэглэгчид зөвхөн дугаарыг харуулна: '2026.08.29·102' → 'v102'.
    APP_BUILD өөрөө хэвээр — CI түүнийг version.txt-тэй тулгадаг. */
 function appVer(){
